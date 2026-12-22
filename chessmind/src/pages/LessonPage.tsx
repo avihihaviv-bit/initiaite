@@ -96,7 +96,7 @@ function LessonView({ lesson }: { lesson: Lesson }) {
                       const show = ans !== undefined;
                       return (
                         <button key={k} disabled={show} onClick={() => setQuiz((x) => ({ ...x, [i]: k }))}
-                          className={clsx('rounded-xl border p-3 text-left text-sm transition', !show && 'border-ink-600 hover:border-jade-500/60 hover:bg-ink-800',
+                          className={clsx('rounded-xl border p-3 text-start text-sm transition', !show && 'border-ink-600 hover:border-jade-500/60 hover:bg-ink-800',
                             show && k === q.answer && 'border-jade-500 bg-jade-500/10 text-jade-100', show && chosen && k !== q.answer && 'border-red-500/60 bg-red-500/10 text-red-200', show && !chosen && k !== q.answer && 'border-ink-700 text-ink-400')}>{o}</button>
                       );
                     })}

@@ -668,6 +668,325 @@
   }
  },
  {
+  "id": "b-hang-rook",
+  "title": "Free Rook",
+  "themes": [
+   "hangingPiece"
+  ],
+  "fen": "r3k3/8/8/8/8/8/8/R3K3 w - - 0 1",
+  "solution": [
+   "a1a8",
+   "e8e7",
+   "a8a6"
+  ],
+  "mateIn": null,
+  "rating": 350,
+  "hint": "Both rooks are on the same file. Who moves first?",
+  "explanation": "Rxa8+ — the black rook is undefended. Whoever moves first wins the rook: always check what you can capture.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 845,
+   "finalScore": -406
+  }
+ },
+ {
+  "id": "b-hang-knight",
+  "title": "Lonely Knight",
+  "themes": [
+   "hangingPiece"
+  ],
+  "fen": "4k3/7p/8/3n4/8/1B6/6PP/4K3 w - - 0 1",
+  "solution": [
+   "b3d5"
+  ],
+  "mateIn": null,
+  "rating": 380,
+  "hint": "Follow the bishop's diagonal.",
+  "explanation": "Bxd5 — the knight on d5 has no defender. Look along every diagonal, file and rank for free pieces.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 1684,
+   "finalScore": -512
+  }
+ },
+ {
+  "id": "b-hang-queen",
+  "title": "Knight Grabs the Queen",
+  "themes": [
+   "hangingPiece"
+  ],
+  "fen": "4k3/7p/8/8/3Q4/8/2n3PP/6K1 b - - 0 1",
+  "solution": [
+   "c2d4"
+  ],
+  "mateIn": null,
+  "rating": 420,
+  "hint": "Knights attack in an L-shape — count the jumps from c2.",
+  "explanation": "...Nxd4 — the knight on c2 attacks d4. Knight attacks are the easiest to miss, so check every knight jump.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 264,
+   "finalScore": -148
+  }
+ },
+ {
+  "id": "b-m1-rook-ladder",
+  "title": "Rook Ladder",
+  "themes": [
+   "mateIn1",
+   "backRank"
+  ],
+  "fen": "6k1/R7/8/8/8/8/8/1R4K1 w - - 0 1",
+  "solution": [
+   "b1b8"
+  ],
+  "mateIn": 1,
+  "rating": 360,
+  "hint": "One rook already guards the 7th rank.",
+  "explanation": "Rb8# — the rook on a7 takes away the 7th rank and the other rook checks on the 8th. This \"ladder\" (or \"lawnmower\") mate is a must-know.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#1",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "b-m1-rook-king",
+  "title": "King and Rook Mate",
+  "themes": [
+   "mateIn1",
+   "endgame"
+  ],
+  "fen": "k7/8/1K6/8/8/8/8/7R w - - 0 1",
+  "solution": [
+   "h1h8"
+  ],
+  "mateIn": 1,
+  "rating": 400,
+  "hint": "Your king already covers a7 and b7.",
+  "explanation": "Rh8# — the white king takes a7 and b7, the rook checks along the 8th rank. This is the final picture of every king-and-rook mate.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#1",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "b-m1-queen-king",
+  "title": "King and Queen Mate",
+  "themes": [
+   "mateIn1",
+   "endgame"
+  ],
+  "fen": "7k/8/6K1/8/8/8/Q7/8 w - - 0 1",
+  "solution": [
+   "a2a8"
+  ],
+  "mateIn": 1,
+  "rating": 420,
+  "hint": "Check along the edge, where the king cannot escape.",
+  "explanation": "Qa8# (Qg7# also works) — the king on g6 covers g7 and h7, so a check on the back rank is mate.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#1",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "b-m1-black-back-rank",
+  "title": "Back Rank for Black",
+  "themes": [
+   "mateIn1",
+   "backRank"
+  ],
+  "fen": "3r2k1/8/8/8/8/8/5PPP/6K1 b - - 0 1",
+  "solution": [
+   "d8d1"
+  ],
+  "mateIn": 1,
+  "rating": 400,
+  "hint": "White's king has no escape squares.",
+  "explanation": "...Rd1# — White never moved a pawn to make \"luft\", so the back rank is deadly.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#1",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "b-fork-knight",
+  "title": "Knight Fork",
+  "themes": [
+   "fork"
+  ],
+  "fen": "r3k3/7p/8/1N6/8/8/6PP/4K3 w - - 0 1",
+  "solution": [
+   "b5c7",
+   "e8f8",
+   "c7a8"
+  ],
+  "mateIn": null,
+  "rating": 480,
+  "hint": "Find a check that also attacks the rook.",
+  "explanation": "Nc7+ attacks the king and the rook on a8 at the same time. After the king moves, Nxa8 wins the rook.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 824,
+   "finalScore": -477
+  }
+ },
+ {
+  "id": "b-fork-pawn",
+  "title": "Pawn Fork",
+  "themes": [
+   "fork"
+  ],
+  "fen": "4k3/pp4pp/2n1b3/8/3P4/8/PP4PP/3RK3 w - - 0 1",
+  "solution": [
+   "d4d5",
+   "e6d7",
+   "d5c6"
+  ],
+  "mateIn": null,
+  "rating": 520,
+  "hint": "The humblest piece can attack two pieces at once.",
+  "explanation": "d5! attacks the knight and the bishop. If ...Bxd5 Rxd5, White wins a piece either way.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 412,
+   "finalScore": -415
+  }
+ },
+ {
+  "id": "b-fork-queen",
+  "title": "Queen Fork",
+  "themes": [
+   "fork",
+   "doubleAttack"
+  ],
+  "fen": "r3k3/5ppp/8/8/8/8/6PP/1Q4K1 w - - 0 1",
+  "solution": [
+   "b1e4"
+  ],
+  "mateIn": null,
+  "rating": 560,
+  "hint": "Give a check that also hits the loose rook.",
+  "explanation": "Qe4+ checks the king along the e-file and attacks the rook on a8 along the long diagonal. Next move Qxa8.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 628,
+   "finalScore": -568
+  }
+ },
+ {
+  "id": "b-pin-bishop",
+  "title": "Pin the Queen",
+  "themes": [
+   "pin"
+  ],
+  "fen": "4k3/3q2pp/8/8/P7/8/6PP/4KB2 w - - 0 1",
+  "solution": [
+   "f1b5",
+   "d7b5",
+   "a4b5"
+  ],
+  "mateIn": null,
+  "rating": 560,
+  "hint": "The queen and the king are on the same diagonal.",
+  "explanation": "Bb5! pins the queen to the king — it cannot move away. Black can only give it up with ...Qxb5 axb5.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 570,
+   "finalScore": -550
+  }
+ },
+ {
+  "id": "b-pin-rook",
+  "title": "Pin on the File",
+  "themes": [
+   "pin"
+  ],
+  "fen": "4k3/8/8/4q3/8/8/5PPP/R4K2 w - - 0 1",
+  "solution": [
+   "a1e1"
+  ],
+  "mateIn": null,
+  "rating": 580,
+  "hint": "Put your rook on the same file as the queen and king.",
+  "explanation": "Re1! pins the queen to the king. The best Black can do is ...Qxe1+ Kxe1, losing the queen for a rook.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 754,
+   "finalScore": -565
+  }
+ },
+ {
+  "id": "b-skewer-rook",
+  "title": "Rook Skewer",
+  "themes": [
+   "skewer"
+  ],
+  "fen": "8/2k4q/8/8/8/8/8/R5K1 w - - 0 1",
+  "solution": [
+   "a1a7",
+   "c7d6",
+   "a7h7"
+  ],
+  "mateIn": null,
+  "rating": 600,
+  "hint": "Check the king — what is standing behind it?",
+  "explanation": "Ra7+! The king must move out of check, and then Rxh7 wins the queen behind it. That is a skewer.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 441,
+   "finalScore": -412
+  }
+ },
+ {
+  "id": "b-disc-check",
+  "title": "Discovered Check",
+  "themes": [
+   "discoveredCheck",
+   "discoveredAttack"
+  ],
+  "fen": "4k3/8/8/8/q7/8/4N3/4R2K w - - 0 1",
+  "solution": [
+   "e2c3"
+  ],
+  "mateIn": null,
+  "rating": 650,
+  "hint": "Move the knight out of the rook's way — to a square that attacks something.",
+  "explanation": "Nc3+! The rook gives check, and the knight attacks the queen on a4. Black must deal with the check and loses the queen.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 471,
+   "finalScore": -474
+  }
+ },
+ {
+  "id": "zw-1",
+  "title": "Check Before Recapturing",
+  "themes": [
+   "zwischenzug",
+   "backRank"
+  ],
+  "fen": "4r1k1/5pp1/7p/8/8/2N4P/5PPK/3qR3 w - - 0 1",
+  "solution": [
+   "e1e8",
+   "g8h7",
+   "c3d1"
+  ],
+  "mateIn": null,
+  "rating": 1160,
+  "hint": "Black just took your queen. Is recapturing really your best move?",
+  "explanation": "Rxe8+! — an in-between move: take the rook with check first. After ...Kh7, Nxd1 wins the queen back and White is a whole rook up. 1.Nxd1? Rxe1+ only trades.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 821,
+   "finalScore": -652
+  }
+ },
+ {
   "id": "arabian-1",
   "title": "Arabian Mate",
   "themes": [

@@ -9,7 +9,8 @@ import { TACTICS } from '../data/tactics';
 
 type S = ReturnType<typeof useProgress.getState>;
 
-export const THEME_LABEL: Record<string, string> = Object.fromEntries(TACTICS.map((t) => [t.id, t.en]));
+export const THEME_LABEL: Record<string, string> = Object.fromEntries(TACTICS.map((t) => [t.id, t.he]));
+export const THEME_LABEL_EN: Record<string, string> = Object.fromEntries(TACTICS.map((t) => [t.id, t.en]));
 export const themeLabel = (t: string) => THEME_LABEL[t] ?? t;
 
 /** Themes offered as puzzle categories (in the order the brief lists them). */
@@ -89,13 +90,13 @@ const themeDone = (s: S, theme: string) => {
 };
 
 const UNITS: { id: string; title: string; description: string; lessons: string[]; themes: string[]; openings: string[]; bot?: string; unlockRating: number }[] = [
-  { id: 'u1', title: 'Foundations', description: 'Opening principles, development and basic checkmates.', lessons: ['opening-principles', 'piece-development', 'checkmating-techniques'], themes: ['mateIn1'], openings: [], bot: 'beginner', unlockRating: 0 },
+  { id: 'u1', title: 'Foundations', description: 'Opening principles, development and basic checkmates.', lessons: ['opening-principles', 'piece-development', 'checkmating-techniques'], themes: ['mateIn1'], openings: [], bot: 'b400', unlockRating: 0 },
   { id: 'u2', title: 'The Tactical Eye', description: 'Forks, pins, skewers, discovered attacks and king safety.', lessons: ['tactical-patterns', 'king-safety'], themes: ['fork', 'pin', 'skewer', 'discoveredAttack'], openings: [], unlockRating: 900 },
-  { id: 'u3', title: 'Opening Toolkit', description: 'Centre control and a first repertoire for both colours.', lessons: ['center-control'], themes: ['opening'], openings: ['italian', 'london', 'caro-kann'], bot: 'easy', unlockRating: 1000 },
+  { id: 'u3', title: 'Opening Toolkit', description: 'Centre control and a first repertoire for both colours.', lessons: ['center-control'], themes: ['opening'], openings: ['italian', 'london', 'caro-kann'], bot: 'i800', unlockRating: 1000 },
   { id: 'u4', title: 'Calculation', description: 'Forcing lines, candidate moves and multi-move combinations.', lessons: ['calculation', 'candidate-moves'], themes: ['mateIn2', 'mateIn3', 'deflection', 'removingTheDefender'], openings: [], unlockRating: 1150 },
   { id: 'u5', title: 'Endgame Essentials', description: 'Active king, opposition and pawn breakthroughs.', lessons: ['endgame-fundamentals', 'king-pawn-endgames'], themes: ['endgame', 'defensiveMove'], openings: [], unlockRating: 1250 },
-  { id: 'u6', title: 'Strategy', description: 'Pawn structures, piece activity and positional play.', lessons: ['positional-play', 'pawn-structures', 'piece-activity'], themes: ['doubleAttack'], openings: ['queens-gambit', 'french'], bot: 'intermediate', unlockRating: 1400 },
-  { id: 'u7', title: 'Mastery', description: 'Planning, rook endgames and sharp openings.', lessons: ['planning', 'rook-endgames'], themes: [], openings: ['ruy-lopez', 'sicilian-najdorf', 'kings-indian'], bot: 'advanced', unlockRating: 1600 },
+  { id: 'u6', title: 'Strategy', description: 'Pawn structures, piece activity and positional play.', lessons: ['positional-play', 'pawn-structures', 'piece-activity'], themes: ['doubleAttack'], openings: ['queens-gambit', 'french'], bot: 'a1200', unlockRating: 1400 },
+  { id: 'u7', title: 'Mastery', description: 'Planning, rook endgames and sharp openings.', lessons: ['planning', 'rook-endgames'], themes: [], openings: ['ruy-lopez', 'sicilian-najdorf', 'kings-indian'], bot: 'a1500', unlockRating: 1600 },
 ];
 
 export function learningPath(s: S): PathUnit[] {
@@ -106,7 +107,7 @@ export function learningPath(s: S): PathUnit[] {
       ...u.lessons.map((id) => ({ kind: 'lesson' as const, id, label: LESSONS.find((l) => l.id === id)?.title ?? id, to: `/academy/${id}`, done: Boolean(s.lessons[id]) })),
       ...u.themes.map((t) => ({ kind: 'puzzles' as const, id: t, label: `${themeLabel(t)} puzzles`, to: `/puzzles?theme=${t}`, done: themeDone(s, t) })),
       ...u.openings.map((id) => ({ kind: 'opening' as const, id, label: OPENINGS.find((o) => o.id === id)?.name ?? id, to: `/openings/${id}`, done: (s.openings[id]?.bestAccuracy ?? 0) >= 80 })),
-      ...(u.bot ? [{ kind: 'play' as const, id: u.bot, label: `Beat the ${u.bot} bot`, to: `/play?level=${u.bot}`, done: s.games.some((g) => g.outcome === 'win' && g.bot.toLowerCase() === u.bot) }] : []),
+      ...(u.bot ? [{ kind: 'play' as const, id: u.bot, label: `נצחו את בוט ${u.bot.slice(1)}`, to: `/play?level=${u.bot}`, done: s.games.some((g) => g.outcome === 'win' && g.botElo >= Number(u.bot!.slice(1))) }] : []),
     ];
     const progress = Math.round((items.filter((i) => i.done).length / items.length) * 100);
     const unlocked = out.length === 0 || prevProgress >= 60 || s.puzzleRating >= u.unlockRating;

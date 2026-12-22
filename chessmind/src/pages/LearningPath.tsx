@@ -22,10 +22,10 @@ export default function LearningPath() {
           <div className="flex flex-wrap gap-2">{weaknesses.flatMap((w) => w.recs.slice(0, 1).map((r) => <Button key={w.id} size="sm" variant="secondary" to={r.to}>{w.title} → {r.label}</Button>))}</div>
         </Card>
       )}
-      <ol className="relative space-y-4 border-l border-ink-700 pl-6">
+      <ol className="relative space-y-4 border-s border-ink-700 ps-6">
         {units.map((u, i) => (
           <li key={u.id} className="relative">
-            <span className={clsx('absolute -left-[33px] top-5 grid h-4 w-4 place-items-center rounded-full ring-4 ring-ink-950', u.progress === 100 ? 'bg-jade-400' : u.unlocked ? 'bg-jade-700' : 'bg-ink-600')} />
+            <span className={clsx('absolute -start-[33px] top-5 grid h-4 w-4 place-items-center rounded-full ring-4 ring-ink-950', u.progress === 100 ? 'bg-jade-400' : u.unlocked ? 'bg-jade-700' : 'bg-ink-600')} />
             <Card className={clsx(!u.unlocked && 'opacity-60')}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>

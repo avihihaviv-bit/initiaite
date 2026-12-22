@@ -92,6 +92,8 @@ const CoachBody = z.object({
     weaknesses: z.array(z.string()).optional(),
     fen: z.string().optional(),
     engine: z.string().optional(),
+    progress: z.string().max(1500).optional(),
+    lang: z.enum(['he', 'en']).optional(),
   }).default({ mode: 'teach' }),
 });
 
@@ -107,6 +109,8 @@ Honesty rules:
 - When you mention moves, use standard algebraic notation and only moves that are legal in the given position. If unsure about a concrete variation, say so.
 - When recommending study, point to app sections: Puzzles (by theme), Academy lessons, Openings, Play vs bots, Analysis.
 Keep answers focused (usually under 250 words) and use short paragraphs or bullet points.
+${ctx.lang === 'he' ? 'Language: always answer in simple, friendly Hebrew (the student is a beginner). Keep move notation in standard English algebraic notation (e.g. Nf3, Bxf7+). Use the Hebrew tactic names: מזלג (fork), נעיצה (pin), שיפוד (skewer), התקפת גילוי (discovered attack), מט בשורה האחרונה (back-rank mate).' : ''}
+${ctx.progress ? `Student progress recorded in the app (real data, use it to personalise and to remember what they have practised): ${ctx.progress}` : ''}
 ${ctx.fen ? `\nCurrent position (FEN): ${ctx.fen}` : ''}${ctx.engine ? `\nStockfish data from the app: ${ctx.engine}` : ''}`;
 }
 

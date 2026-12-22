@@ -8,7 +8,8 @@ export default {
         display: ['"Space Grotesk"', 'Inter', 'sans-serif'],
       },
       colors: {
-        ink: { 950: '#07090a', 900: '#0b0e0f', 850: '#101415', 800: '#141a1b', 700: '#1c2426', 600: '#273133', 500: '#3a4648', 400: '#5d6b6d', 300: '#8c999a', 200: '#b9c3c3', 100: '#e3e8e7' },
+        ink: Object.fromEntries(['950', '900', '850', '800', '700', '600', '500', '400', '300', '200', '100', '50'].map((k) => [k, `rgb(var(--ink-${k}) / <alpha-value>)`])),
+        fg: 'rgb(var(--fg) / <alpha-value>)',
         jade: { 300: '#86efac', 400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d', 900: '#0b3b21' },
       },
       boxShadow: { glow: '0 0 0 1px rgba(74,222,128,.25), 0 8px 40px -12px rgba(34,197,94,.35)' },

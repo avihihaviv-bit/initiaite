@@ -75,7 +75,7 @@ export function MovePlayer({ moves, startFen, notes = {}, orientation = 'white',
         <div dir="ltr" className="flex flex-wrap gap-x-1 gap-y-1 text-sm">
           {positions.slice(1).map((p, k) => (
             <button key={k} onClick={() => { setPlaying(false); setI(k + 1); }} className={clsx('rounded-md px-1.5 py-0.5 transition', i === k + 1 ? 'bg-jade-500 text-ink-950' : 'text-ink-200 hover:bg-ink-800')}>
-              <span className="text-ink-400">{label(k)}</span>{label(k) ? ' ' : ''}{p.san}{notes[k] ? <span className="ml-0.5 text-jade-400">•</span> : null}
+              <span className="text-ink-400">{label(k)}</span>{label(k) ? ' ' : ''}{p.san}{notes[k] ? <span className="ms-0.5 text-jade-400">•</span> : null}
             </button>
           ))}
         </div>

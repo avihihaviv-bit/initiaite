@@ -7,10 +7,27 @@ export interface PuzzleAttempt { id: string; ts: number; solved: boolean; usedHi
 export interface GameRecord { id: string; ts: number; pgn: string; sanMoves: string[]; result: '1-0' | '0-1' | '1/2-1/2' | '*'; userColor: 'w' | 'b'; bot: string; botElo: number; outcome: 'win' | 'loss' | 'draw' | 'abandoned'; accuracy?: number; blunders?: number; mistakes?: number }
 export interface Activity { ts: number; type: 'puzzle' | 'lesson' | 'opening' | 'game' | 'analysis' | 'coach' | 'video'; label: string }
 export interface LessonProgress { completedAt: number; quizScore: number; exercisesSolved: number; exercisesTotal: number }
+export interface SessionRecord {
+  id: string; // date-based, one per day
+  date: string; // YYYY-MM-DD
+  day: number; // programme day (1–7, then 8+ = adaptive)
+  startedAt: number;
+  completedAt?: number;
+  seconds: number;
+  segment: number; // 0..4 current segment
+  puzzles: { id: string; solved: boolean; themes: string[]; ms: number }[];
+  conceptId: string;
+  quiz?: { correct: number; total: number };
+  practiceSolved?: boolean;
+  challenge?: { done: boolean; success: boolean; summary: string };
+  queue?: string[]; // puzzle ids picked for the tactics block (kept so a reload resumes the same session)
+  passed?: boolean; // false = the day is repeated tomorrow
+}
+export interface ConceptProgress { seenDemo: boolean; practiceSolved: boolean; quizCorrect: number; quizTotal: number; lastTs: number }
 export interface OpeningProgress { practiced: number; bestAccuracy: number; lastTs: number; mastered: boolean }
 
 interface State {
-  profile: { name: string; level: Level; onboarded: boolean; dailyGoalMinutes: number; boardTheme: 'green' | 'jade' | 'classic' | 'slate'; showCoordinates: boolean; sound?: boolean; lang?: 'he' | 'en'; pieceSet?: 'staunty' | 'chessnut' | 'classic' };
+  profile: { name: string; level: Level; onboarded: boolean; dailyGoalMinutes: number; boardTheme: 'green' | 'jade' | 'classic' | 'slate'; showCoordinates: boolean; sound?: boolean; lang?: 'he' | 'en'; pieceSet?: 'staunty' | 'chessnut' | 'classic'; actualRating?: number; targetRating?: number; uiTheme?: 'dark' | 'light' };
   puzzleRating: number;
   puzzleStreak: number;
   bestPuzzleStreak: number;
@@ -23,6 +40,10 @@ interface State {
   trainingSeconds: Record<string, number>; // YYYY-MM-DD → seconds of active training
   ratingHistory: { ts: number; puzzle: number; est: number }[];
   analysisErrorStats: { blunders: number; mistakes: number; analysed: number };
+  sessions: SessionRecord[];
+  concepts: Record<string, ConceptProgress>;
+  saveSession: (r: SessionRecord) => void;
+  recordConcept: (id: string, patch: Partial<ConceptProgress>) => void;
 
   setProfile: (p: Partial<State['profile']>) => void;
   recordPuzzle: (a: Omit<PuzzleAttempt, 'ratingAfter'>) => { delta: number; newRating: number };
@@ -55,6 +76,8 @@ const initial = {
   trainingSeconds: {} as Record<string, number>,
   ratingHistory: [] as { ts: number; puzzle: number; est: number }[],
   analysisErrorStats: { blunders: 0, mistakes: 0, analysed: 0 },
+  sessions: [] as SessionRecord[],
+  concepts: {} as Record<string, ConceptProgress>,
 };
 
 // localStorage can be missing or throw (private mode, sandboxed frames); fall back to memory.
@@ -75,7 +98,9 @@ export const useProgress = create<State>()(
         set((s) => {
           const profile = { ...s.profile, ...p };
           // When the level is chosen at onboarding, seed the starting puzzle rating.
-          const seed = p.level && !s.attempts.length ? START_RATING[p.level] : s.puzzleRating;
+          let seed = p.level && !s.attempts.length ? START_RATING[p.level] : s.puzzleRating;
+          // A self-reported real rating (e.g. 300 on chess.com) seeds the starting puzzle level when nothing is solved yet.
+          if (p.actualRating && !s.attempts.length) seed = Math.max(300, Math.min(2200, p.actualRating + 150));
           return { profile, puzzleRating: seed };
         }),
       recordPuzzle: (a) => {
@@ -122,11 +147,25 @@ export const useProgress = create<State>()(
       addActivity: (a) => set((s) => ({ activity: pushActivity(s.activity, a) })),
       addTrainingSeconds: (sec) => set((s) => { const k = dayKey(); return { trainingSeconds: { ...s.trainingSeconds, [k]: (s.trainingSeconds[k] ?? 0) + sec } }; }),
       recordAnalysis: (blunders, mistakes) => set((s) => ({ analysisErrorStats: { blunders: s.analysisErrorStats.blunders + blunders, mistakes: s.analysisErrorStats.mistakes + mistakes, analysed: s.analysisErrorStats.analysed + 1 } })),
+      saveSession: (r) => set((s) => {
+        const prev = s.sessions.find((x) => x.id === r.id);
+        const sessions = prev ? s.sessions.map((x) => (x.id === r.id ? r : x)) : [...s.sessions, r];
+        const justDone = r.completedAt && !prev?.completedAt;
+        return { sessions: sessions.slice(-120), ...(justDone ? { activity: pushActivity(s.activity, { type: 'lesson', label: `אימון יומי – יום ${r.day} הושלם` }) } : {}) };
+      }),
+      recordConcept: (id, patch) => set((s) => {
+        const prev = s.concepts[id] ?? { seenDemo: false, practiceSolved: false, quizCorrect: 0, quizTotal: 0, lastTs: 0 };
+        return { concepts: { ...s.concepts, [id]: { ...prev, ...patch, lastTs: Date.now() } } };
+      }),
       resetAll: () => set({ ...initial }),
     }),
-    { name: 'chessmind-progress-v1', storage: createJSONStorage(() => safeStorage), version: 2,
-      // v2: new default green board theme for everyone still on the old default.
-      migrate: (state: any, from) => { if (from < 2 && state?.profile?.boardTheme === 'jade') state.profile.boardTheme = 'green'; return state; } },
+    { name: 'chessmind-progress-v1', storage: createJSONStorage(() => safeStorage), version: 3,
+      // v2: new default green board theme for everyone still on the old default. v3: sessions + concepts.
+      migrate: (state: any, from) => {
+        if (from < 2 && state?.profile?.boardTheme === 'jade') state.profile.boardTheme = 'green';
+        if (from < 3 && state) { state.sessions ??= []; state.concepts ??= {}; }
+        return state;
+      } },
   ),
 );
 

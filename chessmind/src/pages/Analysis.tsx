@@ -77,6 +77,17 @@ function PgnInput({ onGame }: { onGame: (moves: string[], startFen?: string) => 
       {error && <Notice tone="error">{error}</Notice>}
       <div className="flex flex-wrap gap-2">
         <Button onClick={submit} disabled={!text.trim()}>Review game</Button>
+        <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-ink-700 px-4 text-sm font-medium text-ink-100 transition hover:bg-ink-600">
+          העלאת קובץ PGN
+          <input type="file" accept=".pgn,.txt,application/x-chess-pgn,text/plain" className="hidden" onChange={async (e) => {
+            const f = e.target.files?.[0]; if (!f) return;
+            if (f.size > 2_000_000) { setError('הקובץ גדול מדי (מעל 2MB).'); return; }
+            const t = await f.text();
+            // A file can hold many games: keep the first one.
+            const first = t.split(/\n\s*\n(?=\[Event )/)[0];
+            setText(first.trim()); setError(null);
+          }} />
+        </label>
         <Button variant="ghost" onClick={() => setText(SAMPLE_PGN)}>Load sample (Morphy's Opera Game)</Button>
       </div>
     </Card>

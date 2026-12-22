@@ -11,7 +11,7 @@ export function Markdown({ text }: { text: string }) {
     if (lines.length && lines.every((l) => /^\s*([-*•]|\d+\.)\s+/.test(l))) {
       const ordered = /^\s*\d+\./.test(lines[0]);
       const items = lines.map((l, j) => <li key={j}>{inline(l.replace(/^\s*([-*•]|\d+\.)\s+/, ''))}</li>);
-      return ordered ? <ol key={i} className="list-decimal space-y-1 pl-5">{items}</ol> : <ul key={i} className="list-disc space-y-1 pl-5">{items}</ul>;
+      return ordered ? <ol key={i} className="list-decimal space-y-1 ps-5">{items}</ol> : <ul key={i} className="list-disc space-y-1 ps-5">{items}</ul>;
     }
     if (/^#{1,4}\s/.test(b)) return <div key={i} className="font-semibold text-white">{inline(b.replace(/^#{1,4}\s/, ''))}</div>;
     return <p key={i}>{lines.map((l, j) => <Fragment key={j}>{j > 0 && <br />}{inline(l)}</Fragment>)}</p>;

@@ -31,6 +31,8 @@ interface Props {
   sounds?: boolean;
   /** A small animated badge on a square, e.g. ✓ after a correct puzzle move. */
   badge?: { square: string; kind: BadgeKind } | null;
+  /** Called for every square tap/click (works even when moves are disabled), e.g. for drills. */
+  onSquareTap?: (square: string) => void;
 }
 
 export type BadgeKind = 'correct' | 'wrong' | 'best' | 'blunder' | 'mistake' | 'inaccuracy' | 'good';
@@ -67,7 +69,7 @@ const pieceCount = (fen: string) => fen.split(' ')[0].replace(/[^a-zA-Z]/g, '').
  * Interactive board: drag-and-drop or click-to-move, legal-move dots, promotion picker (drag and click),
  * check and last-move highlights, right-click square marks, red flash on rejected moves and move sounds.
  */
-export function Board({ fen, orientation = 'white', onMove, arrows = [], highlights = {}, lastMove, id = 'board', allowMoves = true, className, fit = true, sounds = true, badge }: Props) {
+export function Board({ fen, orientation = 'white', onMove, arrows = [], highlights = {}, lastMove, id = 'board', allowMoves = true, className, fit = true, sounds = true, badge, onSquareTap }: Props) {
   const theme = useProgress((s) => s.profile.boardTheme);
   const showCoords = useProgress((s) => s.profile.showCoordinates);
   const soundOn = useProgress((s) => s.profile.sound !== false);
@@ -167,6 +169,7 @@ export function Board({ fen, orientation = 'white', onMove, arrows = [], highlig
 
   const onSquareClick = (sq: Square) => {
     unlockAudio();
+    onSquareTap?.(sq);
     if (marks.size || userArrows.length) { setMarks(new Set()); setUserArrows([]); }
     if (!interactive || !chess) return;
     if (selected && targets.some((t) => t.to === sq)) {
@@ -318,7 +321,7 @@ export function MaterialStrip({ fen, side, className }: { fen: string; side: 'w'
   return (
     <div className={clsx('flex h-5 items-center gap-1 text-[15px] leading-none', className)} aria-label="Captured pieces">
       <span className={clsx('tracking-[-0.2em]', side === 'w' ? 'text-ink-900 [text-shadow:0_0_1px_#e3e8e7,0_0_1px_#e3e8e7]' : 'text-ink-100')}>{captured.map((t, i) => <span key={i}>{GLYPHS[t]}</span>)}</span>
-      {lead > 0 && <span className="ml-1.5 text-xs font-semibold text-ink-300">+{lead}</span>}
+      {lead > 0 && <span className="ms-1.5 text-xs font-semibold text-ink-300">+{lead}</span>}
     </div>
   );
 }

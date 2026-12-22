@@ -18,10 +18,16 @@ for (const src of sources) {
     if (src.fen) c.load(src.fen); else for (const m of src.moves) c.move(m);
   } catch (e) { failures.push(`${src.id}: illegal setup (${e.message})`); continue; }
   const startFen = c.fen();
+  { // the side NOT to move must not be in check (chess.js accepts such FENs)
+    const parts = startFen.split(' '); parts[1] = parts[1] === 'w' ? 'b' : 'w'; parts[3] = '-';
+    let other; try { other = new Chess(parts.join(' ')); } catch { other = null; }
+    if (other && other.inCheck()) { failures.push(`${src.id}: illegal — side not to move is in check`); continue; }
+  }
   let firstMove;
   try { firstMove = c.move(src.first); c.undo(); } catch { failures.push(`${src.id}: intended move ${src.first} is illegal`); continue; }
   const lines = await engine.analyse(startFen, { depth: DEPTH, multipv: 3 });
   const best = lines[0];
+  if (!best) { failures.push(`${src.id}: engine returned no lines`); continue; }
   const firstUci = uciOf(firstMove);
   const mineLine = lines.find((l) => l.move === firstUci);
   const isMate = best.mate !== null && best.mate > 0;

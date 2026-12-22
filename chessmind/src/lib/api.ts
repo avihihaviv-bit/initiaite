@@ -53,7 +53,7 @@ async function downscale(file: File): Promise<{ image: string; mediaType: string
 }
 
 export interface CoachMessage { role: 'user' | 'assistant'; content: string }
-export interface CoachContext { elo?: number; level?: string; mode: 'teach' | 'explain'; weaknesses?: string[]; fen?: string; engine?: string }
+export interface CoachContext { elo?: number; level?: string; mode: 'teach' | 'explain'; weaknesses?: string[]; fen?: string; engine?: string; progress?: string; lang?: 'he' | 'en' }
 
 export async function streamCoach(messages: CoachMessage[], context: CoachContext, onText: (t: string) => void, signal?: AbortSignal) {
   const r = await fetch(API + '/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages, context }), signal });

@@ -3,7 +3,28 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --ink-950: 7 9 10; --ink-900: 11 14 15; --ink-850: 16 20 21; --ink-800: 20 26 27; --ink-700: 28 36 38; --ink-600: 39 49 51;
+    --ink-500: 58 70 72; --ink-400: 93 107 109; --ink-300: 140 153 154; --ink-200: 185 195 195; --ink-100: 227 232 231; --ink-50: 245 247 247; --fg: 255 255 255;
+  }
+  html.light {
+    --ink-950: 241 243 240; --ink-900: 255 255 255; --ink-850: 246 247 245; --ink-800: 236 239 235; --ink-700: 224 228 222; --ink-600: 205 211 203;
+    --ink-500: 160 168 158; --ink-400: 110 118 108; --ink-300: 82 90 80; --ink-200: 55 62 53; --ink-100: 33 38 32; --ink-50: 20 24 19; --fg: 22 26 21;
+  }
   html { color-scheme: dark; }
+  html.light { color-scheme: light; }
+  html.light body { background: rgb(var(--ink-950)); }
+  /* In light mode "white" text becomes the dark foreground, except on coloured buttons/badges. */
+  html.light .text-white:not(.keep-white) { color: rgb(var(--fg)); }
+  html.light .bg-grid { background-image: radial-gradient(circle at 1px 1px, rgba(0,0,0,0.06) 1px, transparent 0); }
+  html.light .text-jade-300, html.light .text-jade-200 { color: #15803d; }
+  html.light .text-jade-100 { color: #14532d; }
+  html.light .text-orange-200, html.light .text-orange-100, html.light .text-orange-50, html.light .text-orange-50\/90 { color: #9a3412; }
+  html.light .text-red-100, html.light .text-red-200, html.light .text-red-300 { color: #b91c1c; }
+  html.light .text-sky-100, html.light .text-sky-50 { color: #075985; }
+  html.light .text-yellow-100, html.light .text-yellow-300 { color: #a16207; }
+  html.light .from-jade-900\/50 { background-image: linear-gradient(to bottom left, #dcfce7, #ffffff 65%) !important; }
+  html.light .card { box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px -16px rgba(0,0,0,.18); }
   body { font-feature-settings: 'cv11', 'ss01'; }
   ::selection { background: rgba(74, 222, 128, 0.3); }
   * { scrollbar-width: thin; scrollbar-color: #273133 transparent; }
@@ -38,3 +59,22 @@
 @keyframes pop-in { 0% { opacity: 0; transform: scale(.92) translateY(6px); } 100% { opacity: 1; transform: none; } }
 .pop-in { animation: pop-in .35s cubic-bezier(.2,.8,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .badge-pop, .arrow-in, .shake, .pop-in { animation: none; } }
+
+/* Confetti + general motion */
+@keyframes confetti-fly { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), 70vh) rotate(var(--rot)); opacity: 0; } }
+@keyframes confetti-up { 0% { margin-top: 0; } 30% { margin-top: -22vh; } 100% { margin-top: -22vh; } }
+.confetti-piece { position: absolute; top: 40%; border-radius: 2px; animation: confetti-fly 1.4s cubic-bezier(.2,.6,.4,1) both, confetti-up 1.4s ease-out both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.page-in { animation: page-in .35s cubic-bezier(.2,.8,.2,1) both; }
+.stagger > * { animation: page-in .45s cubic-bezier(.2,.8,.2,1) both; }
+.stagger > *:nth-child(2) { animation-delay: .05s; } .stagger > *:nth-child(3) { animation-delay: .1s; } .stagger > *:nth-child(4) { animation-delay: .15s; }
+.stagger > *:nth-child(5) { animation-delay: .2s; } .stagger > *:nth-child(6) { animation-delay: .25s; } .stagger > *:nth-child(n+7) { animation-delay: .3s; }
+.lift { transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s, border-color .2s; }
+.lift:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -14px rgba(0,0,0,.7); }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(129,182,76,.55); } 100% { box-shadow: 0 0 0 16px rgba(129,182,76,0); } }
+.pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
+@keyframes caption-in { from { opacity: 0; transform: translateY(4px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+.caption-in { animation: caption-in .4s ease-out both; }
+@keyframes flame { 0%, 100% { transform: scale(1) rotate(-3deg); } 50% { transform: scale(1.12) rotate(3deg); } }
+.flame { animation: flame 1.2s ease-in-out infinite; transform-origin: bottom center; }
+@media (prefers-reduced-motion: reduce) { .confetti-piece, .page-in, .stagger > *, .pulse-ring, .caption-in, .flame { animation: none !important; } .lift:hover { transform: none; } }

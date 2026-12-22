@@ -9,6 +9,8 @@ import { Board } from '../components/Board';
 import { Button, Badge } from '../components/ui';
 import { useProgress, themeStats } from '../store/progress';
 import type { PuzzleDef } from './Puzzles';
+import { PUZZLES_HE } from '../data/puzzles-he';
+import { CONCEPTS } from '../data/concepts';
 
 const PUZZLES = puzzlesData as PuzzleDef[];
 const GROUPS: TacticInfo['group'][] = ['mate', 'tactic', 'defence', 'endgame'];
@@ -74,14 +76,15 @@ function TacticSection({ t, n, acc, delay }: { t: TacticInfo; n: number; acc?: {
           {ex && (
             <div className="mt-3 rounded-xl border border-ink-700 p-3 text-sm text-ink-200">
               <div className="flex items-center justify-between gap-2">
-                <b className="text-white">דוגמה: {ex.title}</b>
+                <b className="text-white">דוגמה: {PUZZLES_HE[ex.id]?.title ?? ex.title}</b>
                 {count > 1 && <div className="flex gap-1" dir="ltr">{examples.map((e, k) => <button key={e.id} onClick={() => setExIdx(k)} aria-label={`Example ${k + 1}`} className={clsx('h-2.5 w-2.5 rounded-full transition', k === exIdx ? 'bg-jade-400' : 'bg-ink-600 hover:bg-ink-500')} />)}</div>}
               </div>
-              <p className="mt-1 text-ink-300" dir="ltr" style={{ textAlign: 'right' }}>{ex.explanation}</p>
+              <p className="mt-1 text-ink-300">{PUZZLES_HE[ex.id]?.explanation ?? ex.explanation}</p>
             </div>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
             {count > 0 && <Button to={`/puzzles?theme=${t.id}`}>תרגול: {count} חידות</Button>}
+            {CONCEPTS.find((c) => c.theme === t.id) && <Button variant="secondary" to={`/concepts/${CONCEPTS.find((c) => c.theme === t.id)!.id}`}>▶ שיעור מונפש</Button>}
           </div>
         </div>
         {ex ? <ExampleBoard key={ex.id} p={ex} /> : <div className="grid place-items-center rounded-xl bg-ink-850 p-6 text-sm text-ink-400">אין עדיין דוגמה</div>}
@@ -91,7 +94,7 @@ function TacticSection({ t, n, acc, delay }: { t: TacticInfo; n: number; acc?: {
 }
 
 /** Shows a puzzle's start position and animates its verified solution with arrows. */
-function ExampleBoard({ p }: { p: PuzzleDef }) {
+export function ExampleBoard({ p }: { p: PuzzleDef }) {
   const [fen, setFen] = useState(p.fen);
   const [last, setLast] = useState<[string, string] | null>(null);
   const [playing, setPlaying] = useState(false);

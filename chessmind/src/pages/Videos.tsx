@@ -36,7 +36,7 @@ export default function Videos() {
           const lesson = v.relatedLesson ? lessonById(v.relatedLesson) : undefined;
           return (
             <div key={v.id} className="card flex flex-col overflow-hidden">
-              <button onClick={() => setOpen(v)} className="group relative grid aspect-video place-items-center bg-gradient-to-br from-ink-800 to-ink-900 text-left" aria-label={`Play ${v.title}`}>
+              <button onClick={() => setOpen(v)} className="group relative grid aspect-video place-items-center bg-gradient-to-br from-ink-800 to-ink-900 text-start" aria-label={`Play ${v.title}`}>
                 <div className="absolute inset-0 bg-grid opacity-40" />
                 <PlayCircle className="relative h-12 w-12 text-jade-400 transition group-hover:scale-110" />
                 <span className="absolute bottom-2 left-3 text-[11px] text-ink-300">YouTube · {v.presenter ?? 'chess educator'}</span>

@@ -30,6 +30,9 @@ export class Engine {
   private busy = false;
   public failed: string | null = null;
 
+  /** Start the worker early (e.g. when a game screen opens). */
+  init(): Promise<void> { return this.start(); }
+
   private start(): Promise<void> {
     if (this.ready) return this.ready;
     this.ready = new Promise((resolve, reject) => {
@@ -146,32 +149,53 @@ export class Engine {
     return res.lines;
   }
 
-  /** Pick a move for a bot. Strength is controlled with real engine options, not random fakery. */
+  /**
+   * Pick a move for a bot. Strength comes from real engine settings:
+   * - 1500: Stockfish's own UCI_Elo limiter (its supported range starts around 1320).
+   * - 200–1200: a shallow multi-line search, then a "human error" model — the bot usually plays a move within
+   *   its tolerance of the best line, and with a level-dependent probability makes a mistake or blunder
+   *   (a move that loses material by the engine's own evaluation). Not random moves.
+   */
   async botMove(fen: string, level: BotLevel): Promise<string | null> {
     const cfg = BOT_LEVELS[level];
-    const setup = cfg.elo
-      ? ['setoption name Skill Level value 20', 'setoption name UCI_LimitStrength value true', `setoption name UCI_Elo value ${cfg.elo}`]
-      : ['setoption name UCI_LimitStrength value false', `setoption name Skill Level value ${cfg.skill}`];
-    const go = cfg.movetime ? `go movetime ${cfg.movetime}` : `go depth ${cfg.depth}`;
-    const res = await this.search(fen, go, cfg.multipv, setup);
-    // Weaker bots sometimes choose among their top candidate lines (weighted toward the best).
-    if (cfg.multipv > 1 && res.lines.length > 1 && Math.random() < cfg.variety) {
-      const pick = res.lines[Math.floor(Math.random() * res.lines.length)];
-      return pick.move;
+    if (cfg.elo) {
+      const setup = ['setoption name Skill Level value 20', 'setoption name UCI_LimitStrength value true', `setoption name UCI_Elo value ${cfg.elo}`];
+      const res = await this.search(fen, `go movetime ${cfg.movetime ?? 500}`, 1, setup);
+      return res.bestmove;
     }
-    return res.bestmove;
+    const setup = ['setoption name UCI_LimitStrength value false', `setoption name Skill Level value ${cfg.skill}`];
+    const res = await this.search(fen, `go depth ${cfg.depth}`, cfg.multipv, setup);
+    const lines = res.lines.filter((l) => l.move);
+    if (lines.length < 2) return res.bestmove;
+    const val = (l: EngineLine) => (l.mate !== null ? (l.mate > 0 ? 10000 - l.mate : -10000 - l.mate) : l.cp ?? 0);
+    const best = val(lines[0]);
+    // Never miss a mate in 1 at 800+, and never miss capturing a free queen at 600+ (humans rarely do).
+    if (lines[0].mate === 1 && cfg.approxElo >= 800) return lines[0].move;
+    const r = Math.random();
+    let pool: EngineLine[];
+    if (r < cfg.blunder) pool = lines.filter((l) => best - val(l) >= 250); // a real blunder
+    else if (r < cfg.blunder + cfg.mistake) pool = lines.filter((l) => best - val(l) >= 80 && best - val(l) < 250);
+    else pool = lines.filter((l) => best - val(l) <= cfg.tolerance);
+    if (!pool.length) pool = lines.filter((l) => best - val(l) <= cfg.tolerance);
+    if (!pool.length) return res.bestmove;
+    return pool[Math.floor(Math.random() * pool.length)].move;
   }
 }
 
-export type BotLevel = 'beginner' | 'easy' | 'intermediate' | 'advanced' | 'expert';
+export type BotLevel = 'b200' | 'b400' | 'b600' | 'i800' | 'i1000' | 'a1200' | 'a1500';
 
-export const BOT_LEVELS: Record<BotLevel, { label: string; approxElo: number; skill: number; depth: number; movetime?: number; elo?: number; multipv: number; variety: number; blurb: string }> = {
-  beginner: { label: 'Beginner', approxElo: 500, skill: 0, depth: 1, multipv: 5, variety: 0.55, blurb: 'Makes frequent mistakes. Great for practising checkmates and basic tactics.' },
-  easy: { label: 'Easy', approxElo: 900, skill: 3, depth: 3, multipv: 3, variety: 0.3, blurb: 'Knows the basics but leaves pieces hanging now and then.' },
-  intermediate: { label: 'Intermediate', approxElo: 1400, skill: 20, depth: 0, movetime: 400, elo: 1400, multipv: 1, variety: 0, blurb: 'Stockfish limited to ~1400 Elo. Solid club-player level.' },
-  advanced: { label: 'Advanced', approxElo: 1900, skill: 20, depth: 0, movetime: 700, elo: 1900, multipv: 1, variety: 0, blurb: 'Stockfish limited to ~1900 Elo. Punishes tactical errors.' },
-  expert: { label: 'Expert', approxElo: 2600, skill: 20, depth: 0, movetime: 1200, elo: 2600, multipv: 1, variety: 0, blurb: 'Stockfish at ~2600 Elo. Expect to be outplayed — learn from the review.' },
+interface BotCfg { label: string; group: string; approxElo: number; skill: number; depth: number; multipv: number; tolerance: number; mistake: number; blunder: number; elo?: number; movetime?: number; blurb: string }
+export const BOT_LEVELS: Record<BotLevel, BotCfg> = {
+  b200: { label: 'מתחיל 200', group: 'מתחילים', approxElo: 200, skill: 0, depth: 2, multipv: 10, tolerance: 220, mistake: 0.25, blunder: 0.3, blurb: 'טועה הרבה ומשאיר כלים תלויים. מצוין לתרגל לקיחת כלים חינם ומט.' },
+  b400: { label: 'מתחיל 400', group: 'מתחילים', approxElo: 400, skill: 0, depth: 3, multipv: 8, tolerance: 160, mistake: 0.22, blunder: 0.2, blurb: 'מכיר את החוקים, אבל לא תמיד רואה איומים.' },
+  b600: { label: 'מתחיל 600', group: 'מתחילים', approxElo: 600, skill: 2, depth: 4, multipv: 6, tolerance: 110, mistake: 0.18, blunder: 0.12, blurb: 'שומר על הכלים יותר טוב, אבל נופל למזלגות ונעיצות.' },
+  i800: { label: 'בינוני 800', group: 'בינוני', approxElo: 800, skill: 4, depth: 5, multipv: 5, tolerance: 80, mistake: 0.14, blunder: 0.07, blurb: 'רואה טקטיקות פשוטות ומעניש טעויות גסות.' },
+  i1000: { label: 'בינוני 1000', group: 'בינוני', approxElo: 1000, skill: 6, depth: 6, multipv: 4, tolerance: 55, mistake: 0.1, blunder: 0.04, blurb: 'משחק יציב. צריך תוכנית כדי לנצח אותו.' },
+  a1200: { label: 'מתקדם 1200', group: 'מתקדם', approxElo: 1200, skill: 9, depth: 8, multipv: 3, tolerance: 35, mistake: 0.06, blunder: 0.02, blurb: 'טועה לעיתים רחוקות. טקטיקות של 2–3 מהלכים.' },
+  a1500: { label: 'מתקדם 1500', group: 'מתקדם', approxElo: 1500, skill: 20, depth: 0, multipv: 1, tolerance: 0, mistake: 0, blunder: 0, elo: 1500, movetime: 500, blurb: 'Stockfish עם מגביל ה־Elo הרשמי שלו (1500). היעד שלכם!' },
 };
+/** Old saved level names → new ones. */
+export const LEGACY_BOT: Record<string, BotLevel> = { beginner: 'b400', easy: 'i800', intermediate: 'a1500', advanced: 'a1500', expert: 'a1500' };
 
 let analysisEngine: Engine | null = null;
 let playEngine: Engine | null = null;

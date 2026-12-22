@@ -11,8 +11,8 @@ import { reviewGame, CLASS_STYLE, type GameReview, type ReviewedMove } from '../
 const fmt = (cp: number) => (Math.abs(cp) >= 9000 ? (cp > 0 ? 'M' : '-M') : `${cp > 0 ? '+' : ''}${(cp / 100).toFixed(1)}`);
 
 /** Runs a real Stockfish review of a game and shows it with a navigable board. */
-export function GameReviewView({ sanMoves, startFen, orientation: initialOrientation = 'white', depth = 12, onReviewed }: {
-  sanMoves: string[]; startFen?: string; orientation?: 'white' | 'black'; depth?: number; onReviewed?: (r: GameReview) => void;
+export function GameReviewView({ sanMoves, startFen, orientation: initialOrientation = 'white', depth = 12, onReviewed, userColor }: {
+  sanMoves: string[]; startFen?: string; orientation?: 'white' | 'black'; depth?: number; onReviewed?: (r: GameReview) => void; userColor?: 'w' | 'b';
 }) {
   const [review, setReview] = useState<GameReview | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: sanMoves.length + 1 });
@@ -70,8 +70,32 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
   const chartData = [{ ply: 0, label: 'Start', v: Math.max(-1000, Math.min(1000, review.moves[0]?.evalBefore ?? 0)) }, ...review.moves.map((m, i) => ({ ply: i + 1, label: `${Math.floor(i / 2) + 1}${m.color === 'w' ? '.' : '...'} ${m.san}`, v: Math.max(-1000, Math.min(1000, m.evalAfter)) }))];
   const keyMoments = review.moves.filter((m) => m.classification === 'blunder' || m.classification === 'mistake' || m.tags.includes('missedMate'));
 
+  const top3 = userColor ? review.moves.filter((m) => m.color === userColor && m.loss >= 60).sort((a, b) => b.loss - a.loss).slice(0, 3) : [];
+
   return (
     <div className="space-y-5">
+      {userColor && (
+        <div dir="rtl" className="card p-4">
+          <div className="font-display text-lg font-semibold text-white">3 הטעויות הגדולות שלכם</div>
+          {top3.length === 0 ? <p className="mt-1 text-sm text-jade-200">Stockfish לא מצא אצלכם אף טעות משמעותית (הפסד של יותר מ־0.6) — יפה מאוד!</p> : (
+            <ol className="mt-2 grid gap-2 sm:grid-cols-3">
+              {top3.map((m, k) => (
+                <li key={m.ply}>
+                  <button onClick={() => setPly(m.ply)} className={clsx('lift w-full rounded-xl border p-3 text-right text-sm', ply === m.ply ? 'border-jade-500 bg-jade-500/10' : 'border-ink-700 bg-ink-850')}>
+                    <div className="flex items-center justify-between"><span className="font-bold text-white">#{k + 1}</span><span style={{ color: CLASS_STYLE[m.classification].color }} className="text-xs font-semibold">-{(m.loss / 100).toFixed(1)}</span></div>
+                    <div className="mt-1 text-ink-200">שיחקתם <b dir="ltr" className="font-mono text-red-300">{Math.floor(m.ply / 2) + 1}{m.color === 'w' ? '.' : '...'}{m.san}</b></div>
+                    {m.bestSan && <div className="text-ink-300">עדיף: <b dir="ltr" className="font-mono text-jade-300">{m.bestSan}</b></div>}
+                    {m.tags.includes('hangsPiece') && <div className="mt-1 text-[11px] text-orange-300">השאיר כלי תלוי</div>}
+                    {m.tags.includes('missedMate') && <div className="mt-1 text-[11px] text-orange-300">פספס מט</div>}
+                    {m.tags.includes('missedTactic') && <div className="mt-1 text-[11px] text-orange-300">פספס טקטיקה</div>}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className="mt-2 text-[11px] text-ink-500">לחצו על טעות כדי לראות אותה על הלוח, עם חץ ירוק למהלך הטוב יותר.</p>
+        </div>
+      )}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <div className="flex gap-2">
@@ -105,14 +129,14 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
             <div ref={listRef} className="max-h-[320px] overflow-y-auto p-2">
               <div className="grid grid-cols-[2.5rem_1fr_1fr] gap-x-1 gap-y-0.5 text-sm">
                 {Array.from({ length: Math.ceil(review.moves.length / 2) }).map((_, row) => (
-                  [<div key={'n' + row} className="py-1 pl-2 text-ink-500 tabular-nums">{row + 1}.</div>,
+                  [<div key={'n' + row} className="py-1 ps-2 text-ink-500 tabular-nums">{row + 1}.</div>,
                     ...[0, 1].map((k) => {
                       const i = row * 2 + k;
                       const m = review.moves[i];
                       if (!m) return <div key={i} />;
                       const st = CLASS_STYLE[m.classification];
                       return (
-                        <button key={i} data-ply={i} onClick={() => setPly(i)} className={clsx('flex items-center justify-between rounded-md px-2 py-1 text-left transition', ply === i ? 'bg-ink-700 text-white' : 'text-ink-200 hover:bg-ink-800')}>
+                        <button key={i} data-ply={i} onClick={() => setPly(i)} className={clsx('flex items-center justify-between rounded-md px-2 py-1 text-start transition', ply === i ? 'bg-ink-700 text-white' : 'text-ink-200 hover:bg-ink-800')}>
                           <span>{m.san}</span>
                           {['inaccuracy', 'mistake', 'blunder', 'best'].includes(m.classification) && <span className="text-[11px] font-bold" style={{ color: st.color }}>{st.symbol}</span>}
                         </button>
@@ -158,7 +182,7 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
           {keyMoments.length ? (
             <ul className="space-y-2">
               {keyMoments.slice(0, 8).map((m) => (
-                <li key={m.ply}><button onClick={() => setPly(m.ply)} className="w-full rounded-lg bg-ink-850 p-2.5 text-left text-sm hover:bg-ink-800">
+                <li key={m.ply}><button onClick={() => setPly(m.ply)} className="w-full rounded-lg bg-ink-850 p-2.5 text-right text-sm hover:bg-ink-800">
                   <span className="font-semibold" style={{ color: CLASS_STYLE[m.classification].color }}>{Math.floor(m.ply / 2) + 1}{m.color === 'w' ? '.' : '...'} {m.san} {CLASS_STYLE[m.classification].symbol}</span>
                   <span className="text-ink-300"> — better was {m.bestSan}{m.tags.includes('missedMate') ? ' (forced mate)' : ''}</span>
                 </button></li>

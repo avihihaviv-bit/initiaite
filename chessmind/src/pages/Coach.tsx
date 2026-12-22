@@ -11,11 +11,28 @@ import { validateFen } from '../lib/chess-utils';
 import puzzles from '../data/puzzles.json';
 
 const SUGGESTIONS = [
-  'How do I stop hanging pieces in my games?',
-  'What should I think about on every move?',
-  'Explain the idea of a "bad bishop".',
-  'How do I win a king and pawn vs king endgame?',
+  'איך אני מפסיק להשאיר כלים תלויים?',
+  'על מה לחשוב לפני כל מהלך?',
+  'מה ההבדל בין נעיצה לשיפוד?',
+  'על מה כדאי לי להתאמן לפי ההתקדמות שלי?',
 ];
+
+/** Compact, factual summary of the learner's stored progress, sent to the coach as context. */
+function progressSummary() {
+  const s = useProgress.getState();
+  const stats = themeStats(s.attempts).filter((t) => t.attempts >= 2).slice(0, 8).map((t) => `${t.theme} ${t.accuracy}% (${t.attempts})`).join(', ');
+  const done = s.sessions.filter((x) => x.completedAt);
+  const concepts = Object.entries(s.concepts).map(([id, c]) => `${id}${c.quizTotal ? ` quiz ${c.quizCorrect}/${c.quizTotal}` : ''}`).slice(0, 12).join(', ');
+  const games = s.games.slice(0, 5).map((g) => `${g.outcome} vs ${g.bot}${g.blunders !== undefined ? ` (${g.blunders} blunders)` : ''}`).join(', ');
+  return [
+    `self-reported real rating ${s.profile.actualRating ?? 'unknown'}, target ${s.profile.targetRating ?? 1500}`,
+    `puzzle rating ${s.puzzleRating}, ${s.attempts.length} puzzles tried`,
+    `7-day programme: ${done.length} daily sessions completed (last day ${done[done.length - 1]?.day ?? 0})`,
+    stats && `accuracy by theme: ${stats}`,
+    concepts && `concept lessons: ${concepts}`,
+    games && `recent bot games: ${games}`,
+  ].filter(Boolean).join('; ').slice(0, 1400);
+}
 
 export default function Coach() {
   const ai = useAiStatus();
@@ -41,7 +58,7 @@ export default function Coach() {
     setInput(''); setError(null); setLoading(true);
     ctrl.current = new AbortController();
     try {
-      await streamCoach(history, { mode, elo, level: s.profile.level, weaknesses: weaknesses.map((w) => w.title), fen: fen.trim() || undefined }, (t) =>
+      await streamCoach(history, { mode, elo, level: s.profile.level, weaknesses: weaknesses.map((w) => w.title), fen: fen.trim() || undefined, lang: 'he', progress: progressSummary() }, (t) =>
         setMessages((m) => { const c = [...m]; c[c.length - 1] = { role: 'assistant', content: c[c.length - 1].content + t }; return c; }), ctrl.current.signal);
       s.addActivity({ type: 'coach', label: 'Chatted with the AI coach' });
     } catch (e) {
@@ -51,16 +68,16 @@ export default function Coach() {
 
   const ready = ai.status === 'ready';
   return (
-    <div>
-      <PageHeader eyebrow="AI coach" title="Your personal chess coach" subtitle={`Adapted to your estimated level (~${elo}). In teaching mode the coach guides you with questions instead of handing over answers.`}
-        actions={<Tabs value={mode} onChange={setMode} items={[{ value: 'teach', label: <span className="flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5" />Teach me</span> }, { value: 'explain', label: <span className="flex items-center gap-1.5"><MessageSquare className="h-3.5 w-3.5" />Explain</span> }]} />} />
+    <div dir="rtl">
+      <PageHeader eyebrow="מאמן AI" title="המאמן האישי שלכם" subtitle={`מותאם לרמה שלכם (~${elo}) ולהתקדמות השמורה באפליקציה. במצב "למד אותי" המאמן מנחה בשאלות במקום לתת תשובות מוכנות.`}
+        actions={<Tabs value={mode} onChange={setMode} items={[{ value: 'teach', label: <span className="flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5" />למד אותי</span> }, { value: 'explain', label: <span className="flex items-center gap-1.5"><MessageSquare className="h-3.5 w-3.5" />הסבר</span> }]} />} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
-          {ai.status === 'loading' && <Spinner label="Checking the AI service…" />}
+          {ai.status === 'loading' && <Spinner label="בודק את שירות ה־AI…" />}
           {(ai.status === 'offline' || ai.status === 'unconfigured') && (
-            <Notice tone="warn" title="The AI coach needs configuration">
-              Conversations are answered by Claude through the ChessMind backend, which {ai.status === 'offline' ? 'is not reachable from this page' : 'has no Anthropic API key set'}. Nothing here is simulated, so chat is disabled until it is set up.
-              {' '}The training-set generator and recommendations on the right work without AI. <Link to="/settings" className="inline-flex items-center gap-1 underline"><Settings className="h-3 w-3" />Setup instructions</Link>
+            <Notice tone="warn" title="מאמן ה־AI דורש הגדרה">
+              השיחות נענות על ידי Claude דרך השרת של ChessMind, ש{ai.status === 'offline' ? 'לא זמין מהדף הזה' : 'לא הוגדר לו מפתח Anthropic API'}. שום דבר כאן לא מדומה — לכן הצ׳אט כבוי עד שמגדירים אותו.
+              {' '}ההמלצות ומחולל סט האימון בצד עובדים גם בלי AI. <Link to="/settings" className="inline-flex items-center gap-1 underline"><Settings className="h-3 w-3" />הוראות הגדרה</Link>
             </Notice>
           )}
           <Card className="flex min-h-[420px] flex-col !p-0">
@@ -68,7 +85,7 @@ export default function Coach() {
               {!messages.length && (
                 <div className="py-6 text-center">
                   <Sparkles className="mx-auto h-8 w-8 text-jade-400" />
-                  <p className="mt-2 text-sm text-ink-300">Ask about a position, a concept or your games.</p>
+                  <p className="mt-2 text-sm text-ink-300">שאלו על עמדה, על מושג או על המשחקים שלכם.</p>
                   <div className="mt-4 flex flex-wrap justify-center gap-2">
                     {SUGGESTIONS.map((q) => <button key={q} disabled={!ready} onClick={() => send(q)} className="chip disabled:opacity-50">{q}</button>)}
                   </div>

@@ -12,6 +12,14 @@ npm run dev               # web on http://localhost:5173, API on :8787
 
 Production: `npm run build && npm start` (serves `dist/` and the API on PORT, default 8787).
 
+## Training system (Hebrew, RTL)
+
+- **Daily 20-minute session** (`/today`): 4 min tactics → 4 min animated concept → 5 min practice + quiz → 5 min position challenge against a bot → 2 min review. Autosaved; a day is passed only with ≥50% puzzle accuracy and ≥2/3 on the quiz, otherwise it is repeated with different puzzles.
+- **7-day programme** (`src/lib/training.ts`), then adaptive days built from the weakest themes. The puzzle picker weights the day's themes and weak themes, targets the user's puzzle rating (lower while accuracy is low), and brings back missed puzzles (spaced repetition).
+- **Concept academy** (`/concepts`, `src/data/concepts.ts`): 28 lessons with a step-by-step animated demo, a hands-on exercise, a common mistake and a quiz. Demo positions and moves are checked for legality in the tests.
+- **Bots** 200–1500: 1500 uses Stockfish's `UCI_Elo`; 200–1200 use a shallow multi-PV search plus a level-based error model (mostly reasonable moves, sometimes a real mistake or blunder as judged by the engine), not random moves. Ratings are approximate.
+- The dashboard separates the **self-reported real rating** from the **estimated training level** (puzzle rating blended with bot results). The app makes no promise about rating gains.
+
 ## What needs configuration
 
 | Feature | Needs |
@@ -24,7 +32,7 @@ Without the key the app shows these features as "needs configuration"; nothing i
 
 ## Verification
 
-- `npm test`: legality of every opening line, trap, lesson position and puzzle (62 tests)
+- `npm test`: legality of every opening line, trap, lesson position, concept demo, programme challenge and puzzle
 - `npm run verify:puzzles`: re-verifies every puzzle with Stockfish (depth 20) and regenerates `src/data/puzzles.json`
 - `npm run verify:lessons`: checks tactic exercises against the engine
 
