@@ -53,7 +53,7 @@ export function BoardEditor({ initialPlacement = START, initialTurn = 'w', uncer
   const placement = objToPlacement(pos);
   const fen = buildFen(placement, turn === 'unknown' ? 'w' : turn);
   const check = useMemo(() => validateFen(fen), [fen]);
-  const colors = BOARD_THEMES[theme] ?? BOARD_THEMES.jade;
+  const colors = BOARD_THEMES[theme] ?? BOARD_THEMES.green;
 
   const styles: Record<string, React.CSSProperties> = {};
   for (const sq of unsure) styles[sq] = { boxShadow: 'inset 0 0 0 3px rgba(250,204,21,.95)', background: 'rgba(250,204,21,.18)' };

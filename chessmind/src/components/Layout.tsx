@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { LayoutDashboard, Route, ScanSearch, Puzzle, GraduationCap, BookOpen, Clapperboard, Swords, LineChart, Settings, Flame, Menu, X, Sparkles } from 'lucide-react';
+import { LayoutDashboard, Route, ScanSearch, Puzzle, GraduationCap, BookOpen, Clapperboard, Swords, LineChart, Settings, Flame, Menu, X, Sparkles, Target } from 'lucide-react';
 import { useProgress, streakDays, estimateElo } from '../store/progress';
 import { Onboarding } from './Onboarding';
 import { useAiStatus } from '../lib/api';
@@ -11,6 +11,7 @@ export const NAV = [
   { to: '/path', label: 'Learning Path', icon: Route },
   { to: '/analysis', label: 'Game Analysis', icon: ScanSearch },
   { to: '/puzzles', label: 'Puzzles', icon: Puzzle },
+  { to: '/tactics', label: 'Tactics Guide · טקטיקות', icon: Target },
   { to: '/academy', label: 'Academy', icon: GraduationCap },
   { to: '/openings', label: 'Openings', icon: BookOpen },
   { to: '/coach', label: 'AI Coach', icon: Sparkles },

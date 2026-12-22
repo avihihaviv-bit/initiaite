@@ -10,7 +10,7 @@ export interface LessonProgress { completedAt: number; quizScore: number; exerci
 export interface OpeningProgress { practiced: number; bestAccuracy: number; lastTs: number; mastered: boolean }
 
 interface State {
-  profile: { name: string; level: Level; onboarded: boolean; dailyGoalMinutes: number; boardTheme: 'jade' | 'classic' | 'slate'; showCoordinates: boolean };
+  profile: { name: string; level: Level; onboarded: boolean; dailyGoalMinutes: number; boardTheme: 'green' | 'jade' | 'classic' | 'slate'; showCoordinates: boolean; sound?: boolean; lang?: 'he' | 'en' };
   puzzleRating: number;
   puzzleStreak: number;
   bestPuzzleStreak: number;
@@ -42,7 +42,7 @@ export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMont
 const START_RATING: Record<Level, number> = { beginner: 800, intermediate: 1300, advanced: 1700 };
 
 const initial = {
-  profile: { name: '', level: 'beginner' as Level, onboarded: false, dailyGoalMinutes: 20, boardTheme: 'jade' as const, showCoordinates: true },
+  profile: { name: '', level: 'beginner' as Level, onboarded: false, dailyGoalMinutes: 20, boardTheme: 'green' as const, showCoordinates: true, sound: true, lang: 'he' as const },
   puzzleRating: 800,
   puzzleStreak: 0,
   bestPuzzleStreak: 0,
@@ -124,7 +124,9 @@ export const useProgress = create<State>()(
       recordAnalysis: (blunders, mistakes) => set((s) => ({ analysisErrorStats: { blunders: s.analysisErrorStats.blunders + blunders, mistakes: s.analysisErrorStats.mistakes + mistakes, analysed: s.analysisErrorStats.analysed + 1 } })),
       resetAll: () => set({ ...initial }),
     }),
-    { name: 'chessmind-progress-v1', storage: createJSONStorage(() => safeStorage), version: 1 },
+    { name: 'chessmind-progress-v1', storage: createJSONStorage(() => safeStorage), version: 2,
+      // v2: new default green board theme for everyone still on the old default.
+      migrate: (state: any, from) => { if (from < 2 && state?.profile?.boardTheme === 'jade') state.profile.boardTheme = 'green'; return state; } },
   ),
 );
 

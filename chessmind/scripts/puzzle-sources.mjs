@@ -31,7 +31,7 @@ export const sources = [
   { id: 'm2-deflect-promotion', title: 'Promotion by Deflection', themes: ['mateIn2', 'deflection', 'promotion'], fen: '1r4k1/1P3ppp/8/8/8/8/5PPP/2R3K1 w - - 0 1', first: 'Rc8+',
     hint: 'The rook on b8 stops the pawn. Can you lure it away with check?', explanation: '1.Rc8+! Rxc8 2.bxc8=Q#. The rook check deflects the blocker and the pawn promotes with mate on a weak back rank.' },
 
-  { id: 'm2-interference', title: 'Overloaded Queen', themes: ['mateIn2', 'backRank', 'deflection'], fen: '2r3k1/5ppp/p7/1p6/3q4/1B6/PP3PPP/2RQ2K1 w - - 0 1', first: 'Rxc8+',
+  { id: 'm2-interference', title: 'Overloaded Queen', themes: ['interference', 'mateIn2', 'backRank', 'deflection'], fen: '2r3k1/5ppp/p7/1p6/3q4/1B6/PP3PPP/2RQ2K1 w - - 0 1', first: 'Rxc8+',
     hint: 'Black\'s queen cannot guard both the d-file and the back rank.', explanation: '1.Rxc8+! Qd8 (forced) 2.Rxd8#. Note that 1.Qxd4?? would allow 1...Rxc1+ — always look at forcing moves first.' },
 
   // ---------------- Mate in 3 ----------------
@@ -81,7 +81,44 @@ export const sources = [
 
   // ---------------- Deflection ----------------
   { id: 'deflect-elephant', title: 'Elephant Trap', themes: ['deflection', 'pin', 'opening'], moves: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Nbd7', 'cxd5', 'exd5', 'Nxd5'], first: 'Nxd5',
-    hint: 'The knight on f6 only looks pinned.', explanation: '...Nxd5! If 7.Bxd8 Bb4+ 8.Qd2 Bxd2+ 9.Kxd2 Kxd8 and Black is a piece up. The "pin" on f6 was only relative.' },
+    hint: 'The knight on f6 only looks pinned.', explanation: '...Nxd5! It looks like White can win the queen with 7.Bxd8 — but then 7...Bb4+! 8.Qd2 Bxd2+ 9.Kxd2 Kxd8 and Black is a whole piece up. The "pin" on f6 was only relative.',
+    followUp: { after: 1, moves: ['Bxd8', 'Bb4+', 'Qd2', 'Bxd2+', 'Kxd2', 'Kxd8'], label: 'What if White takes the queen?' } },
+
+  // ---------------- Mating patterns ----------------
+  { id: 'arabian-1', title: 'Arabian Mate', themes: ['arabianMate', 'mateIn1'], fen: '7k/1R6/5N2/8/8/8/6PP/6K1 w - - 0 1', first: 'Rh7#',
+    hint: 'The knight already guards h7 and g8.', explanation: 'Rh7# — the Arabian mate: the rook checks from h7, protected by the knight on f6, which also covers g8. One of the oldest known mating patterns.' },
+  { id: 'arabian-2', title: 'Arabian Mate (Black)', themes: ['arabianMate', 'mateIn1'], fen: '6k1/pp6/8/8/8/5n2/1r6/7K b - - 0 1', first: 'Rh2#',
+    hint: 'Your knight on f3 controls h2 and g1.', explanation: '...Rh2# — the rook is protected by the knight, the knight covers g1 and the rook covers g2.' },
+  { id: 'anastasia-1', title: 'Anastasia\'s Mate in One', themes: ['anastasiaMate', 'mateIn1'], fen: '8/4N1pk/8/8/8/R7/6PP/6K1 w - - 0 1', first: 'Rh3#',
+    hint: 'The knight on e7 takes away g8 and g6.', explanation: 'Rh3# — Anastasia\'s mate: the knight on e7 covers g6 and g8, the black pawn on g7 blocks its own king, and the rook mates along the h-file.' },
+  { id: 'boden-1', title: 'Boden\'s Mate', themes: ['bodenMate', 'mateIn1'], fen: '2kr4/p2p4/2p5/8/5B2/8/4B1PP/6K1 w - - 0 1', first: 'Ba6#',
+    hint: 'Two bishops on crossing diagonals.', explanation: 'Ba6# — Boden\'s mate: the bishop on f4 covers b8 and c7, the bishop on a6 checks along a6–c8, and Black\'s own rook and d7-pawn block the rest.' },
+  { id: 'epaulette-1', title: 'Epaulette Mate', themes: ['epauletteMate', 'mateIn1'], fen: '3rkr2/p6p/8/8/2Q5/8/6PP/6K1 w - - 0 1', first: 'Qe6#',
+    hint: 'The king\'s own rooks sit on its shoulders like epaulettes.', explanation: 'Qe6# — the epaulette mate: the rooks on d8 and f8 block the king\'s sideways escape, and the queen covers d7, e7 and f7.' },
+
+  // ---------------- Double check ----------------
+  { id: 'dcheck-1', title: 'Double Check Mate', themes: ['doubleCheck', 'discoveredCheck', 'mateIn1'], fen: '3qkb2/3p1p2/4N3/8/8/8/6PP/4R1K1 w - - 0 1', first: 'Nc7#',
+    hint: 'If the knight moves, the rook on e1 checks too.', explanation: 'Nc7# (or Ng7#) is a double check: both the knight and the rook give check. Against a double check the only defence is a king move — and here the king has no squares.' },
+  { id: 'dcheck-reti', title: 'Réti–Tartakower, 1910', themes: ['doubleCheck', 'sacrifice', 'opening', 'mateIn3'], moves: ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Nf6', 'Qd3', 'e5', 'dxe5', 'Qa5+', 'Bd2', 'Qxe5', 'O-O-O', 'Nxe4'], first: 'Qd8+',
+    hint: 'Sacrifice the queen to bring the king onto the d-file.', explanation: '9.Qd8+!! Kxd8 10.Bg5+ (double check from the bishop and the rook on d1) Kc7 11.Bd8# — or 10...Ke8 11.Rd8#. One of the most famous miniatures ever played.' },
+
+  // ---------------- Decoy, overloading, hanging and trapped pieces ----------------
+  { id: 'decoy-1', title: 'Lure the King', themes: ['decoy', 'fork', 'sacrifice'], fen: '3q2k1/5pp1/8/6N1/8/7R/5PP1/6K1 w - - 0 1', first: 'Rh8+',
+    hint: 'Where would you like the black king to stand so the knight can fork it?', explanation: '1.Rh8+! Kxh8 2.Nxf7+ — the decoy sacrifice drags the king to h8, where the knight forks king and queen. After 3.Nxd8 White is a piece up.' },
+  { id: 'overload-1', title: 'One Rook, Two Jobs', themes: ['overloading', 'backRank'], fen: '3r2k1/q4ppp/8/3n4/8/8/3Q1PPP/4R1K1 w - - 0 1', first: 'Qxd5',
+    hint: 'The rook on d8 defends the knight — and what else?', explanation: '1.Qxd5! wins back the piece: the rook on d8 is overloaded. If 1...Rxd5?? 2.Re8# — it cannot guard both the knight and the back rank.' },
+  { id: 'hanging-queen', title: 'Free Queen', themes: ['hangingPiece', 'opening'], moves: ['e4', 'e5', 'Nf3', 'Qh4'], first: 'Nxh4',
+    hint: 'Look at every capture first.', explanation: 'Nxh4 — the queen on h4 is undefended and attacked by the knight. Always ask "what is attacked and what is defended?" after your opponent\'s move.' },
+  { id: 'hanging-rook', title: 'Undefended Rook', themes: ['hangingPiece'], fen: 'r5k1/5ppp/1r6/8/8/4B2P/5PP1/6K1 w - - 0 1', first: 'Bxb6',
+    hint: 'One black rook is not protected by anything.', explanation: 'Bxb6 — the rook on b6 has no defender, so take it! Every other move leaves White two rooks against a bishop. Hanging (undefended) pieces are the most common source of lost material at every level.' },
+  { id: 'trapped-noah', title: 'Noah\'s Ark Trap', themes: ['trappedPiece', 'opening'], moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'd6', 'd4', 'b5', 'Bb3', 'Nxd4', 'Nxd4', 'exd4', 'Qxd4'], first: 'c5',
+    hint: 'The bishop on b3 is running out of squares.', explanation: '8...c5! The queen must move (9.Qc3 or 9.Qd5 Be6 10.Qc6+ Bd7 11.Qd5), and then ...c4 traps the bishop on b3 behind the pawn chain a6–b5–c4 — the "Noah\'s Ark". Black wins a piece.' },
+  { id: 'trapped-queen', title: 'Greedy Queen', themes: ['trappedPiece', 'opening'], moves: ['d4', 'e5', 'dxe5', 'Nc6', 'Nf3', 'Qe7', 'Bf4', 'Qb4+', 'Bd2', 'Qxb2'], first: 'Nc3',
+    hint: 'Cut off the queen\'s escape routes before chasing it.', explanation: '6.Nc3! The queen on b2 has very few squares; White threatens Rb1 and the queen is in danger of being trapped. Grabbing the b2-pawn with the queen is a classic risk.' },
+
+  // ---------------- Perpetual check ----------------
+  { id: 'perpetual-1', title: 'Saved by Perpetual Check', themes: ['perpetualCheck', 'defensiveMove'], fen: '5r1k/5p1p/Q7/8/8/1q6/r4PPP/6K1 w - - 0 1', first: 'Qf6+', userMoves: 2,
+    hint: 'Black threatens ...Qb1#. You are far behind in material — can you give check forever?', explanation: '1.Qf6+ Kg8 2.Qg5+ Kh8 3.Qf6+ — a perpetual check. Black cannot escape the checks, so the game is drawn by repetition. When you are lost, look for a perpetual.' },
 
   // ---------------- Removing the defender ----------------
   { id: 'remove-bishop-guard', title: 'Capture the Protector', themes: ['removingTheDefender'], fen: '6k1/pp3ppp/5n2/3b2B1/8/8/PP3PPP/3R2K1 w - - 0 1', first: 'Bxf6',

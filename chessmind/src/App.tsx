@@ -16,6 +16,7 @@ const Coach = lazy(() => import('./pages/Coach'));
 const ProgressPage = lazy(() => import('./pages/Progress'));
 const LearningPath = lazy(() => import('./pages/LearningPath'));
 const SettingsPage = lazy(() => import('./pages/Settings'));
+const Tactics = lazy(() => import('./pages/Tactics'));
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
@@ -43,7 +44,7 @@ export default function App() {
         {[
           ['/', <Dashboard />], ['/analysis', <Analysis />], ['/puzzles', <Puzzles />], ['/play', <Play />],
           ['/openings', <Openings />], ['/openings/:id', <OpeningDetail />], ['/academy', <Academy />], ['/academy/:id', <LessonPage />],
-          ['/videos', <Videos />], ['/coach', <Coach />], ['/progress', <ProgressPage />], ['/path', <LearningPath />], ['/settings', <SettingsPage />],
+          ['/videos', <Videos />], ['/coach', <Coach />], ['/progress', <ProgressPage />], ['/path', <LearningPath />], ['/settings', <SettingsPage />], ['/tactics', <Tactics />],
         ].map(([path, el]) => (
           <Route key={path as string} path={path as string} element={<ErrorBoundary><Suspense fallback={<div className="py-20 grid place-items-center"><Spinner label="Loading…" /></div>}>{el}</Suspense></ErrorBoundary>} />
         ))}

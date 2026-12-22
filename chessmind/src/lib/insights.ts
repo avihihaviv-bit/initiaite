@@ -5,25 +5,21 @@ import type { useProgress } from '../store/progress';
 import { LESSONS } from '../data/lessons';
 import { OPENINGS } from '../data/openings';
 import puzzles from '../data/puzzles.json';
+import { TACTICS } from '../data/tactics';
 
 type S = ReturnType<typeof useProgress.getState>;
 
-export const THEME_LABEL: Record<string, string> = {
-  mateIn1: 'Mate in 1', mateIn2: 'Mate in 2', mateIn3: 'Mate in 3', fork: 'Forks', pin: 'Pins', skewer: 'Skewers',
-  discoveredAttack: 'Discovered attacks', discoveredCheck: 'Discovered check', doubleAttack: 'Double attacks', deflection: 'Deflection',
-  removingTheDefender: 'Removing the defender', defensiveMove: 'Defensive moves', endgame: 'Endgames', backRank: 'Back-rank mates',
-  smotheredMate: 'Smothered mates', sacrifice: 'Sacrifices', opening: 'Opening traps', promotion: 'Promotion', opposition: 'Opposition',
-  stalemate: 'Stalemate tricks', underPromotion: 'Under-promotion', kingsideAttack: 'Kingside attack',
-};
+export const THEME_LABEL: Record<string, string> = Object.fromEntries(TACTICS.map((t) => [t.id, t.en]));
 export const themeLabel = (t: string) => THEME_LABEL[t] ?? t;
 
 /** Themes offered as puzzle categories (in the order the brief lists them). */
-export const PUZZLE_CATEGORIES = ['mateIn1', 'mateIn2', 'mateIn3', 'fork', 'pin', 'skewer', 'discoveredAttack', 'doubleAttack', 'deflection', 'removingTheDefender', 'defensiveMove', 'endgame'];
+export const PUZZLE_CATEGORIES = TACTICS.map((t) => t.id);
 
 const THEME_TO_LESSON: Record<string, string> = {
   fork: 'tactical-patterns', pin: 'tactical-patterns', skewer: 'tactical-patterns', discoveredAttack: 'tactical-patterns', doubleAttack: 'tactical-patterns',
   mateIn1: 'checkmating-techniques', mateIn2: 'calculation', mateIn3: 'calculation', backRank: 'king-safety', smotheredMate: 'checkmating-techniques',
-  deflection: 'candidate-moves', removingTheDefender: 'candidate-moves', defensiveMove: 'king-pawn-endgames', endgame: 'endgame-fundamentals', opposition: 'king-pawn-endgames', opening: 'opening-principles',
+  deflection: 'candidate-moves', removingTheDefender: 'candidate-moves', decoy: 'candidate-moves', overloading: 'candidate-moves', interference: 'calculation', doubleCheck: 'tactical-patterns', discoveredCheck: 'tactical-patterns', hangingPiece: 'tactical-patterns', trappedPiece: 'tactical-patterns',
+  arabianMate: 'checkmating-techniques', anastasiaMate: 'checkmating-techniques', bodenMate: 'checkmating-techniques', epauletteMate: 'checkmating-techniques', perpetualCheck: 'calculation', defensiveMove: 'king-pawn-endgames', endgame: 'endgame-fundamentals', opposition: 'king-pawn-endgames', opening: 'opening-principles',
 };
 
 export interface Recommendation { label: string; to: string; kind: 'puzzles' | 'lesson' | 'opening' | 'play' | 'analysis' }

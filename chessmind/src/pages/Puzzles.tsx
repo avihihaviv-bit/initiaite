@@ -7,11 +7,14 @@ import puzzlesData from '../data/puzzles.json';
 import { Board } from '../components/Board';
 import { Button, Card, Badge, PageHeader, Tabs, Notice, Progress } from '../components/ui';
 import { useProgress, themeStats } from '../store/progress';
-import { PUZZLE_CATEGORIES, themeLabel } from '../lib/insights';
+import { themeLabel } from '../lib/insights';
+import { TACTICS, tacticById, GROUP_HE, type TacticInfo } from '../data/tactics';
+import { Link } from 'react-router-dom';
 import { getAnalysisEngine } from '../lib/engine';
 import { uciToMove } from '../lib/chess-utils';
+import { playSound } from '../lib/sound';
 
-export interface PuzzleDef { id: string; title: string; themes: string[]; fen: string; solution: string[]; mateIn: number | null; rating: number; hint: string; explanation: string }
+export interface PuzzleDef { id: string; title: string; themes: string[]; fen: string; solution: string[]; mateIn: number | null; rating: number; hint: string; explanation: string; followUp?: { after: number; moves: string[]; label: string } }
 const PUZZLES = puzzlesData as PuzzleDef[];
 type Mode = 'rated' | 'theme' | 'streak';
 type Difficulty = 'all' | 'easy' | 'medium' | 'hard';
@@ -50,18 +53,28 @@ export default function Puzzles() {
 
   return (
     <div>
-      <PageHeader eyebrow="Train" title="Puzzles" subtitle={`${PUZZLES.length} hand-picked positions. Every solution is verified with Stockfish — and any equally fast mate is accepted.`}
+      <PageHeader eyebrow="Train" title="Puzzles" subtitle={`${PUZZLES.length} positions across ${TACTICS.length} tactic types. Every solution is verified with Stockfish — and any equally fast mate is accepted.`}
         actions={<Tabs value={mode} onChange={(m) => { setMode(m); setRunStreak(0); }} items={[{ value: 'rated', label: 'Rated' }, { value: 'theme', label: 'By theme' }, { value: 'streak', label: 'Streak' }]} />} />
       {mode === 'theme' && (
-        <div className="mb-4 flex flex-wrap gap-2">
-          {PUZZLE_CATEGORIES.map((t) => {
-            const n = PUZZLES.filter((p) => p.themes.includes(t)).length;
-            return (
-              <button key={t} onClick={() => { setTheme(t); setParams({ theme: t }); }} className={clsx('chip transition', theme === t ? 'border-jade-500/60 bg-jade-500/10 text-jade-200' : 'hover:border-ink-500')}>
-                {themeLabel(t)} <span className="text-ink-400">{n}</span>
-              </button>
-            );
-          })}
+        <div className="mb-5 space-y-3" dir="rtl">
+          {(['mate', 'tactic', 'defence', 'endgame'] as TacticInfo['group'][]).map((g) => (
+            <div key={g}>
+              <div className="label mb-1.5 text-jade-400">{GROUP_HE[g]}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {TACTICS.filter((t) => t.group === g).map((t) => {
+                  const n = PUZZLES.filter((p) => p.themes.includes(t.id)).length;
+                  const st = stats.find((x) => x.theme === t.id);
+                  return (
+                    <button key={t.id} onClick={() => { setTheme(t.id); setParams({ theme: t.id }); }} title={t.en}
+                      className={clsx('chip transition hover:-translate-y-px', theme === t.id ? '!border-jade-500/70 !bg-jade-500/15 !text-white' : 'hover:border-ink-500')}>
+                      {t.he} <span className="text-ink-400" dir="ltr">{n}</span>{st && <span className={clsx('h-1.5 w-1.5 rounded-full', st.accuracy >= 60 ? 'bg-jade-400' : 'bg-yellow-400')} />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          {tacticById(theme) && <TacticCard t={tacticById(theme)!} />}
         </div>
       )}
       <div className="mb-4 flex items-center gap-2 text-sm"><span className="text-ink-400">Difficulty</span>
@@ -126,6 +139,7 @@ function PuzzleSolver({ puzzle, onNext, onResult, streakMode, runStreak }: { puz
     recorded.current = true;
     const r = record({ id: puzzle.id, ts: Date.now(), solved, usedHint: hintLevel > 0, themes: puzzle.themes, rating: puzzle.rating, ms: Date.now() - started.current });
     setDelta(r.delta);
+    if (useProgress.getState().profile.sound !== false) setTimeout(() => playSound(solved ? 'success' : 'error'), 220);
     onResult(solved && hintLevel === 0);
   };
 
@@ -202,15 +216,32 @@ function PuzzleSolver({ puzzle, onNext, onResult, streakMode, runStreak }: { puz
     }
   };
 
+  const [followPlaying, setFollowPlaying] = useState(false);
+  const userMoveBadge = !offBook;
+  const playFollowUp = async () => {
+    if (!puzzle.followUp) return;
+    setFollowPlaying(true);
+    const c = new Chess(puzzle.fen);
+    for (const u of puzzle.solution.slice(0, puzzle.followUp.after)) uciToMove(c, u);
+    setFen(c.fen()); setLastMove(null);
+    for (const san of puzzle.followUp.moves) {
+      await new Promise((r) => setTimeout(r, 750));
+      const m = c.move(san);
+      setFen(c.fen()); setLastMove([m.from, m.to]);
+    }
+    setFollowPlaying(false);
+  };
+
   const hintSquare = hintLevel >= 2 && status === 'playing' && !offBook ? puzzle.solution[ply]?.slice(0, 2) : null;
   const done = status === 'solved' || status === 'revealed';
   const sideLabel = userColor === 'w' ? 'White' : 'Black';
 
   return (
     <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_260px]">
-      <div className="mx-auto w-full max-w-[640px]">
+      <div className={clsx('w-full', status === 'wrong' && 'shake')} key={status === 'wrong' ? 'w' + fen : 'ok'}>
         <Board id="puzzle-board" fen={fen} orientation={userColor === 'w' ? 'white' : 'black'} onMove={onMove} allowMoves={status === 'playing' && (ply % 2 === 0)} lastMove={lastMove}
-          highlights={hintSquare ? { [hintSquare]: 'rgba(56,189,248,.55)' } : {}} />
+          highlights={hintSquare ? { [hintSquare]: 'rgba(56,189,248,.55)' } : {}}
+          badge={lastMove && !followPlaying ? (status === 'wrong' ? { square: lastMove[1], kind: 'wrong' } : status === 'solved' || (status === 'playing' && ply > 0 && ply % 2 === 0 && userMoveBadge) ? { square: lastMove[1], kind: 'correct' } : null) : null} />
       </div>
       <div className="space-y-3">
         <Card pad={false} className="p-4">
@@ -229,6 +260,10 @@ function PuzzleSolver({ puzzle, onNext, onResult, streakMode, runStreak }: { puz
         {status === 'wrong' && <Notice tone="error" title="Not quite">{message} Try again or reveal the solution.</Notice>}
         {status === 'solved' && <Notice tone="success" title={`Solved!${delta !== null ? ` ${delta >= 0 ? '+' : ''}${delta}` : ''}`}>{puzzle.explanation}</Notice>}
         {status === 'revealed' && <Notice tone="info" title="Solution">{puzzle.explanation}</Notice>}
+        {(done || status === 'wrong') && puzzle.followUp && (
+          <Button variant="secondary" className="w-full" loading={followPlaying} onClick={playFollowUp}>▶ {puzzle.followUp.label}</Button>
+        )}
+        {(done || status === 'wrong') && (() => { const t = puzzle.themes.map((x) => tacticById(x)).find(Boolean); return t ? <TacticCard t={t} compact /> : null; })()}
         {hintLevel >= 1 && status === 'playing' && <Notice tone="info" title="Hint">{puzzle.hint}{hintLevel >= 2 && ' The highlighted piece is the one to move.'}</Notice>}
 
         <div className="grid grid-cols-2 gap-2">
@@ -239,6 +274,25 @@ function PuzzleSolver({ puzzle, onNext, onResult, streakMode, runStreak }: { puz
         </div>
         {(done || status === 'wrong') && <p className="flex items-center gap-1.5 text-[11px] text-ink-400">{status === 'solved' ? <CheckCircle2 className="h-3 w-3 text-jade-400" /> : <XCircle className="h-3 w-3 text-red-400" />}Result saved to your progress{hintLevel > 0 ? ' (hint used: half credit)' : ''}.</p>}
       </div>
+    </div>
+  );
+}
+
+/** Hebrew explanation of a tactic, shown above the board when training by theme and after a puzzle. */
+export function TacticCard({ t, compact }: { t: TacticInfo; compact?: boolean }) {
+  return (
+    <div dir="rtl" className="pop-in rounded-2xl border border-jade-500/25 bg-gradient-to-br from-jade-500/10 to-transparent p-4 text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="font-display text-lg font-semibold text-white">{t.he} <span className="text-xs font-normal text-ink-400" dir="ltr">{t.en}</span></div>
+        <Link to={`/tactics#${t.id}`} className="text-xs text-jade-300 hover:underline">כל הטקטיקות ←</Link>
+      </div>
+      <p className="mt-1.5 leading-relaxed text-ink-100">{t.what}</p>
+      {!compact && (
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-xl bg-ink-900/60 p-2.5 text-ink-200"><b className="text-jade-300">איך מזהים: </b>{t.spot}</div>
+          <div className="rounded-xl bg-ink-900/60 p-2.5 text-ink-200"><b className="text-yellow-300">טיפ: </b>{t.tip}</div>
+        </div>
+      )}
     </div>
   );
 }

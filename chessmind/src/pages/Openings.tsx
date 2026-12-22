@@ -21,7 +21,7 @@ export default function Openings() {
   const progress = useProgress((s) => s.openings);
   const theme = useProgress((s) => s.profile.boardTheme);
   const list = useMemo(() => OPENINGS.filter((o) => filter === 'all' || o.side === filter), [filter]);
-  const colors = BOARD_THEMES[theme];
+  const colors = BOARD_THEMES[theme] ?? BOARD_THEMES.green;
   return (
     <div>
       <PageHeader eyebrow="Opening trainer" title="Openings" subtitle="Learn the main line move by move, study variations and traps, then practise finding the moves yourself."

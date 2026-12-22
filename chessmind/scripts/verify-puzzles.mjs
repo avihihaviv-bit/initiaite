@@ -55,10 +55,23 @@ for (const src of sources) {
   }
   if (isMate && !c.isCheckmate()) { ok = false; failures.push(`${src.id}: solution line does not end in checkmate`); }
   if (!ok) continue;
+  // Optional illustrative follow-up (e.g. "what if the opponent takes the bait?"): must be legal and
+  // the engine must confirm the solver stays clearly better at its end.
+  let followUp;
+  if (src.followUp) {
+    const f = new Chess(startFen);
+    for (const u of solution.slice(0, src.followUp.after)) f.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    const solver = new Chess(startFen).turn();
+    try { for (const m of src.followUp.moves) f.move(m); } catch (e) { failures.push(`${src.id}: illegal follow-up (${e.message})`); continue; }
+    const fl = (await engine.analyse(f.fen(), { depth: 16, multipv: 1 }))[0];
+    const forSolver = (f.turn() === solver ? 1 : -1) * scoreOf(fl);
+    if (forSolver < MARGIN) { failures.push(`${src.id}: follow-up ends at ${forSolver}cp for the solver`); continue; }
+    followUp = { ...src.followUp, engine: forSolver };
+  }
   const finalEval = isMate ? null : (await engine.analyse(c.fen(), { depth: 16, multipv: 1 }))[0];
   const userMovesN = Math.ceil(solution.length / 2);
   const rating = src.rating ?? Math.round(600 + (isMate ? mateIn - 1 : userMovesN) * 280 + (src.themes.includes('opening') ? 100 : 0) + (src.themes.includes('sacrifice') ? 150 : 0) + (src.themes.includes('defensiveMove') ? 300 : 0) + (src.themes.includes('endgame') ? 150 : 0));
-  out.push({ id: src.id, title: src.title, themes: src.themes, fen: startFen, solution, mateIn, rating, hint: src.hint, explanation: src.explanation,
+  out.push({ id: src.id, title: src.title, themes: src.themes, fen: startFen, solution, mateIn, rating, hint: src.hint, explanation: src.explanation, ...(followUp ? { followUp } : {}),
     engine: { depth: DEPTH, bestScore: isMate ? `#${mateIn}` : best.cp, finalScore: finalEval ? (finalEval.mate !== null ? `#${finalEval.mate}` : finalEval.cp) : null } });
   console.log(`✓ ${src.id.padEnd(26)} ${isMate ? '#' + mateIn : (best.cp + 'cp')}  ${solution.join(' ')}`);
 }

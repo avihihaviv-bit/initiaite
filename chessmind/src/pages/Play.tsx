@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Chess } from 'chess.js';
 import clsx from 'clsx';
 import { Flag, RotateCcw, Bot, LineChart, Undo2 } from 'lucide-react';
-import { Board } from '../components/Board';
+import { Board, MaterialStrip } from '../components/Board';
 import { Button, Card, Notice, PageHeader, Badge, Spinner } from '../components/ui';
 import { GameReviewView } from '../components/GameReview';
 import { BOT_LEVELS, getPlayEngine, type BotLevel } from '../lib/engine';
@@ -115,8 +115,11 @@ export default function Play() {
       <PageHeader eyebrow="Practice games" title="Play against Stockfish bots" subtitle="Real engine opponents at five strengths. Finish a game, then review every move with the engine." />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div>
-          <Board fen={game.fen()} orientation={userColor === 'w' ? 'white' : 'black'} onMove={onMove} allowMoves={phase === 'playing' && !thinking && game.turn() === userColor} lastMove={lastMove} id="play-board" />
-          {status && <div className="mt-3 flex items-center justify-center gap-2 text-sm text-ink-200">{thinking && <Spinner />}{status}</div>}
+          <div className="mx-auto" style={{ maxWidth: 'min(100%, max(320px, calc(100dvh - 250px)))' }}>
+            <PlayerBar name={`${BOT_LEVELS[level].label} bot`} sub={`~${BOT_LEVELS[level].approxElo}`} active={phase === 'playing' && game.turn() !== userColor} thinking={thinking} fen={game.fen()} side={userColor === 'w' ? 'b' : 'w'} bot />
+            <Board fen={game.fen()} orientation={userColor === 'w' ? 'white' : 'black'} onMove={onMove} allowMoves={phase === 'playing' && !thinking && game.turn() === userColor} lastMove={lastMove} id="play-board" fit={false} />
+            <PlayerBar name={useProgress.getState().profile.name || 'You'} sub={status ?? undefined} active={phase === 'playing' && game.turn() === userColor && !thinking} fen={game.fen()} side={userColor} />
+          </div>
         </div>
         <div className="space-y-4">
           {phase === 'setup' && (
@@ -174,6 +177,19 @@ export default function Play() {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function PlayerBar({ name, sub, active, thinking, fen, side, bot }: { name: string; sub?: string; active: boolean; thinking?: boolean; fen: string; side: 'w' | 'b'; bot?: boolean }) {
+  return (
+    <div className={clsx('my-2 flex items-center gap-3 rounded-xl border px-3 py-2 transition', active ? 'border-jade-500/50 bg-jade-500/10' : 'border-transparent')}>
+      <div className={clsx('grid h-8 w-8 shrink-0 place-items-center rounded-lg', side === 'w' ? 'bg-ink-100 text-ink-900' : 'bg-ink-700 text-ink-100')}>{bot ? <Bot className="h-4 w-4" /> : <span className="text-sm font-bold">{name.slice(0, 1).toUpperCase()}</span>}</div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 text-sm font-medium text-white">{name}{thinking && bot && <Spinner />}</div>
+        {sub && <div className="truncate text-xs text-ink-300">{sub}</div>}
+      </div>
+      <MaterialStrip fen={fen} side={side} />
     </div>
   );
 }

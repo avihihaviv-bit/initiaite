@@ -45,6 +45,7 @@ export default function Settings() {
           ))}
         </div>
         <label className="flex items-center gap-3 text-sm text-ink-200"><input id="show-coords" type="checkbox" className="h-4 w-4 accent-jade-500" checked={s.profile.showCoordinates} onChange={(e) => s.setProfile({ showCoordinates: e.target.checked })} />Show board coordinates</label>
+          <label htmlFor="sound-on" className="mt-2 flex items-center gap-3 text-sm text-ink-200"><input id="sound-on" type="checkbox" className="h-4 w-4 accent-jade-500" checked={s.profile.sound !== false} onChange={(e) => s.setProfile({ sound: e.target.checked })} />Move sounds</label>
       </Card>
 
       <Card className="space-y-3">

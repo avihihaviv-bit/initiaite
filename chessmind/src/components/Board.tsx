@@ -1,14 +1,17 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { Chess, type Square } from 'chess.js';
+import clsx from 'clsx';
 import { useProgress } from '../store/progress';
+import { playSound, unlockAudio } from '../lib/sound';
 
 export type BoardArrow = [string, string, string?];
 
 export const BOARD_THEMES = {
-  jade: { light: '#dfe7d3', dark: '#5b8a66' },
-  classic: { light: '#f0d9b5', dark: '#b58863' },
-  slate: { light: '#cfd6db', dark: '#5f7584' },
+  green: { light: '#ebecd0', dark: '#739552', lastLight: '#f5f682', lastDark: '#b9ca43' },
+  jade: { light: '#e4ead8', dark: '#6b9a74', lastLight: '#f3f0a6', lastDark: '#b9c86a' },
+  classic: { light: '#f0d9b5', dark: '#b58863', lastLight: '#f6eb8f', lastDark: '#d9c35a' },
+  slate: { light: '#d7dde2', dark: '#6b8291', lastLight: '#dfe9a8', lastDark: '#9fb27a' },
 };
 
 interface Props {
@@ -22,93 +25,279 @@ interface Props {
   id?: string;
   allowMoves?: boolean;
   className?: string;
+  /** Fit the board to the viewport height on large screens (default true). */
+  fit?: boolean;
+  /** Play move sounds when the position changes (default true; respects the user's setting). */
+  sounds?: boolean;
+  /** A small animated badge on a square, e.g. ✓ after a correct puzzle move. */
+  badge?: { square: string; kind: BadgeKind } | null;
 }
 
-/** Interactive board: drag-and-drop or click-to-move, legal-move hints, promotion dialog, arrows. */
-export function Board({ fen, orientation = 'white', onMove, arrows = [], highlights = {}, lastMove, id = 'board', allowMoves = true, className }: Props) {
+export type BadgeKind = 'correct' | 'wrong' | 'best' | 'blunder' | 'mistake' | 'inaccuracy' | 'good';
+
+/** Count squares that differ between two FEN placements (≤4 ⇒ a single move incl. castling / en passant). */
+function placementDiff(a: string, b: string) {
+  const expand = (f: string) => f.split(' ')[0].replace(/\d/g, (d) => '.'.repeat(+d)).replace(/\//g, '');
+  const x = expand(a), y = expand(b);
+  let n = 0;
+  for (let i = 0; i < 64; i++) if (x[i] !== y[i]) n++;
+  return n;
+}
+const pieceCount = (fen: string) => fen.split(' ')[0].replace(/[^a-zA-Z]/g, '').length;
+
+/**
+ * Interactive board: drag-and-drop or click-to-move, legal-move dots, promotion picker (drag and click),
+ * check and last-move highlights, right-click square marks, red flash on rejected moves and move sounds.
+ */
+export function Board({ fen, orientation = 'white', onMove, arrows = [], highlights = {}, lastMove, id = 'board', allowMoves = true, className, fit = true, sounds = true, badge }: Props) {
   const theme = useProgress((s) => s.profile.boardTheme);
   const showCoords = useProgress((s) => s.profile.showCoordinates);
+  const soundOn = useProgress((s) => s.profile.sound !== false);
   const [selected, setSelected] = useState<string | null>(null);
-  useEffect(() => setSelected(null), [fen]);
+  const [promo, setPromo] = useState<{ from: string; to: string } | null>(null);
+  const [marks, setMarks] = useState<Set<string>>(new Set());
+  const [userArrows, setUserArrows] = useState<[string, string][]>([]);
+  const rightStart = useRef<string | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const prevFen = useRef(fen);
+  const flashTimer = useRef<number>();
 
   const chess = useMemo(() => {
     try { return new Chess(fen); } catch { return null; }
   }, [fen]);
   const interactive = Boolean(onMove && allowMoves && chess && !chess.isGameOver());
 
+  // Reset transient UI when the position changes, and play a sound for single moves.
+  useEffect(() => {
+    setSelected(null); setPromo(null); setMarks(new Set()); setUserArrows([]);
+    const before = prevFen.current;
+    prevFen.current = fen;
+    if (!sounds || !soundOn || before === fen) return;
+    const diff = placementDiff(before, fen);
+    if (diff === 0 || diff > 4) return;
+    if (chess?.isGameOver()) playSound(chess.isCheckmate() ? 'end' : 'move');
+    else if (chess?.inCheck()) playSound('check');
+    else playSound(pieceCount(fen) < pieceCount(before) ? 'capture' : 'move');
+  }, [fen, chess, sounds, soundOn]);
+  useEffect(() => () => window.clearTimeout(flashTimer.current), []);
+
   const targets = useMemo(() => {
     if (!chess || !selected) return [] as { to: string; capture: boolean }[];
     return chess.moves({ square: selected as Square, verbose: true }).map((m) => ({ to: m.to, capture: Boolean(m.captured) }));
   }, [chess, selected]);
 
+  const colors = BOARD_THEMES[theme] ?? BOARD_THEMES.green;
+  const isDark = (sq: string) => ('abcdefgh'.indexOf(sq[0]) + Number(sq[1])) % 2 === 1;
+
   const squareStyles: Record<string, React.CSSProperties> = {};
-  if (lastMove) for (const sq of lastMove) squareStyles[sq] = { background: 'rgba(250, 204, 21, 0.32)' };
-  for (const [sq, col] of Object.entries(highlights)) squareStyles[sq] = { ...squareStyles[sq], background: col };
+  const add = (sq: string, st: React.CSSProperties) => { squareStyles[sq] = { ...squareStyles[sq], ...st }; };
+  if (lastMove) for (const sq of lastMove) add(sq, { background: isDark(sq) ? colors.lastDark : colors.lastLight });
+  for (const [sq, col] of Object.entries(highlights)) add(sq, { background: col });
   if (chess?.inCheck()) {
     const king = chess.board().flat().find((p) => p && p.type === 'k' && p.color === chess.turn());
-    if (king) squareStyles[king.square] = { ...squareStyles[king.square], background: 'radial-gradient(circle, rgba(239,68,68,.85) 0%, rgba(239,68,68,.35) 45%, transparent 70%)' };
+    if (king) add(king.square, { background: 'radial-gradient(circle, rgba(239,68,68,.95) 0%, rgba(239,68,68,.45) 45%, transparent 72%)' });
   }
-  if (selected) squareStyles[selected] = { ...squareStyles[selected], background: 'rgba(74, 222, 128, 0.45)' };
+  if (selected) add(selected, { background: 'rgba(74, 222, 128, 0.5)' });
   for (const t of targets) {
-    squareStyles[t.to] = {
-      ...squareStyles[t.to],
-      background: t.capture
-        ? 'radial-gradient(circle, transparent 58%, rgba(15,23,20,.45) 60%)'
-        : 'radial-gradient(circle, rgba(15,23,20,.38) 22%, transparent 24%)',
+    const hovered = hover === t.to;
+    add(t.to, {
+      background: hovered
+        ? 'rgba(74, 222, 128, 0.35)'
+        : t.capture
+          ? 'radial-gradient(circle, transparent 56%, rgba(10,20,15,.42) 58%)'
+          : 'radial-gradient(circle, rgba(10,20,15,.34) 21%, transparent 23%)',
       cursor: 'pointer',
-    };
+    });
   }
+  if (flash) add(flash, { background: 'rgba(239,68,68,.55)', transition: 'background .2s' });
 
-  const isPromotion = (from: string, to: string) => {
-    const p = chess?.get(from as Square);
-    return p?.type === 'p' && ((p.color === 'w' && to[1] === '8') || (p.color === 'b' && to[1] === '1'));
+  const squareAt = (x: number, y: number): string | null => {
+    const r = wrapRef.current?.getBoundingClientRect();
+    if (!r) return null;
+    const size = r.width;
+    const col = Math.floor(((x - r.left) / size) * 8);
+    const row = Math.floor(((y - r.top) / size) * 8);
+    if (col < 0 || col > 7 || row < 0 || row > 7) return null;
+    return orientation === 'white' ? 'abcdefgh'[col] + (8 - row) : 'abcdefgh'[7 - col] + (row + 1);
   };
 
-  const tryMove = (from: string, to: string, promo?: string) => {
+  const isPromotion = useCallback((from: string, to: string) => {
+    const p = chess?.get(from as Square);
+    return p?.type === 'p' && ((p.color === 'w' && to[1] === '8') || (p.color === 'b' && to[1] === '1'));
+  }, [chess]);
+
+  const reject = (sq: string) => {
+    setFlash(sq);
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setFlash(null), 450);
+    if (soundOn) playSound('illegal');
+  };
+
+  const tryMove = (from: string, to: string, promotion?: string) => {
     if (!interactive || !onMove) return false;
-    const ok = onMove(from, to, promo);
-    setSelected(null);
+    const legal = chess?.moves({ square: from as Square, verbose: true }).some((m) => m.to === to);
+    if (!legal) { reject(to); setSelected(null); return false; }
+    const ok = onMove(from, to, promotion);
+    setSelected(null); setPromo(null);
+    if (!ok) reject(to);
     return ok;
   };
 
   const onSquareClick = (sq: Square) => {
+    unlockAudio();
+    if (marks.size || userArrows.length) { setMarks(new Set()); setUserArrows([]); }
     if (!interactive || !chess) return;
     if (selected && targets.some((t) => t.to === sq)) {
-      tryMove(selected, sq, isPromotion(selected, sq) ? 'q' : undefined);
+      if (isPromotion(selected, sq)) { setPromo({ from: selected, to: sq }); return; }
+      tryMove(selected, sq);
       return;
     }
     const p = chess.get(sq);
-    setSelected(p && p.color === chess.turn() ? (selected === sq ? null : sq) : null);
+    if (p && p.color === chess.turn()) setSelected(selected === sq ? null : sq);
+    else { if (selected && sq !== selected) reject(sq); setSelected(null); }
   };
 
-  const colors = BOARD_THEMES[theme] ?? BOARD_THEMES.jade;
   return (
-    <div className={className} style={{ touchAction: 'none' }}>
+    <div ref={wrapRef} dir="ltr" className={clsx('relative mx-auto w-full select-none', className)} style={{ touchAction: 'none', maxWidth: fit ? 'min(100%, max(320px, calc(100dvh - 150px)))' : undefined }}
+      onContextMenu={(e) => e.preventDefault()}
+      onMouseDownCapture={(e) => {
+        if (e.button === 2) { rightStart.current = squareAt(e.clientX, e.clientY); return; }
+        if (e.button === 0 && (marks.size || userArrows.length)) { setMarks(new Set()); setUserArrows([]); }
+      }}
+      onMouseUpCapture={(e) => {
+        if (e.button !== 2 || !rightStart.current) return;
+        const from = rightStart.current; const to = squareAt(e.clientX, e.clientY);
+        rightStart.current = null;
+        if (!to) return;
+        if (from === to) setMarks((m) => { const n = new Set(m); if (n.has(to)) n.delete(to); else n.add(to); return n; });
+        else setUserArrows((a) => a.some(([x, y]) => x === from && y === to) ? a.filter(([x, y]) => !(x === from && y === to)) : [...a, [from, to]]);
+      }}>
       <Chessboard
         id={id}
         position={fen}
         boardOrientation={orientation}
         arePiecesDraggable={interactive}
         isDraggablePiece={({ piece }) => interactive && chess !== null && piece[0] === chess.turn()}
-        onPieceDragBegin={(_p, sq) => setSelected(sq)}
-        onPieceDrop={(from, to, piece) => {
-          if (isPromotion(from, to)) return tryMove(from, to, piece[1]?.toLowerCase() === 'p' ? 'q' : piece[1].toLowerCase());
-          return tryMove(from, to);
-        }}
+        onPieceDragBegin={(_p, sq) => { unlockAudio(); setSelected(sq); }}
+        onPieceDragEnd={() => setHover(null)}
+        onDragOverSquare={(sq) => setHover(sq)}
+        onPieceDrop={(from, to) => tryMove(from, to)}
+        onPromotionCheck={(from, to) => isPromotion(from, to) && Boolean(chess?.moves({ square: from as Square, verbose: true }).some((m) => m.to === to))}
         onPromotionPieceSelect={(piece, from, to) => {
-          if (!piece || !from || !to) return false;
-          return tryMove(from, to, piece[1].toLowerCase());
+          const f = from ?? promo?.from;
+          const t = to ?? promo?.to;
+          setPromo(null);
+          if (!piece || !f || !t) return false;
+          return tryMove(f, t, piece[1].toLowerCase());
         }}
+        showPromotionDialog={Boolean(promo)}
+        promotionToSquare={promo?.to as Square | undefined}
         onSquareClick={onSquareClick}
-        customArrows={arrows.map(([a, b, c]) => [a as Square, b as Square, c ?? 'rgba(74,222,128,0.85)'])}
+        onMouseOverSquare={(sq) => selected && setHover(sq)}
+        onMouseOutSquare={() => setHover(null)}
         customSquareStyles={squareStyles}
         customDarkSquareStyle={{ backgroundColor: colors.dark }}
         customLightSquareStyle={{ backgroundColor: colors.light }}
-        customBoardStyle={{ borderRadius: '12px', boxShadow: '0 20px 60px -20px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.04)' }}
+        customDropSquareStyle={{ boxShadow: 'inset 0 0 0 4px rgba(255,255,255,.75)' }}
+        customBoardStyle={{ borderRadius: '6px', overflow: 'hidden', boxShadow: '0 20px 50px -20px rgba(0,0,0,.85)' }}
+        customNotationStyle={{ fontSize: '12px', fontWeight: 700 }}
         showBoardNotation={showCoords}
-        animationDuration={180}
-        areArrowsAllowed
+        animationDuration={220}
+        areArrowsAllowed={false}
+        snapToCursor
       />
+      <BoardOverlay orientation={orientation}
+        arrows={[...arrows.map(([a, b, c]) => [a, b, c ?? 'rgba(74,222,128,0.85)'] as [string, string, string]), ...userArrows.map(([a, b]) => [a, b, USER_ARROW] as [string, string, string])]}
+        marks={[...marks]} badge={badge} />
+    </div>
+  );
+}
+
+const USER_ARROW = 'rgba(255,170,0,0.82)';
+const BADGE: Record<BadgeKind, { bg: string; icon: string }> = {
+  correct: { bg: '#22c55e', icon: '✓' }, best: { bg: '#22c55e', icon: '★' }, good: { bg: '#86efac', icon: '✓' },
+  wrong: { bg: '#ef4444', icon: '✗' }, blunder: { bg: '#ef4444', icon: '??' }, mistake: { bg: '#fb923c', icon: '?' }, inaccuracy: { bg: '#facc15', icon: '?!' },
+};
+
+/**
+ * SVG layer above the board: arrows (knight moves are drawn as an L, like a knight's jump),
+ * right-click circles and an animated result badge. Coordinates are in squares (viewBox 0..8).
+ */
+function BoardOverlay({ orientation, arrows, marks, badge }: { orientation: 'white' | 'black'; arrows: [string, string, string][]; marks: string[]; badge?: Props['badge'] }) {
+  const pos = (sq: string) => {
+    const f = 'abcdefgh'.indexOf(sq[0]); const r = Number(sq[1]) - 1;
+    return orientation === 'white' ? { x: f + 0.5, y: 7 - r + 0.5 } : { x: 7 - f + 0.5, y: r + 0.5 };
+  };
+  const W = 0.2; // shaft width
+  const HEAD_L = 0.42, HEAD_W = 0.5;
+  const arrowShape = (from: string, to: string, color: string, i: number) => {
+    const a = pos(from), b = pos(to);
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const knight = (Math.abs(dx) === 1 && Math.abs(dy) === 2) || (Math.abs(dx) === 2 && Math.abs(dy) === 1);
+    // Knight: long leg first, then the short leg — like the jump itself.
+    const pts = knight ? (Math.abs(dy) > Math.abs(dx) ? [a, { x: a.x, y: b.y }, b] : [a, { x: b.x, y: a.y }, b]) : [a, b];
+    const p = pts[pts.length - 2];
+    const len = Math.hypot(b.x - p.x, b.y - p.y);
+    const ux = (b.x - p.x) / len, uy = (b.y - p.y) / len;
+    const tip = { x: b.x + ux * 0.1, y: b.y + uy * 0.1 }; // tip slightly past centre
+    const base = { x: tip.x - ux * HEAD_L, y: tip.y - uy * HEAD_L };
+    const start = { x: a.x + (pts[1].x - a.x) / (Math.hypot(pts[1].x - a.x, pts[1].y - a.y) || 1) * 0.15, y: a.y + (pts[1].y - a.y) / (Math.hypot(pts[1].x - a.x, pts[1].y - a.y) || 1) * 0.15 };
+    const shaft = [start, ...pts.slice(1, -1), base].map((q) => `${q.x},${q.y}`).join(' ');
+    const head = `${tip.x},${tip.y} ${base.x - uy * HEAD_W / 2},${base.y + ux * HEAD_W / 2} ${base.x + uy * HEAD_W / 2},${base.y - ux * HEAD_W / 2}`;
+    // Opaque colour inside a translucent group so overlapping parts do not get darker.
+    const m = color.match(/rgba?\(([^)]+)\)/);
+    const parts = m ? m[1].split(',').map((x) => x.trim()) : null;
+    const solid = parts ? `rgb(${parts[0]},${parts[1]},${parts[2]})` : color;
+    const alpha = parts && parts[3] ? Number(parts[3]) : 0.85;
+    return (
+      <g key={i} opacity={alpha} className="arrow-in">
+        <polyline points={shaft} fill="none" stroke={solid} strokeWidth={W} strokeLinejoin="miter" strokeLinecap="butt" />
+        <polygon points={head} fill={solid} />
+      </g>
+    );
+  };
+  const b = badge ? pos(badge.square) : null;
+  return (
+    <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 8 8" aria-hidden="true">
+      {marks.map((sq) => { const c = pos(sq); return <circle key={sq} cx={c.x} cy={c.y} r={0.44} fill="none" stroke={USER_ARROW} strokeWidth={0.08} className="arrow-in" />; })}
+      {arrows.map(([f, t, c], i) => (f !== t ? arrowShape(f, t, c, i) : null))}
+      {badge && b && (
+        <g key={badge.square + badge.kind} transform={`translate(${Math.min(7.72, b.x + 0.36)} ${Math.max(0.28, b.y - 0.36)})`}>
+          <g className="badge-pop">
+            <circle r={0.26} fill={BADGE[badge.kind].bg} stroke="rgba(0,0,0,.25)" strokeWidth={0.03} />
+            <text y={0.1} textAnchor="middle" fontSize={BADGE[badge.kind].icon.length > 1 ? 0.22 : 0.3} fontWeight={800} fill="#fff" fontFamily="Inter, sans-serif">{BADGE[badge.kind].icon}</text>
+          </g>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+const VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const GLYPHS: Record<string, string> = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛' };
+const START_COUNT: Record<string, number> = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+
+/** Pieces captured by `side` and the material lead, derived from the position. */
+export function MaterialStrip({ fen, side, className }: { fen: string; side: 'w' | 'b'; className?: string }) {
+  const { captured, lead } = useMemo(() => {
+    const placement = fen.split(' ')[0];
+    const count = (ch: string) => [...placement].filter((x) => x === ch).length;
+    const opp = side === 'w' ? 'b' : 'w';
+    const caps: string[] = [];
+    for (const t of ['q', 'r', 'b', 'n', 'p']) {
+      const have = count(opp === 'w' ? t.toUpperCase() : t);
+      for (let i = 0; i < Math.max(0, START_COUNT[t] - have); i++) caps.push(t);
+    }
+    let w = 0, b = 0;
+    for (const ch of placement) { const l = ch.toLowerCase(); if (VALUES[l] !== undefined) { if (ch === l) b += VALUES[l]; else w += VALUES[l]; } }
+    return { captured: caps, lead: side === 'w' ? w - b : b - w };
+  }, [fen, side]);
+  return (
+    <div className={clsx('flex h-5 items-center gap-1 text-[15px] leading-none', className)} aria-label="Captured pieces">
+      <span className={clsx('tracking-[-0.2em]', side === 'w' ? 'text-ink-900 [text-shadow:0_0_1px_#e3e8e7,0_0_1px_#e3e8e7]' : 'text-ink-100')}>{captured.map((t, i) => <span key={i}>{GLYPHS[t]}</span>)}</span>
+      {lead > 0 && <span className="ml-1.5 text-xs font-semibold text-ink-300">+{lead}</span>}
     </div>
   );
 }
@@ -121,9 +310,10 @@ export function EvalBar({ score, label, orientation = 'white', className }: { sc
   const labelAtWhiteEnd = s >= 0;
   const labelBottom = labelAtWhiteEnd === whiteAtBottom;
   return (
-    <div className={`relative w-4 overflow-hidden rounded-full bg-ink-700 ring-1 ring-ink-600 ${className ?? ''}`} title={label ? `Evaluation ${label}` : 'Evaluation'}>
+    <div className={`relative w-5 shrink-0 overflow-hidden rounded-md bg-ink-700 ring-1 ring-ink-600 ${className ?? ''}`} title={label ? `Evaluation ${label}` : 'Evaluation'}>
       <div className={`absolute inset-x-0 ${whiteAtBottom ? 'bottom-0' : 'top-0'} bg-ink-100 transition-[height] duration-500 ease-out`} style={{ height: `${pct}%` }} />
-      {label && <div className={`absolute inset-x-0 ${labelBottom ? 'bottom-1' : 'top-1'} ${labelAtWhiteEnd ? 'text-ink-900' : 'text-ink-100'} text-center text-[8px] font-bold leading-none`}>{label.replace('+', '')}</div>}
+      <div className="absolute inset-x-0 top-1/2 h-px bg-jade-500/50" />
+      {label && <div className={`absolute inset-x-0 ${labelBottom ? 'bottom-1' : 'top-1'} ${labelAtWhiteEnd ? 'text-ink-900' : 'text-ink-100'} text-center text-[9px] font-bold leading-none`}>{label.replace('+', '')}</div>}
     </div>
   );
 }

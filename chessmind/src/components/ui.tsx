@@ -10,8 +10,8 @@ export function Card({ className, children, pad = true, ...rest }: { className?:
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; size?: 'sm' | 'md' | 'lg'; loading?: boolean; icon?: ReactNode; to?: string };
 const btnBase = 'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-[background,color,box-shadow,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 select-none whitespace-nowrap';
 const btnVariant = {
-  primary: 'bg-jade-500 text-ink-950 hover:bg-jade-400 shadow-glow',
-  secondary: 'bg-ink-800 text-ink-100 border border-ink-600 hover:bg-ink-700 hover:border-ink-500',
+  primary: 'bg-[#81b64c] text-white font-bold hover:bg-[#a3d160] shadow-[0_4px_0_0_#45753c] active:translate-y-[3px] active:shadow-[0_1px_0_0_#45753c]',
+  secondary: 'bg-ink-700 text-ink-100 hover:bg-ink-600 shadow-[0_3px_0_0_#0b0e0f] active:translate-y-[2px] active:shadow-[0_1px_0_0_#0b0e0f]',
   ghost: 'text-ink-200 hover:bg-ink-800 hover:text-white',
   danger: 'bg-red-500/10 text-red-300 border border-red-500/30 hover:bg-red-500/20',
 };
