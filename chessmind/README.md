@@ -29,3 +29,13 @@ Without the key the app shows these features as "needs configuration"; nothing i
 - `npm run verify:lessons`: checks tactic exercises against the engine
 
 Progress is saved in the browser's localStorage (`chessmind-progress-v1`).
+
+## Piece artwork
+
+| Set | Author | Licence |
+| --- | --- | --- |
+| Staunty (default) | sadsnake1, via the lichess project | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) — non-commercial use only |
+| Chessnut | [Alexis Luengas](https://github.com/LexLuengas/chessnut-pieces) | Apache 2.0 |
+| Classic | built into react-chessboard (Colin M.L. Burnett) | GPLv2+ |
+
+If you use ChessMind commercially, switch the default piece set to Chessnut or Classic (`pieceSet` in `src/store/progress.ts`).

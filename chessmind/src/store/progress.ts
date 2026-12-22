@@ -10,7 +10,7 @@ export interface LessonProgress { completedAt: number; quizScore: number; exerci
 export interface OpeningProgress { practiced: number; bestAccuracy: number; lastTs: number; mastered: boolean }
 
 interface State {
-  profile: { name: string; level: Level; onboarded: boolean; dailyGoalMinutes: number; boardTheme: 'green' | 'jade' | 'classic' | 'slate'; showCoordinates: boolean; sound?: boolean; lang?: 'he' | 'en' };
+  profile: { name: string; level: Level; onboarded: boolean; dailyGoalMinutes: number; boardTheme: 'green' | 'jade' | 'classic' | 'slate'; showCoordinates: boolean; sound?: boolean; lang?: 'he' | 'en'; pieceSet?: 'staunty' | 'chessnut' | 'classic' };
   puzzleRating: number;
   puzzleStreak: number;
   bestPuzzleStreak: number;
@@ -42,7 +42,7 @@ export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMont
 const START_RATING: Record<Level, number> = { beginner: 800, intermediate: 1300, advanced: 1700 };
 
 const initial = {
-  profile: { name: '', level: 'beginner' as Level, onboarded: false, dailyGoalMinutes: 20, boardTheme: 'green' as const, showCoordinates: true, sound: true, lang: 'he' as const },
+  profile: { name: '', level: 'beginner' as Level, onboarded: false, dailyGoalMinutes: 20, boardTheme: 'green' as const, showCoordinates: true, sound: true, lang: 'he' as const, pieceSet: 'staunty' as const },
   puzzleRating: 800,
   puzzleStreak: 0,
   bestPuzzleStreak: 0,

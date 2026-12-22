@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import { RefreshCw } from 'lucide-react';
 import { PageHeader, Card, Button, Notice, Badge } from '../components/ui';
 import { useProgress, type Level } from '../store/progress';
-import { BOARD_THEMES } from '../components/Board';
+import { BOARD_THEMES, PIECE_SETS, type PieceSet } from '../components/Board';
 import { useAiStatus } from '../lib/api';
 
 export default function Settings() {
@@ -45,6 +45,13 @@ export default function Settings() {
           ))}
         </div>
         <label className="flex items-center gap-3 text-sm text-ink-200"><input id="show-coords" type="checkbox" className="h-4 w-4 accent-jade-500" checked={s.profile.showCoordinates} onChange={(e) => s.setProfile({ showCoordinates: e.target.checked })} />Show board coordinates</label>
+          <div className="mt-4"><div className="mb-2 text-sm text-ink-300">Piece style</div><div className="grid grid-cols-3 gap-2">
+            {(Object.keys(PIECE_SETS) as PieceSet[]).map((ps) => (
+              <button key={ps} onClick={() => s.setProfile({ pieceSet: ps })} className={clsx('rounded-xl border p-2 text-sm', (s.profile.pieceSet ?? 'staunty') === ps ? 'border-jade-500 bg-jade-500/10 text-white' : 'border-ink-600 text-ink-300')}>
+                <div className="mb-1 flex justify-center gap-0.5 rounded-md bg-[#ebecd0] p-1">{ps === 'classic' ? <span className="text-2xl leading-none text-ink-950">♞♛</span> : ['wN', 'bQ'].map((c) => <img key={c} src={`pieces/${ps}/${c}.svg`} alt="" className="h-7 w-7" />)}</div>{PIECE_SETS[ps]}
+              </button>
+            ))}
+          </div></div>
           <label htmlFor="sound-on" className="mt-2 flex items-center gap-3 text-sm text-ink-200"><input id="sound-on" type="checkbox" className="h-4 w-4 accent-jade-500" checked={s.profile.sound !== false} onChange={(e) => s.setProfile({ sound: e.target.checked })} />Move sounds</label>
       </Card>
 

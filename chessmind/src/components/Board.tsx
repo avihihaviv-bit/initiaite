@@ -43,6 +43,24 @@ function placementDiff(a: string, b: string) {
   for (let i = 0; i < 64; i++) if (x[i] !== y[i]) n++;
   return n;
 }
+export const PIECE_SETS = { staunty: 'Staunty', chessnut: 'Chessnut', classic: 'Classic' } as const;
+export type PieceSet = keyof typeof PIECE_SETS;
+const PIECE_CODES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'] as const;
+const pieceCache: Partial<Record<PieceSet, Record<string, (a: { squareWidth: number }) => JSX.Element>>> = {};
+/** Image-based piece renderers for react-chessboard. Files live in public/pieces/<set>/ (see README for licences). */
+function piecesFor(set: PieceSet) {
+  if (set === 'classic') return undefined;
+  if (!pieceCache[set]) {
+    const out: Record<string, (a: { squareWidth: number }) => JSX.Element> = {};
+    for (const code of PIECE_CODES) {
+      const src = new URL(`pieces/${set}/${code}.svg`, document.baseURI).href;
+      if (typeof Image !== 'undefined') { const im = new Image(); im.src = src; } // preload
+      out[code] = ({ squareWidth }) => <img src={src} alt="" draggable={false} style={{ width: squareWidth, height: squareWidth, display: 'block', filter: 'drop-shadow(0 2px 1px rgba(0,0,0,.25))' }} />;
+    }
+    pieceCache[set] = out;
+  }
+  return pieceCache[set];
+}
 const pieceCount = (fen: string) => fen.split(' ')[0].replace(/[^a-zA-Z]/g, '').length;
 
 /**
@@ -53,6 +71,8 @@ export function Board({ fen, orientation = 'white', onMove, arrows = [], highlig
   const theme = useProgress((s) => s.profile.boardTheme);
   const showCoords = useProgress((s) => s.profile.showCoordinates);
   const soundOn = useProgress((s) => s.profile.sound !== false);
+  const pieceSet = useProgress((s) => s.profile.pieceSet ?? 'staunty');
+  const customPieces = useMemo(() => piecesFor(pieceSet), [pieceSet]);
   const [selected, setSelected] = useState<string | null>(null);
   const [promo, setPromo] = useState<{ from: string; to: string } | null>(null);
   const [marks, setMarks] = useState<Set<string>>(new Set());
@@ -198,6 +218,7 @@ export function Board({ fen, orientation = 'white', onMove, arrows = [], highlig
         onMouseOverSquare={(sq) => selected && setHover(sq)}
         onMouseOutSquare={() => setHover(null)}
         customSquareStyles={squareStyles}
+        customPieces={customPieces as never}
         customDarkSquareStyle={{ backgroundColor: colors.dark }}
         customLightSquareStyle={{ backgroundColor: colors.light }}
         customDropSquareStyle={{ boxShadow: 'inset 0 0 0 4px rgba(255,255,255,.75)' }}
