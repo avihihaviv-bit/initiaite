@@ -20,7 +20,8 @@ export const NAV = [
   { to: '/progress', label: 'Progress', icon: LineChart },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
-const MOBILE = ['/', '/puzzles', '/analysis', '/academy'];
+const MOBILE = ['/', '/puzzles', '/play', '/openings'];
+const SHORT: Record<string, string> = { '/': 'Home', '/puzzles': 'Puzzles', '/play': 'Play', '/openings': 'Openings' };
 
 function Logo() {
   return (
@@ -97,14 +98,14 @@ export function Layout() {
       </header>
 
       <main className="lg:pl-64">
-        <div className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10"><Outlet /></div>
+        <div className="mx-auto max-w-7xl px-2.5 pb-28 pt-4 sm:px-6 sm:pt-6 lg:px-10 lg:pb-12 lg:pt-10"><Outlet /></div>
       </main>
 
       {/* Mobile bottom nav */}
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-ink-800 bg-ink-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         {NAV.filter((n) => MOBILE.includes(n.to)).map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={({ isActive }) => clsx('flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium', isActive ? 'text-jade-300' : 'text-ink-400')}>
-            <Icon className="h-5 w-5" />{label.split(' ')[0]}
+            <Icon className="h-5 w-5" />{SHORT[to] ?? label.split(' ')[0]}
           </NavLink>
         ))}
         <button onClick={() => setOpen(true)} className="flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium text-ink-400" aria-label="More navigation">

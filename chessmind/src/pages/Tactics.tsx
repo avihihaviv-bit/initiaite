@@ -40,7 +40,7 @@ export default function Tactics() {
           </button>
         ))}
       </div>
-      <div className="mb-6 flex flex-wrap gap-1.5">
+      <div className="mb-6 hidden flex-wrap gap-1.5 sm:flex">
         {list.map((t) => <a key={t.id} href={`#/tactics#${t.id}`} className="rounded-lg bg-ink-850 px-2 py-1 text-xs text-ink-200 hover:bg-ink-800 hover:text-white">{t.he}</a>)}
       </div>
       <div className="space-y-5">

@@ -79,11 +79,11 @@ export function Notice({ tone = 'info', title, children, className }: { tone?: '
 
 export function PageHeader({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: string; actions?: ReactNode; eyebrow?: string }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between animate-fade-up">
+    <div className="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-4 animate-fade-up">
       <div>
-        {eyebrow && <div className="label mb-2 text-jade-400">{eyebrow}</div>}
+        {eyebrow && <div className="label mb-1 text-jade-400 sm:mb-2">{eyebrow}</div>}
         <h1 className="h-display text-2xl sm:text-3xl text-white">{title}</h1>
-        {subtitle && <p className="mt-1.5 max-w-2xl text-sm text-ink-300">{subtitle}</p>}
+        {subtitle && <p className="mt-1 line-clamp-2 max-w-2xl text-[13px] text-ink-300 sm:mt-1.5 sm:line-clamp-none sm:text-sm">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

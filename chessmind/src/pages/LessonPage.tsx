@@ -44,7 +44,7 @@ function LessonView({ lesson }: { lesson: Lesson }) {
       <div className="space-y-5">
         {lesson.sections.map((s, i) => (
           <Card key={i} className="animate-fade-up">
-            <div className={clsx('grid gap-5', s.fen && 'md:grid-cols-[minmax(0,1fr)_minmax(0,340px)]')}>
+            <div className={clsx('grid gap-5', s.fen && 'md:grid-cols-[minmax(0,1fr)_minmax(240px,320px)]')}>
               <div>
                 <div className="h-display text-lg text-white">{s.heading}</div>
                 <p className="mt-2 text-[15px] leading-relaxed text-ink-100">{s.text}</p>
@@ -54,7 +54,7 @@ function LessonView({ lesson }: { lesson: Lesson }) {
               </div>
               {s.fen && (
                 <Board fen={s.fen} arrows={(s.arrows ?? []).map(([a, b]) => [a, b])} highlights={Object.fromEntries((s.highlights ?? []).map((h) => [h, 'rgba(74,222,128,0.35)']))}
-                  orientation={s.fen.split(' ')[1] === 'b' && !s.arrows?.length ? 'black' : 'white'} id={`sec-${i}`} />
+                  orientation={s.fen.split(' ')[1] === 'b' && !s.arrows?.length ? 'black' : 'white'} id={`sec-${i}`} className="md:order-first" />
               )}
             </div>
           </Card>
@@ -155,7 +155,7 @@ function Exercise({ ex, n, onSolved }: { ex: LessonExercise; n: number; onSolved
 
   return (
     <Card>
-      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(240px,320px)]">
         <div className="space-y-3">
           <div className="flex items-center gap-2"><Badge>Exercise {n}</Badge><Badge tone={ex.kind === 'tactic' ? 'yellow' : 'blue'}>{ex.kind === 'tactic' ? 'Tactic · engine-verified' : 'Concept · several good moves'}</Badge></div>
           <p className="text-[15px] text-white">{ex.prompt}</p>
@@ -168,7 +168,7 @@ function Exercise({ ex, n, onSolved }: { ex: LessonExercise; n: number; onSolved
           {state === 'wrong' && <Button size="sm" variant="ghost" onClick={() => setState('shown')} icon={<XCircle className="h-4 w-4" />}>Show solution</Button>}
           {state === 'right' && ex.accept.length > 1 && <p className="text-xs text-ink-400">Accepted moves: {ex.accept.join(', ')}</p>}
         </div>
-        <Board fen={fen} orientation={orientation} onMove={onMove} allowMoves={state !== 'right' && state !== 'shown'} id={`exb-${n}`} />
+        <Board fen={fen} orientation={orientation} onMove={onMove} allowMoves={state !== 'right' && state !== 'shown'} id={`exb-${n}`} className="md:order-first" />
       </div>
     </Card>
   );

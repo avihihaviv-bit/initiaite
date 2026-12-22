@@ -15,8 +15,8 @@ export function Onboarding() {
   const [level, setLevel] = useState<Level>('beginner');
   const [goal, setGoal] = useState(20);
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="onb-title">
-      <div className="card w-full max-w-lg p-6 sm:p-8 animate-fade-up">
+    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="onb-title">
+      <div className="card my-auto w-full max-w-lg p-5 sm:p-8 animate-fade-up">
         <div className="label text-jade-400">Welcome to ChessMind AI</div>
         <h2 id="onb-title" className="h-display mt-2 text-2xl text-white">Let’s set up your training</h2>
         <p className="mt-1 text-sm text-ink-300">Your starting level calibrates puzzles, lessons and your learning path. Progress is saved on this device.</p>

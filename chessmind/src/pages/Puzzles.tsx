@@ -80,7 +80,7 @@ export default function Puzzles() {
       <div className="mb-4 flex items-center gap-2 text-sm"><span className="text-ink-400">Difficulty</span>
         <Tabs value={difficulty} onChange={setDifficulty} items={[{ value: 'all', label: 'All' }, { value: 'easy', label: 'Easy' }, { value: 'medium', label: 'Medium' }, { value: 'hard', label: 'Hard' }]} />
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]">
         {current ? (
           <PuzzleSolver key={current.id + mode} puzzle={current} streakMode={mode === 'streak'} runStreak={runStreak}
             onResult={(ok) => { if (mode === 'streak') setRunStreak((n) => (ok ? n + 1 : 0)); }}
@@ -237,7 +237,7 @@ function PuzzleSolver({ puzzle, onNext, onResult, streakMode, runStreak }: { puz
   const sideLabel = userColor === 'w' ? 'White' : 'Black';
 
   return (
-    <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_260px]">
+    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_280px]">
       <div className={clsx('w-full', status === 'wrong' && 'shake')} key={status === 'wrong' ? 'w' + fen : 'ok'}>
         <Board id="puzzle-board" fen={fen} orientation={userColor === 'w' ? 'white' : 'black'} onMove={onMove} allowMoves={status === 'playing' && (ply % 2 === 0)} lastMove={lastMove}
           highlights={hintSquare ? { [hintSquare]: 'rgba(56,189,248,.55)' } : {}}
