@@ -1,0 +1,103 @@
+// Source definitions for puzzles. Every entry is verified by scripts/verify-puzzles.mjs:
+// legal position, engine-confirmed solution line, and (for non-mate puzzles) a clear margin
+// between the best move and the second-best move. The verifier writes src/data/puzzles.json.
+// `first` is the intended first move in SAN; the verifier fails if the engine disagrees.
+// `moves` (instead of `fen`) builds the position from the initial position (opening traps).
+
+export const sources = [
+  // ---------------- Mate in 1 ----------------
+  { id: 'm1-back-rank', title: 'The Back Rank', themes: ['mateIn1', 'backRank'], fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', first: 'Rd8#',
+    hint: 'Black\'s king is boxed in by its own pawns.', explanation: 'Rd8# — the pawns on f7, g7 and h7 take away every escape square. Always give your king "luft" (an escape square) to avoid this.' },
+  { id: 'm1-smothered', title: 'Smothered', themes: ['mateIn1', 'smotheredMate'], fen: '6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1', first: 'Nf7#',
+    hint: 'Which piece can check a king that is surrounded by its own army?', explanation: 'Nf7# is a smothered mate: the king is surrounded by its own rook and pawns, and a knight check cannot be blocked.' },
+  { id: 'm1-scholars', title: 'Scholar\'s Mate', themes: ['mateIn1', 'opening'], fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', first: 'Qxf7#',
+    hint: 'f7 is only defended by the king.', explanation: 'Qxf7# — the queen is protected by the bishop on c4, so the king cannot capture it. f7 (f2 for White) is the weakest square in the opening.' },
+  { id: 'm1-f2-attack', title: 'Punishing the Open Diagonal', themes: ['mateIn1', 'opening'], fen: 'r1b1k1nr/pppp1ppp/2n5/2b1p3/2B1P2q/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 1', first: 'Qxf2#',
+    hint: 'The bishop on c5 and the queen both aim at the same square.', explanation: 'Qxf2# — the queen is defended by the bishop on c5 and the white king has no flight squares.' },
+  { id: 'm1-fools', title: 'Fool\'s Mate', themes: ['mateIn1', 'opening'], moves: ['f3', 'e5', 'g4'], first: 'Qh4#',
+    hint: 'White has weakened the e1–h4 diagonal.', explanation: 'Qh4# — the fastest possible checkmate. Moving the f- and g-pawns early opens the diagonal to your king.' },
+  { id: 'm1-budapest', title: 'Kieninger Trap', themes: ['mateIn1', 'smotheredMate', 'opening'], moves: ['d4', 'Nf6', 'c4', 'e5', 'dxe5', 'Ng4', 'Bf4', 'Nc6', 'Nf3', 'Bb4+', 'Nbd2', 'Qe7', 'a3', 'Ngxe5', 'axb4'], first: 'Nd3#',
+    hint: 'The white king is surrounded by its own pieces.', explanation: 'Nd3# — a smothered mate: the pawn on e2, the queen on d1 and the knight on d2 block every escape, and the knight check cannot be blocked or captured (the e2-pawn is pinned by the queen on e7).' },
+
+  // ---------------- Mate in 2 ----------------
+  { id: 'm2-philidor', title: 'Philidor\'s Legacy', themes: ['mateIn2', 'smotheredMate', 'sacrifice'], fen: '3r3k/6pp/7N/8/8/1Q6/8/6K1 w - - 0 1', first: 'Qg8+',
+    hint: 'Force the rook onto g8, then use the knight.', explanation: '1.Qg8+! Rxg8 (the king cannot take because of the knight on h6) 2.Nf7#. The queen sacrifice forces Black to smother his own king.' },
+  { id: 'm2-ladder', title: 'Rook Roller', themes: ['mateIn2', 'endgame'], fen: '6k1/8/8/8/8/8/R7/1R4K1 w - - 0 1', first: 'Rb7',
+    hint: 'Use one rook to cut off a rank, the other delivers mate.', explanation: 'The two rooks work like a ladder: one rook controls the 7th rank, the other mates on the 8th. 1.Rb7 Kf8 2.Ra8# (1.Ra7 also works).' },
+  { id: 'm2-queen-sac-back-rank', title: 'Back Rank Breakthrough', themes: ['mateIn2', 'backRank', 'deflection'], fen: 'r6k/6pp/8/8/8/8/4QPPP/4R1K1 w - - 0 1', first: 'Qe8+',
+    hint: 'The rook on a8 is the only defender of the 8th rank.', explanation: '1.Qe8+! Rxe8 2.Rxe8#. The queen deflects the only defender of the back rank.' },
+  { id: 'm2-f7-weakness', title: 'Attack on f7', themes: ['mateIn2', 'kingsideAttack'], fen: '6k1/pp3p1p/6p1/8/8/1B6/PP3QPP/6K1 w - - 0 1', first: 'Qxf7+',
+    hint: 'The bishop on b3 is aiming at f7.', explanation: '1.Qxf7+ Kh8 2.Qf8#. The bishop on b3 supports the capture on f7, and the king is driven into the corner.' },
+  { id: 'm2-deflect-promotion', title: 'Promotion by Deflection', themes: ['mateIn2', 'deflection', 'promotion'], fen: '1r4k1/1P3ppp/8/8/8/8/5PPP/2R3K1 w - - 0 1', first: 'Rc8+',
+    hint: 'The rook on b8 stops the pawn. Can you lure it away with check?', explanation: '1.Rc8+! Rxc8 2.bxc8=Q#. The rook check deflects the blocker and the pawn promotes with mate on a weak back rank.' },
+
+  { id: 'm2-interference', title: 'Overloaded Queen', themes: ['mateIn2', 'backRank', 'deflection'], fen: '2r3k1/5ppp/p7/1p6/3q4/1B6/PP3PPP/2RQ2K1 w - - 0 1', first: 'Rxc8+',
+    hint: 'Black\'s queen cannot guard both the d-file and the back rank.', explanation: '1.Rxc8+! Qd8 (forced) 2.Rxd8#. Note that 1.Qxd4?? would allow 1...Rxc1+ — always look at forcing moves first.' },
+
+  // ---------------- Mate in 3 ----------------
+  { id: 'm3-philidor-full', title: 'The Full Smothered Mate', themes: ['mateIn3', 'smotheredMate', 'sacrifice'], fen: '3r2k1/5Npp/8/8/8/1Q6/8/6K1 w - - 0 1', first: 'Nh6+',
+    hint: 'Start with a double check.', explanation: '1.Nh6+ (double check from knight and queen) Kh8 2.Qg8+!! Rxg8 3.Nf7#.' },
+  { id: 'm3-anastasia', title: 'Knight and Queen Storm', themes: ['mateIn3', 'sacrifice', 'kingsideAttack'], fen: '5rk1/5ppp/8/3N3Q/8/4R3/5PPP/6K1 w - - 0 1', first: 'Ne7+',
+    hint: 'Drive the king into the corner, then open the h-file.', explanation: '1.Ne7+ Kh8 2.Qxh7+! Kxh7 3.Rh3#. The knight on e7 covers g8 and g6, so the rook mates on the open h-file.' },
+  { id: 'm3-remove-defender', title: 'Remove the Guard', themes: ['mateIn3', 'removingTheDefender', 'sacrifice'], fen: '7k/pp4pp/5n2/8/7Q/3B4/PP4PP/5RK1 w - - 0 1', first: 'Rxf6',
+    hint: 'The knight on f6 is the only piece defending h7.', explanation: '1.Rxf6! removes the only defender of h7. After 1...gxf6 2.Qxh7#. The toughest defence is 1...g6, but 2.Qh6! (threatening Qxh7# and Rf8#) mates next move.' },
+
+  // ---------------- Forks ----------------
+  { id: 'fork-royal', title: 'Royal Fork', themes: ['fork', 'doubleAttack'], fen: '6k1/3q1p1p/8/3N4/8/8/5PPP/6K1 w - - 0 1', first: 'Nf6+',
+    hint: 'Find a knight check that also attacks the queen.', explanation: 'Nf6+ forks the king on g8 and the queen on d7. After the king moves, White plays Nxd7 and wins the queen.' },
+  { id: 'fork-family', title: 'King and Rook Fork', themes: ['fork'], fen: 'r3k3/pp3ppp/8/1N5b/8/8/5PPP/R5K1 w - - 0 1', first: 'Nc7+',
+    hint: 'The c7 square is undefended.', explanation: 'Nc7+ attacks the king on e8 and the rook on a8 at the same time. The king must move and White wins the rook.' },
+
+  { id: 'fork-pawn', title: 'Pawn Fork', themes: ['fork', 'doubleAttack'], fen: '6k1/pp3ppp/2n1b3/8/3P4/2N2B2/PP3PPP/6K1 w - - 0 1', first: 'd5',
+    hint: 'The humblest piece can attack two at once.', explanation: 'd5! forks the knight on c6 and the bishop on e6. The pawn is protected by the knight and bishop, so Black must lose a piece.' },
+
+  // ---------------- Pins ----------------
+  { id: 'pin-queen-diagonal', title: 'Pinned to the King', themes: ['pin'], fen: '6k1/6pp/4q3/8/8/1P6/6PP/5BK1 w - - 0 1', first: 'Bc4',
+    hint: 'The queen and king are on the same diagonal.', explanation: 'Bc4 pins the queen to the king. The queen can only capture the bishop, and after Qxc4 bxc4 White has won the queen for a bishop.' },
+  { id: 'pin-long-diagonal', title: 'Long Diagonal Pin', themes: ['pin'], fen: '7k/7p/5qp1/8/8/8/1P3PPP/4B1K1 w - - 0 1', first: 'Bc3',
+    hint: 'Look at the a1–h8 diagonal.', explanation: 'Bc3 pins the queen on f6 against the king on h8. The b2-pawn protects the bishop, so Black loses the queen.' },
+  { id: 'pin-englund', title: 'Englund Gambit Trap', themes: ['pin', 'opening'], moves: ['d4', 'e5', 'dxe5', 'Nc6', 'Nf3', 'Qe7', 'Bf4', 'Qb4+', 'Bd2', 'Qxb2', 'Bc3'], first: 'Bb4',
+    hint: 'The bishop on c3 is protecting the rook on a1, but it is also in front of the queen.', explanation: '...Bb4! pins the c3-bishop to the queen on d1. After Qd2 Bxc3 Qxc3 Qc1+ Qd1 Qxd1#, or White simply loses the rook on a1.' },
+
+  // ---------------- Skewers ----------------
+  { id: 'skewer-bishop', title: 'Diagonal Skewer', themes: ['skewer'], fen: '8/7B/4k3/8/8/8/q5PP/7K w - - 0 1', first: 'Bg8+',
+    hint: 'Check the king so that the queen behind it is exposed.', explanation: 'Bg8+ checks the king on the a2–g8 diagonal. When the king steps aside, Bxa2 wins the queen.' },
+  { id: 'skewer-rook-file', title: 'File Skewer', themes: ['skewer', 'endgame'], fen: '3r4/8/8/8/3k4/8/6PK/6R1 w - - 0 1', first: 'Rd1+',
+    hint: 'The king and rook stand on the same file.', explanation: 'Rd1+ forces the king off the d-file, then Rxd8 wins the rook. A skewer attacks the more valuable piece first.' },
+  { id: 'skewer-rook-rank', title: 'Rank Skewer', themes: ['skewer', 'endgame'], fen: '8/8/2k4r/8/8/8/5PPP/R5K1 w - - 0 1', first: 'Ra6+',
+    hint: 'King and rook are both on the 6th rank.', explanation: 'Ra6+ drives the king off the 6th rank and Rxh6 wins the rook.' },
+
+  // ---------------- Discovered attacks ----------------
+  { id: 'disc-bishop-check', title: 'Discovered Attack on the Queen', themes: ['discoveredAttack'], fen: '3q2k1/1b3ppp/8/8/8/3B4/5PPP/3Q2K1 w - - 0 1', first: 'Bxh7+',
+    hint: 'The bishop is blocking your queen. Move it with tempo.', explanation: 'Bxh7+! The bishop moves with check, uncovering the d1-queen\'s attack on d8. After Kxh7 Qxd8, White wins the queen.' },
+  { id: 'disc-knight-check', title: 'Discovered Check', themes: ['discoveredAttack', 'discoveredCheck'], fen: '4k3/pppq1ppp/8/4N3/8/8/PPP2PPP/4R1K1 w - - 0 1', first: 'Nxd7+',
+    hint: 'Any knight move gives check. Which one gains the most?', explanation: 'Nxd7+ captures the queen while uncovering a check from the rook on e1. Black has no time to recapture favourably.' },
+  { id: 'disc-black-knight', title: 'Knight Unmasks the Rook', themes: ['discoveredAttack'], fen: '3r2k1/5ppp/8/8/3n4/8/4PPPK/3Q4 b - - 0 1', first: 'Nf3+',
+    hint: 'Your rook and the white queen are on the same file.', explanation: '...Nf3+! checks the king and uncovers the d8-rook against the queen on d1. After gxf3 (or exf3) Rxd1, Black wins the queen.' },
+
+  // ---------------- Double attacks ----------------
+  { id: 'double-qgd-trap', title: 'Queen\'s Gambit Accepted Trap', themes: ['doubleAttack', 'opening'], moves: ['d4', 'd5', 'c4', 'dxc4', 'e3', 'b5', 'a4', 'c6', 'axb5', 'cxb5'], first: 'Qf3',
+    hint: 'The rook on a8 and the knight on b8 are both only loosely protected.', explanation: 'Qf3! hits the rook on a8 along the long diagonal, and the rook is also attacked by the rook on a1. If 6...Nc6 blocks, 7.Qxc6+ picks up the knight instead.' },
+
+  // ---------------- Deflection ----------------
+  { id: 'deflect-elephant', title: 'Elephant Trap', themes: ['deflection', 'pin', 'opening'], moves: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Nbd7', 'cxd5', 'exd5', 'Nxd5'], first: 'Nxd5',
+    hint: 'The knight on f6 only looks pinned.', explanation: '...Nxd5! If 7.Bxd8 Bb4+ 8.Qd2 Bxd2+ 9.Kxd2 Kxd8 and Black is a piece up. The "pin" on f6 was only relative.' },
+
+  // ---------------- Removing the defender ----------------
+  { id: 'remove-bishop-guard', title: 'Capture the Protector', themes: ['removingTheDefender'], fen: '6k1/pp3ppp/5n2/3b2B1/8/8/PP3PPP/3R2K1 w - - 0 1', first: 'Bxf6',
+    hint: 'What is defending the bishop on d5?', explanation: 'Bxf6! removes the only defender of the d5-bishop. After gxf6 Rxd5 White wins a piece.' },
+
+  // ---------------- Defensive ----------------
+  { id: 'def-stalemate', title: 'Desperado Rook', themes: ['defensiveMove', 'stalemate', 'endgame'], fen: '6k1/4R1p1/8/8/8/7p/5q1P/7K w - - 0 1', first: 'Rxg7+',
+    hint: 'Your king has no legal moves. Can you get rid of your last piece?', explanation: 'Rxg7+! If Kxg7 it is stalemate. If the king runs, the rook keeps checking (Rg8+, Rg7+) — a "desperado" rook that saves the half point.' },
+  { id: 'def-opposition', title: 'Hold the Opposition', themes: ['defensiveMove', 'endgame', 'opposition'], fen: '8/8/8/8/4k3/8/4PK2/8 b - - 0 1', first: 'Kf4',
+    hint: 'Keep your king in front of the pawn and take the opposition.', explanation: '...Kf4! takes the opposition. Any other king move lets White\'s king advance in front of the pawn and win.' },
+  { id: 'def-albin-lasker', title: 'Lasker Trap', themes: ['defensiveMove', 'underPromotion', 'opening'], moves: ['d4', 'd5', 'c4', 'e5', 'dxe5', 'd4', 'e3', 'Bb4+', 'Bd2', 'dxe3', 'Bxb4', 'exf2+', 'Ke2'], first: 'fxg1=N+',
+    hint: 'Promoting to a queen is not the best here.', explanation: '...fxg1=N+! An under-promotion with check: after Ke1 Qh4+ (or Rxg1 Bg4+ winning the queen) Black wins decisive material.' },
+
+  // ---------------- Endgames ----------------
+  { id: 'end-opposition-win', title: 'Take the Opposition', themes: ['endgame', 'opposition'], fen: '4k3/8/3K4/4P3/8/8/8/8 w - - 0 1', first: 'Ke6',
+    hint: 'Kings facing each other with one square between them: who has to give way?', explanation: 'Ke6! takes the opposition; Black must give way and the pawn promotes. 1.e6? or 1.Kc6? only draw.' },
+  { id: 'end-breakthrough', title: 'Pawn Breakthrough', themes: ['endgame', 'sacrifice'], fen: '6k1/ppp5/8/PPP5/8/8/8/6K1 w - - 0 1', first: 'b6',
+    hint: 'Three pawns against three — sacrifice to create a passed pawn.', explanation: '1.b6! axb6 (1...cxb6 2.a6! bxa6 3.c6) 2.c6! bxc6 3.a6 and the a-pawn queens. The black king is too far away.' },
+];

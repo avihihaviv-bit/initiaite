@@ -1,0 +1,794 @@
+[
+ {
+  "id": "m1-back-rank",
+  "title": "The Back Rank",
+  "themes": [
+   "mateIn1",
+   "backRank"
+  ],
+  "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+  "solution": [
+   "d1d8"
+  ],
+  "mateIn": 1,
+  "rating": 600,
+  "hint": "Black's king is boxed in by its own pawns.",
+  "explanation": "Rd8# — the pawns on f7, g7 and h7 take away every escape square. Always give your king \"luft\" (an escape square) to avoid this.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#1",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m1-smothered",
+  "title": "Smothered",
+  "themes": [
+   "mateIn1",
+   "smotheredMate"
+  ],
+  "fen": "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1",
+  "solution": [
+   "g5f7"
+  ],
+  "mateIn": 1,
+  "rating": 600,
+  "hint": "Which piece can check a king that is surrounded by its own army?",
+  "explanation": "Nf7# is a smothered mate: the king is surrounded by its own rook and pawns, and a knight check cannot be blocked.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#1",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m1-scholars",
+  "title": "Scholar's Mate",
+  "themes": [
+   "mateIn1",
+   "opening"
+  ],
+  "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+  "solution": [
+   "h5f7"
+  ],
+  "mateIn": 1,
+  "rating": 700,
+  "hint": "f7 is only defended by the king.",
+  "explanation": "Qxf7# — the queen is protected by the bishop on c4, so the king cannot capture it. f7 (f2 for White) is the weakest square in the opening.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#1",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m1-f2-attack",
+  "title": "Punishing the Open Diagonal",
+  "themes": [
+   "mateIn1",
+   "opening"
+  ],
+  "fen": "r1b1k1nr/pppp1ppp/2n5/2b1p3/2B1P2q/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 1",
+  "solution": [
+   "h4f2"
+  ],
+  "mateIn": 1,
+  "rating": 700,
+  "hint": "The bishop on c5 and the queen both aim at the same square.",
+  "explanation": "Qxf2# — the queen is defended by the bishop on c5 and the white king has no flight squares.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#1",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m1-fools",
+  "title": "Fool's Mate",
+  "themes": [
+   "mateIn1",
+   "opening"
+  ],
+  "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2",
+  "solution": [
+   "d8h4"
+  ],
+  "mateIn": 1,
+  "rating": 700,
+  "hint": "White has weakened the e1–h4 diagonal.",
+  "explanation": "Qh4# — the fastest possible checkmate. Moving the f- and g-pawns early opens the diagonal to your king.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#1",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m1-budapest",
+  "title": "Kieninger Trap",
+  "themes": [
+   "mateIn1",
+   "smotheredMate",
+   "opening"
+  ],
+  "fen": "r1b1k2r/ppppqppp/2n5/4n3/1PP2B2/5N2/1P1NPPPP/R2QKB1R b KQkq - 0 8",
+  "solution": [
+   "e5d3"
+  ],
+  "mateIn": 1,
+  "rating": 700,
+  "hint": "The white king is surrounded by its own pieces.",
+  "explanation": "Nd3# — a smothered mate: the pawn on e2, the queen on d1 and the knight on d2 block every escape, and the knight check cannot be blocked or captured (the e2-pawn is pinned by the queen on e7).",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#1",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m2-philidor",
+  "title": "Philidor's Legacy",
+  "themes": [
+   "mateIn2",
+   "smotheredMate",
+   "sacrifice"
+  ],
+  "fen": "3r3k/6pp/7N/8/8/1Q6/8/6K1 w - - 0 1",
+  "solution": [
+   "b3g8",
+   "d8g8",
+   "h6f7"
+  ],
+  "mateIn": 2,
+  "rating": 1030,
+  "hint": "Force the rook onto g8, then use the knight.",
+  "explanation": "1.Qg8+! Rxg8 (the king cannot take because of the knight on h6) 2.Nf7#. The queen sacrifice forces Black to smother his own king.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#2",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m2-ladder",
+  "title": "Rook Roller",
+  "themes": [
+   "mateIn2",
+   "endgame"
+  ],
+  "fen": "6k1/8/8/8/8/8/R7/1R4K1 w - - 0 1",
+  "solution": [
+   "b1b7",
+   "g8f8",
+   "a2a8"
+  ],
+  "mateIn": 2,
+  "rating": 1030,
+  "hint": "Use one rook to cut off a rank, the other delivers mate.",
+  "explanation": "The two rooks work like a ladder: one rook controls the 7th rank, the other mates on the 8th. 1.Rb7 Kf8 2.Ra8# (1.Ra7 also works).",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#2",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m2-queen-sac-back-rank",
+  "title": "Back Rank Breakthrough",
+  "themes": [
+   "mateIn2",
+   "backRank",
+   "deflection"
+  ],
+  "fen": "r6k/6pp/8/8/8/8/4QPPP/4R1K1 w - - 0 1",
+  "solution": [
+   "e2e8",
+   "a8e8",
+   "e1e8"
+  ],
+  "mateIn": 2,
+  "rating": 880,
+  "hint": "The rook on a8 is the only defender of the 8th rank.",
+  "explanation": "1.Qe8+! Rxe8 2.Rxe8#. The queen deflects the only defender of the back rank.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#2",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m2-f7-weakness",
+  "title": "Attack on f7",
+  "themes": [
+   "mateIn2",
+   "kingsideAttack"
+  ],
+  "fen": "6k1/pp3p1p/6p1/8/8/1B6/PP3QPP/6K1 w - - 0 1",
+  "solution": [
+   "f2f7",
+   "g8h8",
+   "f7f6"
+  ],
+  "mateIn": 2,
+  "rating": 880,
+  "hint": "The bishop on b3 is aiming at f7.",
+  "explanation": "1.Qxf7+ Kh8 2.Qf8#. The bishop on b3 supports the capture on f7, and the king is driven into the corner.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#2",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m2-deflect-promotion",
+  "title": "Promotion by Deflection",
+  "themes": [
+   "mateIn2",
+   "deflection",
+   "promotion"
+  ],
+  "fen": "1r4k1/1P3ppp/8/8/8/8/5PPP/2R3K1 w - - 0 1",
+  "solution": [
+   "c1c8",
+   "b8c8",
+   "b7c8q"
+  ],
+  "mateIn": 2,
+  "rating": 880,
+  "hint": "The rook on b8 stops the pawn. Can you lure it away with check?",
+  "explanation": "1.Rc8+! Rxc8 2.bxc8=Q#. The rook check deflects the blocker and the pawn promotes with mate on a weak back rank.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#2",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m2-interference",
+  "title": "Overloaded Queen",
+  "themes": [
+   "mateIn2",
+   "backRank",
+   "deflection"
+  ],
+  "fen": "2r3k1/5ppp/p7/1p6/3q4/1B6/PP3PPP/2RQ2K1 w - - 0 1",
+  "solution": [
+   "c1c8",
+   "d4d8",
+   "c8d8"
+  ],
+  "mateIn": 2,
+  "rating": 880,
+  "hint": "Black's queen cannot guard both the d-file and the back rank.",
+  "explanation": "1.Rxc8+! Qd8 (forced) 2.Rxd8#. Note that 1.Qxd4?? would allow 1...Rxc1+ — always look at forcing moves first.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#2",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m3-philidor-full",
+  "title": "The Full Smothered Mate",
+  "themes": [
+   "mateIn3",
+   "smotheredMate",
+   "sacrifice"
+  ],
+  "fen": "3r2k1/5Npp/8/8/8/1Q6/8/6K1 w - - 0 1",
+  "solution": [
+   "f7h6",
+   "g8h8",
+   "b3g8",
+   "d8g8",
+   "h6f7"
+  ],
+  "mateIn": 3,
+  "rating": 1310,
+  "hint": "Start with a double check.",
+  "explanation": "1.Nh6+ (double check from knight and queen) Kh8 2.Qg8+!! Rxg8 3.Nf7#.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#3",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m3-anastasia",
+  "title": "Knight and Queen Storm",
+  "themes": [
+   "mateIn3",
+   "sacrifice",
+   "kingsideAttack"
+  ],
+  "fen": "5rk1/5ppp/8/3N3Q/8/4R3/5PPP/6K1 w - - 0 1",
+  "solution": [
+   "d5e7",
+   "g8h8",
+   "h5h7",
+   "h8h7",
+   "e3h3"
+  ],
+  "mateIn": 3,
+  "rating": 1310,
+  "hint": "Drive the king into the corner, then open the h-file.",
+  "explanation": "1.Ne7+ Kh8 2.Qxh7+! Kxh7 3.Rh3#. The knight on e7 covers g8 and g6, so the rook mates on the open h-file.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#3",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "m3-remove-defender",
+  "title": "Remove the Guard",
+  "themes": [
+   "mateIn3",
+   "removingTheDefender",
+   "sacrifice"
+  ],
+  "fen": "7k/pp4pp/5n2/8/7Q/3B4/PP4PP/5RK1 w - - 0 1",
+  "solution": [
+   "f1f6",
+   "g7g6",
+   "h4h6",
+   "b7b5",
+   "f6f8"
+  ],
+  "mateIn": 3,
+  "rating": 1310,
+  "hint": "The knight on f6 is the only piece defending h7.",
+  "explanation": "1.Rxf6! removes the only defender of h7. After 1...gxf6 2.Qxh7#. The toughest defence is 1...g6, but 2.Qh6! (threatening Qxh7# and Rf8#) mates next move.",
+  "engine": {
+   "depth": 20,
+   "bestScore": "#3",
+   "finalScore": null
+  }
+ },
+ {
+  "id": "fork-royal",
+  "title": "Royal Fork",
+  "themes": [
+   "fork",
+   "doubleAttack"
+  ],
+  "fen": "6k1/3q1p1p/8/3N4/8/8/5PPP/6K1 w - - 0 1",
+  "solution": [
+   "d5f6",
+   "g8f8",
+   "f6d7"
+  ],
+  "mateIn": null,
+  "rating": 1160,
+  "hint": "Find a knight check that also attacks the queen.",
+  "explanation": "Nf6+ forks the king on g8 and the queen on d7. After the king moves, White plays Nxd7 and wins the queen.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 533,
+   "finalScore": -493
+  }
+ },
+ {
+  "id": "fork-family",
+  "title": "King and Rook Fork",
+  "themes": [
+   "fork"
+  ],
+  "fen": "r3k3/pp3ppp/8/1N5b/8/8/5PPP/R5K1 w - - 0 1",
+  "solution": [
+   "b5c7",
+   "e8d7",
+   "c7a8"
+  ],
+  "mateIn": null,
+  "rating": 1160,
+  "hint": "The c7 square is undefended.",
+  "explanation": "Nc7+ attacks the king on e8 and the rook on a8 at the same time. The king must move and White wins the rook.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 441,
+   "finalScore": -419
+  }
+ },
+ {
+  "id": "fork-pawn",
+  "title": "Pawn Fork",
+  "themes": [
+   "fork",
+   "doubleAttack"
+  ],
+  "fen": "6k1/pp3ppp/2n1b3/8/3P4/2N2B2/PP3PPP/6K1 w - - 0 1",
+  "solution": [
+   "d4d5",
+   "e6d7",
+   "d5c6"
+  ],
+  "mateIn": null,
+  "rating": 1160,
+  "hint": "The humblest piece can attack two at once.",
+  "explanation": "d5! forks the knight on c6 and the bishop on e6. The pawn is protected by the knight and bishop, so Black must lose a piece.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 533,
+   "finalScore": -530
+  }
+ },
+ {
+  "id": "pin-queen-diagonal",
+  "title": "Pinned to the King",
+  "themes": [
+   "pin"
+  ],
+  "fen": "6k1/6pp/4q3/8/8/1P6/6PP/5BK1 w - - 0 1",
+  "solution": [
+   "f1c4"
+  ],
+  "mateIn": null,
+  "rating": 880,
+  "hint": "The queen and king are on the same diagonal.",
+  "explanation": "Bc4 pins the queen to the king. The queen can only capture the bishop, and after Qxc4 bxc4 White has won the queen for a bishop.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 524,
+   "finalScore": -359
+  }
+ },
+ {
+  "id": "pin-long-diagonal",
+  "title": "Long Diagonal Pin",
+  "themes": [
+   "pin"
+  ],
+  "fen": "7k/7p/5qp1/8/8/8/1P3PPP/4B1K1 w - - 0 1",
+  "solution": [
+   "e1c3"
+  ],
+  "mateIn": null,
+  "rating": 880,
+  "hint": "Look at the a1–h8 diagonal.",
+  "explanation": "Bc3 pins the queen on f6 against the king on h8. The b2-pawn protects the bishop, so Black loses the queen.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 537,
+   "finalScore": -529
+  }
+ },
+ {
+  "id": "pin-englund",
+  "title": "Englund Gambit Trap",
+  "themes": [
+   "pin",
+   "opening"
+  ],
+  "fen": "r1b1kbnr/pppp1ppp/2n5/4P3/8/2B2N2/PqP1PPPP/RN1QKB1R b KQkq - 1 6",
+  "solution": [
+   "f8b4"
+  ],
+  "mateIn": null,
+  "rating": 980,
+  "hint": "The bishop on c3 is protecting the rook on a1, but it is also in front of the queen.",
+  "explanation": "...Bb4! pins the c3-bishop to the queen on d1. After Qd2 Bxc3 Qxc3 Qc1+ Qd1 Qxd1#, or White simply loses the rook on a1.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 379,
+   "finalScore": -295
+  }
+ },
+ {
+  "id": "skewer-bishop",
+  "title": "Diagonal Skewer",
+  "themes": [
+   "skewer"
+  ],
+  "fen": "8/7B/4k3/8/8/8/q5PP/7K w - - 0 1",
+  "solution": [
+   "h7g8",
+   "e6e5",
+   "g8a2"
+  ],
+  "mateIn": null,
+  "rating": 1160,
+  "hint": "Check the king so that the queen behind it is exposed.",
+  "explanation": "Bg8+ checks the king on the a2–g8 diagonal. When the king steps aside, Bxa2 wins the queen.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 1977,
+   "finalScore": -732
+  }
+ },
+ {
+  "id": "skewer-rook-file",
+  "title": "File Skewer",
+  "themes": [
+   "skewer",
+   "endgame"
+  ],
+  "fen": "3r4/8/8/8/3k4/8/6PK/6R1 w - - 0 1",
+  "solution": [
+   "g1d1",
+   "d4e5",
+   "d1d8"
+  ],
+  "mateIn": null,
+  "rating": 1310,
+  "hint": "The king and rook stand on the same file.",
+  "explanation": "Rd1+ forces the king off the d-file, then Rxd8 wins the rook. A skewer attacks the more valuable piece first.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 1064,
+   "finalScore": -987
+  }
+ },
+ {
+  "id": "skewer-rook-rank",
+  "title": "Rank Skewer",
+  "themes": [
+   "skewer",
+   "endgame"
+  ],
+  "fen": "8/8/2k4r/8/8/8/5PPP/R5K1 w - - 0 1",
+  "solution": [
+   "a1a6",
+   "c6b7",
+   "a6h6"
+  ],
+  "mateIn": null,
+  "rating": 1310,
+  "hint": "King and rook are both on the 6th rank.",
+  "explanation": "Ra6+ drives the king off the 6th rank and Rxh6 wins the rook.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 826,
+   "finalScore": -1582
+  }
+ },
+ {
+  "id": "disc-bishop-check",
+  "title": "Discovered Attack on the Queen",
+  "themes": [
+   "discoveredAttack"
+  ],
+  "fen": "3q2k1/1b3ppp/8/8/8/3B4/5PPP/3Q2K1 w - - 0 1",
+  "solution": [
+   "d3h7",
+   "g8h7",
+   "d1d8"
+  ],
+  "mateIn": null,
+  "rating": 1160,
+  "hint": "The bishop is blocking your queen. Move it with tempo.",
+  "explanation": "Bxh7+! The bishop moves with check, uncovering the d1-queen's attack on d8. After Kxh7 Qxd8, White wins the queen.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 691,
+   "finalScore": -591
+  }
+ },
+ {
+  "id": "disc-knight-check",
+  "title": "Discovered Check",
+  "themes": [
+   "discoveredAttack",
+   "discoveredCheck"
+  ],
+  "fen": "4k3/pppq1ppp/8/4N3/8/8/PPP2PPP/4R1K1 w - - 0 1",
+  "solution": [
+   "e5d7"
+  ],
+  "mateIn": null,
+  "rating": 880,
+  "hint": "Any knight move gives check. Which one gains the most?",
+  "explanation": "Nxd7+ captures the queen while uncovering a check from the rook on e1. Black has no time to recapture favourably.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 594,
+   "finalScore": -559
+  }
+ },
+ {
+  "id": "disc-black-knight",
+  "title": "Knight Unmasks the Rook",
+  "themes": [
+   "discoveredAttack"
+  ],
+  "fen": "3r2k1/5ppp/8/8/3n4/8/4PPPK/3Q4 b - - 0 1",
+  "solution": [
+   "d4f3",
+   "h2g3",
+   "d8d1"
+  ],
+  "mateIn": null,
+  "rating": 1160,
+  "hint": "Your rook and the white queen are on the same file.",
+  "explanation": "...Nf3+! checks the king and uncovers the d8-rook against the queen on d1. After gxf3 (or exf3) Rxd1, Black wins the queen.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 637,
+   "finalScore": -614
+  }
+ },
+ {
+  "id": "double-qgd-trap",
+  "title": "Queen's Gambit Accepted Trap",
+  "themes": [
+   "doubleAttack",
+   "opening"
+  ],
+  "fen": "rnbqkbnr/p3pppp/8/1p6/2pP4/4P3/1P3PPP/RNBQKBNR w KQkq - 0 6",
+  "solution": [
+   "d1f3",
+   "b8c6",
+   "f3c6"
+  ],
+  "mateIn": null,
+  "rating": 1260,
+  "hint": "The rook on a8 and the knight on b8 are both only loosely protected.",
+  "explanation": "Qf3! hits the rook on a8 along the long diagonal, and the rook is also attacked by the rook on a1. If 6...Nc6 blocks, 7.Qxc6+ picks up the knight instead.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 270,
+   "finalScore": -263
+  }
+ },
+ {
+  "id": "deflect-elephant",
+  "title": "Elephant Trap",
+  "themes": [
+   "deflection",
+   "pin",
+   "opening"
+  ],
+  "fen": "r1bqkb1r/pppn1ppp/5n2/3N2B1/3P4/8/PP2PPPP/R2QKBNR b KQkq - 0 6",
+  "solution": [
+   "f6d5"
+  ],
+  "mateIn": null,
+  "rating": 980,
+  "hint": "The knight on f6 only looks pinned.",
+  "explanation": "...Nxd5! If 7.Bxd8 Bb4+ 8.Qd2 Bxd2+ 9.Kxd2 Kxd8 and Black is a piece up. The \"pin\" on f6 was only relative.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 342,
+   "finalScore": -322
+  }
+ },
+ {
+  "id": "remove-bishop-guard",
+  "title": "Capture the Protector",
+  "themes": [
+   "removingTheDefender"
+  ],
+  "fen": "6k1/pp3ppp/5n2/3b2B1/8/8/PP3PPP/3R2K1 w - - 0 1",
+  "solution": [
+   "g5f6",
+   "g7f6",
+   "d1d5"
+  ],
+  "mateIn": null,
+  "rating": 1160,
+  "hint": "What is defending the bishop on d5?",
+  "explanation": "Bxf6! removes the only defender of the d5-bishop. After gxf6 Rxd5 White wins a piece.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 674,
+   "finalScore": -674
+  }
+ },
+ {
+  "id": "def-stalemate",
+  "title": "Desperado Rook",
+  "themes": [
+   "defensiveMove",
+   "stalemate",
+   "endgame"
+  ],
+  "fen": "6k1/4R1p1/8/8/8/7p/5q1P/7K w - - 0 1",
+  "solution": [
+   "e7g7",
+   "g8f8",
+   "g7g8"
+  ],
+  "mateIn": null,
+  "rating": 1610,
+  "hint": "Your king has no legal moves. Can you get rid of your last piece?",
+  "explanation": "Rxg7+! If Kxg7 it is stalemate. If the king runs, the rook keeps checking (Rg8+, Rg7+) — a \"desperado\" rook that saves the half point.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 0,
+   "finalScore": 51
+  }
+ },
+ {
+  "id": "def-opposition",
+  "title": "Hold the Opposition",
+  "themes": [
+   "defensiveMove",
+   "endgame",
+   "opposition"
+  ],
+  "fen": "8/8/8/8/4k3/8/4PK2/8 b - - 0 1",
+  "solution": [
+   "e4f4"
+  ],
+  "mateIn": null,
+  "rating": 1330,
+  "hint": "Keep your king in front of the pawn and take the opposition.",
+  "explanation": "...Kf4! takes the opposition. Any other king move lets White's king advance in front of the pawn and win.",
+  "engine": {
+   "depth": 20,
+   "bestScore": -16,
+   "finalScore": 9
+  }
+ },
+ {
+  "id": "def-albin-lasker",
+  "title": "Lasker Trap",
+  "themes": [
+   "defensiveMove",
+   "underPromotion",
+   "opening"
+  ],
+  "fen": "rnbqk1nr/ppp2ppp/8/4P3/1BP5/8/PP2KpPP/RN1Q1BNR b kq - 1 7",
+  "solution": [
+   "f2g1n",
+   "e2e1",
+   "d8h4"
+  ],
+  "mateIn": null,
+  "rating": 1560,
+  "hint": "Promoting to a queen is not the best here.",
+  "explanation": "...fxg1=N+! An under-promotion with check: after Ke1 Qh4+ (or Rxg1 Bg4+ winning the queen) Black wins decisive material.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 534,
+   "finalScore": -462
+  }
+ },
+ {
+  "id": "end-opposition-win",
+  "title": "Take the Opposition",
+  "themes": [
+   "endgame",
+   "opposition"
+  ],
+  "fen": "4k3/8/3K4/4P3/8/8/8/8 w - - 0 1",
+  "solution": [
+   "d6e6",
+   "e8d8",
+   "e6f7"
+  ],
+  "mateIn": null,
+  "rating": 1310,
+  "hint": "Kings facing each other with one square between them: who has to give way?",
+  "explanation": "Ke6! takes the opposition; Black must give way and the pawn promotes. 1.e6? or 1.Kc6? only draw.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 1229,
+   "finalScore": -1180
+  }
+ },
+ {
+  "id": "end-breakthrough",
+  "title": "Pawn Breakthrough",
+  "themes": [
+   "endgame",
+   "sacrifice"
+  ],
+  "fen": "6k1/ppp5/8/PPP5/8/8/8/6K1 w - - 0 1",
+  "solution": [
+   "b5b6",
+   "a7b6",
+   "c5c6"
+  ],
+  "mateIn": null,
+  "rating": 1460,
+  "hint": "Three pawns against three — sacrifice to create a passed pawn.",
+  "explanation": "1.b6! axb6 (1...cxb6 2.a6! bxa6 3.c6) 2.c6! bxc6 3.a6 and the a-pawn queens. The black king is too far away.",
+  "engine": {
+   "depth": 20,
+   "bestScore": 1013,
+   "finalScore": -655
+  }
+ }
+]
