@@ -18,7 +18,7 @@ const SKILLS: { he: string; themes: string[] }[] = [
   { he: 'נעיצה ושיפוד', themes: ['pin', 'skewer'] },
   { he: 'גילוי', themes: ['discoveredAttack', 'discoveredCheck', 'doubleCheck'] },
   { he: 'מטים', themes: ['mateIn1', 'mateIn2', 'mateIn3', 'backRank', 'smotheredMate', 'arabianMate', 'anastasiaMate', 'bodenMate', 'epauletteMate'] },
-  { he: 'קומבינציות', themes: ['removingTheDefender', 'deflection', 'decoy', 'overloading', 'zwischenzug', 'sacrifice', 'interference'] },
+  { he: 'קומבינציות', themes: ['removingTheDefender', 'deflection', 'decoy', 'overloading', 'zwischenzug', 'sacrifice', 'interference', 'xRayAttack', 'clearance'] },
   { he: 'סיומים', themes: ['endgame', 'opposition', 'promotion', 'underPromotion'] },
   { he: 'הגנה', themes: ['defensiveMove', 'perpetualCheck', 'stalemate'] },
 ];

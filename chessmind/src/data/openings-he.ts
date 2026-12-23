@@ -2,6 +2,8 @@
 // they come from openings.ts (verified by tests); this file only translates the explanations.
 // Note keys and list order match openings.ts exactly.
 import type { Opening } from './openings';
+import { OPENINGS_EXTRA_HE } from './openings-extra';
+import { OPENINGS_HE_MORE } from './openings-he-more';
 
 export interface OpeningHe {
   name: string;
@@ -16,9 +18,12 @@ export interface OpeningHe {
 }
 
 /** The Hebrew course, in teaching order. */
-export const COURSE_HE = ['italian', 'london', 'caro-kann', 'french', 'english'] as const;
+export const COURSE_HE = [
+  'italian', 'london', 'scandinavian', 'four-knights', 'vienna', 'scotch', 'colle', 'caro-kann', 'french', 'philidor', 'slav',
+  'english', 'queens-gambit', 'ruy-lopez', 'kings-gambit', 'pirc', 'alekhine', 'dutch', 'petrov', 'nimzo-indian', 'kings-indian', 'sicilian-najdorf',
+] as const;
 
-export const OPENINGS_HE: Record<string, OpeningHe> = {
+const BASE_HE: Record<string, OpeningHe> = {
   italian: {
     name: 'הפתיחה האיטלקית (ג׳וקו פיאנו)',
     summary: 'הלבן מפתח את הכלים במהירות, מכוון את הרץ אל f7 ומכין את המהלך d4 בעזרת c3. פתיחה קלאסית שמלמדת את כל עקרונות הפתיחה.',
@@ -135,6 +140,8 @@ export const OPENINGS_HE: Record<string, OpeningHe> = {
     plans: ['משחק באגף המלכה עם Rb1, a3 ו־b4–b5.', 'פריצת מרכז d2–d4 ברגע המתאים.'],
   },
 };
+
+export const OPENINGS_HE: Record<string, OpeningHe> = { ...BASE_HE, ...OPENINGS_HE_MORE, ...OPENINGS_EXTRA_HE };
 
 /** Returns the opening with Hebrew explanations merged in (moves are always the verified originals). */
 export function localizeOpening(o: Opening, lang: 'he' | 'en'): Opening & { why?: string[] } {

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { Flame, Zap } from 'lucide-react';
+import { Flame, Zap, Timer, Heart, Trophy } from 'lucide-react';
+import { Button } from '../components/ui';
 import puzzlesData from '../data/puzzles.json';
 import { PuzzleSolver } from '../components/PuzzleSolver';
 import { Card, PageHeader, Tabs, Notice, Progress } from '../components/ui';
@@ -12,7 +13,10 @@ import { Link } from 'react-router-dom';
 
 export interface PuzzleDef { id: string; title: string; themes: string[]; fen: string; solution: string[]; mateIn: number | null; rating: number; hint: string; explanation: string; followUp?: { after: number; moves: string[]; label: string } }
 const PUZZLES = puzzlesData as PuzzleDef[];
-type Mode = 'rated' | 'theme' | 'streak';
+type Mode = 'rated' | 'theme' | 'streak' | 'rush';
+const RUSH_SECONDS = 180;
+const RUSH_LIVES = 3;
+const RUSH_BEST_KEY = 'chessmind-rush-best';
 type Difficulty = 'all' | 'easy' | 'medium' | 'hard';
 const inDifficulty = (p: PuzzleDef, d: Difficulty) => d === 'all' || (d === 'easy' ? p.rating < 950 : d === 'medium' ? p.rating >= 950 && p.rating < 1350 : p.rating >= 1350);
 
@@ -24,8 +28,23 @@ export default function Puzzles() {
   const s = useProgress();
   const [current, setCurrent] = useState<PuzzleDef | null>(null);
   const [runStreak, setRunStreak] = useState(0);
+  // Puzzle rush: 3 minutes, as many puzzles as possible, three mistakes end the run.
+  const [rush, setRush] = useState<{ endsAt: number; score: number; lives: number; over: boolean; seen: string[] } | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [rushBest, setRushBest] = useState(() => Number(localStorage.getItem(RUSH_BEST_KEY) ?? 0));
+  const rushLeft = rush ? Math.max(0, Math.ceil((rush.endsAt - now) / 1000)) : RUSH_SECONDS;
+  useEffect(() => {
+    if (!rush || rush.over) return;
+    const t = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(t);
+  }, [rush]);
+  useEffect(() => { if (rush && !rush.over && rushLeft === 0) endRush(rush.score); }); // eslint-disable-line react-hooks/exhaustive-deps
+  const endRush = (score: number) => {
+    setRush((r) => (r ? { ...r, over: true } : r));
+    if (score > rushBest) { localStorage.setItem(RUSH_BEST_KEY, String(score)); setRushBest(score); }
+  };
 
-  const pool = useMemo(() => PUZZLES.filter((p) => (mode !== 'theme' || p.themes.includes(theme)) && inDifficulty(p, difficulty)), [mode, theme, difficulty]);
+  const pool = useMemo(() => PUZZLES.filter((p) => (mode !== 'theme' || p.themes.includes(theme)) && inDifficulty(p, mode === 'rush' ? 'all' : difficulty)), [mode, theme, difficulty]);
 
   const pickNext = useCallback((excludeId?: string) => {
     const solvedIds = new Set(useProgress.getState().attempts.filter((a) => a.solved).map((a) => a.id));
@@ -34,10 +53,13 @@ export default function Puzzles() {
     if (!candidates.length) return pool[0] ?? null;
     const fresh = candidates.filter((p) => !solvedIds.has(p.id));
     const list = fresh.length ? fresh : candidates;
-    const sorted = [...list].sort((a, b) => Math.abs(a.rating - (mode === 'streak' ? 700 + runStreak * 120 : rating)) - Math.abs(b.rating - (mode === 'streak' ? 700 + runStreak * 120 : rating)));
+    const target = mode === 'streak' ? 700 + runStreak * 120 : mode === 'rush' ? 600 + (rush?.score ?? 0) * 70 : rating;
+    const seen = new Set(rush?.seen ?? []);
+    const pool2 = mode === 'rush' && list.some((p) => !seen.has(p.id)) ? list.filter((p) => !seen.has(p.id)) : list;
+    const sorted = [...pool2].sort((a, b) => Math.abs(a.rating - target) - Math.abs(b.rating - target));
     const top = sorted.slice(0, Math.min(3, sorted.length));
     return top[Math.floor(Math.random() * top.length)];
-  }, [pool, mode, runStreak]);
+  }, [pool, mode, runStreak, rush]);
 
   useEffect(() => { setCurrent(pickNext()); }, [mode, theme, difficulty]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -49,7 +71,7 @@ export default function Puzzles() {
   return (
     <div dir="rtl">
       <PageHeader eyebrow="אימון" title="חידות" subtitle={`${PUZZLES.length} עמדות ב־${TACTICS.length} סוגי טקטיקה. כל פתרון נבדק עם Stockfish — וגם מהלך אחר שעובד באותה מידה מתקבל.`}
-        actions={<Tabs value={mode} onChange={(m) => { setMode(m); setRunStreak(0); }} items={[{ value: 'rated', label: 'לפי דירוג' }, { value: 'theme', label: 'לפי נושא' }, { value: 'streak', label: 'רצף' }]} />} />
+        actions={<Tabs value={mode} onChange={(m) => { setMode(m); setRunStreak(0); }} items={[{ value: 'rated', label: 'לפי דירוג' }, { value: 'theme', label: 'לפי נושא' }, { value: 'streak', label: 'רצף' }, { value: 'rush', label: 'ריצת זמן' }]} />} />
       {mode === 'theme' && (
         <div className="mb-5 space-y-3" dir="rtl">
           {(['mate', 'tactic', 'defence', 'endgame'] as TacticInfo['group'][]).map((g) => (
@@ -72,13 +94,48 @@ export default function Puzzles() {
           {tacticById(theme) && <TacticCard t={tacticById(theme)!} />}
         </div>
       )}
-      <div className="mb-4 flex items-center gap-2 text-sm"><span className="text-ink-400">קושי</span>
+      {mode === 'rush' && (
+        <Card className="mb-5 overflow-hidden">
+          {!rush || rush.over ? (
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 font-display text-xl font-semibold text-white"><Timer className="h-5 w-5 text-yellow-300" />ריצת זמן — 3 דקות</div>
+                <p className="mt-1 text-sm text-ink-300">פתרו כמה שיותר חידות. החידות מתחילות קלות ונעשות קשות יותר. 3 טעויות — והריצה נגמרת. חשבו מהר, אבל בדקו שחים, הכאות ואיומים!</p>
+                {rush?.over && <p className="pop-in mt-2 text-lg text-white">התוצאה שלכם: <b className="text-jade-300">{rush.score}</b> {rush.score >= rushBest && rush.score > 0 && <span className="text-yellow-300">· שיא אישי חדש! 🏆</span>}</p>}
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="text-center"><div className="label">שיא אישי</div><div className="mt-1 flex items-center gap-1 font-display text-2xl font-semibold text-white"><Trophy className="h-5 w-5 text-yellow-300" />{rushBest}</div></div>
+                <Button size="lg" onClick={() => { const r = { endsAt: Date.now() + RUSH_SECONDS * 1000, score: 0, lives: RUSH_LIVES, over: false, seen: [] as string[] }; setRush(r); setNow(Date.now()); setCurrent(null); setTimeout(() => setCurrent(pickNext()), 0); }}>{rush?.over ? 'עוד ריצה' : 'התחילו!'}</Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-6">
+              <div className={clsx('flex items-center gap-2 font-display text-3xl font-semibold tabular-nums', rushLeft <= 20 ? 'text-red-400' : 'text-white')}><Timer className="h-6 w-6" />{Math.floor(rushLeft / 60)}:{String(rushLeft % 60).padStart(2, '0')}</div>
+              <div className="font-display text-3xl font-semibold text-jade-300 tabular-nums">{rush.score} <span className="text-sm font-normal text-ink-400">נפתרו</span></div>
+              <div className="flex gap-1">{Array.from({ length: RUSH_LIVES }, (_, i) => <Heart key={i} className={clsx('h-6 w-6 transition', i < rush.lives ? 'fill-red-500 text-red-500' : 'text-ink-600')} />)}</div>
+              <div className="h-2 min-w-[120px] flex-1 overflow-hidden rounded-full bg-ink-800"><div className="h-full rounded-full bg-gradient-to-l from-jade-400 to-yellow-300 transition-[width] duration-300" style={{ width: `${(rushLeft / RUSH_SECONDS) * 100}%` }} /></div>
+              <button className="text-xs text-ink-400 hover:text-white" onClick={() => endRush(rush.score)}>סיום</button>
+            </div>
+          )}
+        </Card>
+      )}
+      {mode !== 'rush' && <div className="mb-4 flex items-center gap-2 text-sm"><span className="text-ink-400">קושי</span>
         <Tabs value={difficulty} onChange={setDifficulty} items={[{ value: 'all', label: 'הכל' }, { value: 'easy', label: 'קל' }, { value: 'medium', label: 'בינוני' }, { value: 'hard', label: 'קשה' }]} />
-      </div>
+      </div>}
       <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]">
-        {current ? (
-          <PuzzleSolver key={current.id + mode} puzzle={current}
-            onResult={(ok) => { if (mode === 'streak') setRunStreak((n) => (ok ? n + 1 : 0)); }}
+        {mode === 'rush' && (!rush || rush.over) ? (
+          <Card className="grid min-h-[200px] place-items-center text-center text-ink-300"><div><Timer className="mx-auto mb-2 h-10 w-10 text-ink-500" />לחצו "התחילו!" כדי להתחיל ריצה.</div></Card>
+        ) : current ? (
+          <PuzzleSolver key={current.id + mode + (rush?.seen.length ?? 0)} puzzle={current}
+            onResult={(ok) => {
+              if (mode === 'streak') setRunStreak((n) => (ok ? n + 1 : 0));
+              if (mode === 'rush' && rush && !rush.over) {
+                const next = { ...rush, score: rush.score + (ok ? 1 : 0), lives: rush.lives - (ok ? 0 : 1), seen: [...rush.seen, current.id] };
+                setRush(next);
+                if (next.lives <= 0) { setTimeout(() => endRush(next.score), 900); return; }
+                setTimeout(() => setCurrent(pickNext(current.id)), ok ? 650 : 1300);
+              }
+            }}
             onNext={() => setCurrent(pickNext(current.id))} />
         ) : <Card><Notice tone="info" title="אין חידות שמתאימות לסינון">נסו קושי או נושא אחר.</Notice></Card>}
         <div className="space-y-4">

@@ -4,6 +4,7 @@ import { Chess, type Square } from 'chess.js';
 import clsx from 'clsx';
 import { useProgress } from '../store/progress';
 import { playSound, unlockAudio } from '../lib/sound';
+import { MoveAnimator, detectMove, motionAllowed, type MoveAnim } from './MoveAnimator';
 
 export type BoardArrow = [string, string, string?];
 
@@ -50,6 +51,7 @@ export type PieceSet = keyof typeof PIECE_SETS;
 const PIECE_CODES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'] as const;
 const pieceCache: Partial<Record<PieceSet, Record<string, (a: { squareWidth: number }) => JSX.Element>>> = {};
 /** Image-based piece renderers for react-chessboard. Files live in public/pieces/<set>/ (see README for licences). */
+const pieceSrc = (set: PieceSet, code: string) => new URL(`pieces/${set}/${code}.svg`, document.baseURI).href;
 function piecesFor(set: PieceSet) {
   if (set === 'classic') return undefined;
   if (!pieceCache[set]) {
@@ -74,7 +76,20 @@ export function Board({ fen, orientation = 'white', onMove, arrows = [], highlig
   const showCoords = useProgress((s) => s.profile.showCoordinates);
   const soundOn = useProgress((s) => s.profile.sound !== false);
   const pieceSet = useProgress((s) => s.profile.pieceSet ?? 'staunty');
-  const customPieces = useMemo(() => piecesFor(pieceSet), [pieceSet]);
+  const [anim, setAnim] = useState<MoveAnim | null>(null);
+  const animId = useRef(0);
+  const droppedByHand = useRef(false);
+  const imageSet = pieceSet !== 'classic';
+  const hiddenKey = anim ? anim.movers.map((m) => m.to).join(',') : '';
+  const customPieces = useMemo(() => {
+    const base = piecesFor(pieceSet);
+    if (!base || !hiddenKey) return base;
+    // While a move is animating, the real piece on its destination square stays invisible.
+    const hidden = new Set(hiddenKey.split(','));
+    const out: Record<string, (a: { squareWidth: number; square?: string }) => JSX.Element> = {};
+    for (const [code, fn] of Object.entries(base)) out[code] = (a) => (a.square && hidden.has(a.square) ? <div style={{ width: a.squareWidth, height: a.squareWidth }} /> : fn(a));
+    return out;
+  }, [pieceSet, hiddenKey]);
   const [selected, setSelected] = useState<string | null>(null);
   const [promo, setPromo] = useState<{ from: string; to: string } | null>(null);
   const [marks, setMarks] = useState<Set<string>>(new Set());
@@ -96,12 +111,16 @@ export function Board({ fen, orientation = 'white', onMove, arrows = [], highlig
     setSelected(null); setPromo(null); setMarks(new Set()); setUserArrows([]);
     const before = prevFen.current;
     prevFen.current = fen;
+    const byHand = droppedByHand.current; droppedByHand.current = false;
+    if (imageSet && before !== fen && !byHand && motionAllowed()) setAnim(detectMove(before, fen, ++animId.current));
+    else setAnim(null);
     if (!sounds || !soundOn || before === fen) return;
     const diff = placementDiff(before, fen);
     if (diff === 0 || diff > 4) return;
     if (chess?.isGameOver()) playSound(chess.isCheckmate() ? 'end' : 'move');
     else if (chess?.inCheck()) playSound('check');
     else playSound(pieceCount(fen) < pieceCount(before) ? 'capture' : 'move');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen, chess, sounds, soundOn]);
   useEffect(() => () => window.clearTimeout(flashTimer.current), []);
 
@@ -206,7 +225,7 @@ export function Board({ fen, orientation = 'white', onMove, arrows = [], highlig
         onPieceDragBegin={(_p, sq) => { unlockAudio(); setSelected(sq); }}
         onPieceDragEnd={() => setHover(null)}
         onDragOverSquare={(sq) => setHover(sq)}
-        onPieceDrop={(from, to) => tryMove(from, to)}
+        onPieceDrop={(from, to) => { droppedByHand.current = true; const ok = tryMove(from, to); if (!ok) droppedByHand.current = false; return ok; }}
         onPromotionCheck={(from, to) => isPromotion(from, to) && Boolean(chess?.moves({ square: from as Square, verbose: true }).some((m) => m.to === to))}
         onPromotionPieceSelect={(piece, from, to) => {
           const f = from ?? promo?.from;
@@ -228,10 +247,11 @@ export function Board({ fen, orientation = 'white', onMove, arrows = [], highlig
         customBoardStyle={{ borderRadius: '6px', overflow: 'hidden', boxShadow: '0 20px 50px -20px rgba(0,0,0,.85)' }}
         customNotationStyle={{ fontSize: '12px', fontWeight: 700 }}
         showBoardNotation={showCoords}
-        animationDuration={220}
+        animationDuration={imageSet ? 0 : 260}
         areArrowsAllowed={false}
         snapToCursor
       />
+      {anim && imageSet && <MoveAnimator key={anim.id} anim={anim} orientation={orientation} src={(c) => pieceSrc(pieceSet, c)} onDone={() => setAnim((a) => (a && a.id === anim.id ? null : a))} />}
       <BoardOverlay orientation={orientation}
         arrows={[...arrows.map(([a, b, c]) => [a, b, c ?? 'rgba(74,222,128,0.85)'] as [string, string, string]), ...userArrows.map(([a, b]) => [a, b, USER_ARROW] as [string, string, string])]}
         marks={[...marks]} badge={badge} />

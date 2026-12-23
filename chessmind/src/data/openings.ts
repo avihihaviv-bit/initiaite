@@ -16,7 +16,9 @@ export interface Opening {
   plans: string[];
 }
 
-export const OPENINGS: Opening[] = [
+import { OPENINGS_EXTRA } from './openings-extra';
+
+const BASE_OPENINGS: Opening[] = [
   {
     id: 'italian', name: 'Italian Game (Giuoco Piano)', eco: 'C50–C54', side: 'w', family: 'Open games', level: 'Beginner',
     summary: 'White develops quickly, aims the bishop at f7 and prepares d4 with c3. A classical opening that teaches every key principle.',
@@ -231,5 +233,7 @@ export const OPENINGS: Opening[] = [
     plans: ['Complete development and contest the e-file.', 'Aim for equality, then outplay in the middlegame.'],
   },
 ];
+
+export const OPENINGS: Opening[] = [...BASE_OPENINGS, ...OPENINGS_EXTRA];
 
 export const openingById = (id: string) => OPENINGS.find((o) => o.id === id);

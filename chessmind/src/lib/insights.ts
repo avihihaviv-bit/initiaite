@@ -20,6 +20,7 @@ const THEME_TO_LESSON: Record<string, string> = {
   fork: 'tactical-patterns', pin: 'tactical-patterns', skewer: 'tactical-patterns', discoveredAttack: 'tactical-patterns', doubleAttack: 'tactical-patterns',
   mateIn1: 'checkmating-techniques', mateIn2: 'calculation', mateIn3: 'calculation', backRank: 'king-safety', smotheredMate: 'checkmating-techniques',
   deflection: 'candidate-moves', removingTheDefender: 'candidate-moves', decoy: 'candidate-moves', overloading: 'candidate-moves', interference: 'calculation', doubleCheck: 'tactical-patterns', discoveredCheck: 'tactical-patterns', hangingPiece: 'tactical-patterns', trappedPiece: 'tactical-patterns',
+  xRayAttack: 'tactical-patterns', clearance: 'tactical-patterns',
   arabianMate: 'checkmating-techniques', anastasiaMate: 'checkmating-techniques', bodenMate: 'checkmating-techniques', epauletteMate: 'checkmating-techniques', perpetualCheck: 'calculation', defensiveMove: 'king-pawn-endgames', endgame: 'endgame-fundamentals', opposition: 'king-pawn-endgames', opening: 'opening-principles',
 };
 

@@ -13,12 +13,12 @@ export default function LearningPath() {
   const next = nextStep(s);
   const { weaknesses } = detectWeaknesses(s);
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader eyebrow="Learning path" title="Your personalised path" subtitle="Seven units of gradually increasing difficulty. Units unlock as you progress, and focus areas are added from the weaknesses detected in your training."
-        actions={next ? <Button to={next.to}>Continue: {next.label}</Button> : undefined} />
+    <div className="mx-auto max-w-4xl" dir="rtl">
+      <PageHeader eyebrow="מסלול למידה" title="המסלול האישי שלכם" subtitle="שבע יחידות בקושי עולה. יחידות נפתחות ככל שאתם מתקדמים, ונושאי חיזוק נוספים לפי החולשות שזוהו באימונים שלכם. (שמות הפריטים מגיעים מהקורסים באנגלית.)"
+        actions={next ? <Button to={next.to}>המשיכו: {next.label}</Button> : undefined} />
       {weaknesses.length > 0 && (
         <Card className="mb-5">
-          <div className="label mb-2 text-yellow-300">Focus areas from your training data</div>
+          <div className="label mb-2 text-yellow-300">נושאים לחיזוק לפי נתוני האימון</div>
           <div className="flex flex-wrap gap-2">{weaknesses.flatMap((w) => w.recs.slice(0, 1).map((r) => <Button key={w.id} size="sm" variant="secondary" to={r.to}>{w.title} → {r.label}</Button>))}</div>
         </Card>
       )}
@@ -29,11 +29,11 @@ export default function LearningPath() {
             <Card className={clsx(!u.unlocked && 'opacity-60')}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <div className="label text-jade-400">Unit {i + 1}</div>
+                  <div className="label text-jade-400">יחידה {i + 1}</div>
                   <div className="h-display text-lg text-white">{u.title}</div>
                   <p className="text-sm text-ink-300">{u.description}</p>
                 </div>
-                {u.unlocked ? <Badge tone={u.progress === 100 ? 'green' : 'neutral'}>{u.progress}%</Badge> : <Badge><Lock className="h-3 w-3" />Locked</Badge>}
+                {u.unlocked ? <Badge tone={u.progress === 100 ? 'green' : 'neutral'}>{u.progress}%</Badge> : <Badge><Lock className="h-3 w-3" />נעול</Badge>}
               </div>
               <Progress className="mt-3" value={u.progress} />
               {u.unlocked ? (

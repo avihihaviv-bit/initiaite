@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Chess } from 'chess.js';
 import { OPENINGS } from './openings';
+import { OPENINGS_HE, COURSE_HE } from './openings-he';
 import puzzles from './puzzles.json';
 import { LESSONS } from './lessons';
 import { PROGRAM, planFor, pickPuzzles } from '../lib/training';
@@ -24,6 +25,25 @@ describe('openings', () => {
       }
       // The practised side must actually have moves in the main line.
       expect(o.main.moves.length).toBeGreaterThan(6);
+    });
+  }
+});
+
+describe('hebrew opening courses', () => {
+  it('every opening has a Hebrew course and is in the course order', () => {
+    for (const o of OPENINGS) {
+      expect(OPENINGS_HE[o.id], o.id).toBeTruthy();
+      expect(COURSE_HE as readonly string[]).toContain(o.id);
+    }
+    expect(new Set(COURSE_HE).size).toBe(COURSE_HE.length);
+  });
+  for (const o of OPENINGS) {
+    it(`${o.id}: Hebrew notes and lists line up with the verified moves`, () => {
+      const he = OPENINGS_HE[o.id];
+      expect(Object.keys(he.notes).map(Number).sort((a, b) => a - b)).toEqual(Object.keys(o.main.notes).map(Number).sort((a, b) => a - b));
+      for (const k of Object.keys(he.notes)) expect(Number(k)).toBeLessThan(o.main.moves.length);
+      expect(he.variations.length).toBe(o.variations.length);
+      expect(he.traps.length).toBe(o.traps.length);
     });
   }
 });
@@ -108,6 +128,8 @@ describe('7-day programme', () => {
   });
   it('every puzzle has a Hebrew title, hint and explanation', () => {
     for (const p of puzzles) expect(PUZZLES_HE[p.id], p.id).toBeTruthy();
+    const ids = puzzles.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
   it('adaptive plan and puzzle picker return content', () => {
     expect(planFor(9, [], {}).themes.length).toBeGreaterThan(0);

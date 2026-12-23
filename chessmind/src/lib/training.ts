@@ -35,7 +35,7 @@ export const PROGRAM: ProgramDay[] = [
   },
   {
     day: 2, title: 'מזלגות והתקפות כפולות', subtitle: 'כלי אחד — שתי מטרות',
-    concepts: ['fork', 'double-attack'], themes: ['fork', 'doubleAttack', 'hangingPiece'],
+    concepts: ['fork', 'double-attack', 'counting'], themes: ['fork', 'doubleAttack', 'hangingPiece'],
     challenge: { kind: 'convert', title: 'חפשו מזלג', goal: 'החומר שווה. מצאו מזלג של הפרש, שחקו 6 מהלכים וסיימו עם יתרון של לפחות 2 נקודות.', fen: 'r3k2r/ppp2ppp/2n5/3N4/8/8/PPP2PPP/R3K2R w KQkq - 0 1', bot: 'b400', maxMoves: 6, threshold: 200, tips: ['לאן הפרש ב־d5 יכול לקפוץ עם שח?', 'שחים, הכאות, איומים — בסדר הזה.'] },
   },
   {
@@ -55,12 +55,12 @@ export const PROGRAM: ProgramDay[] = [
   },
   {
     day: 6, title: 'קומבינציות וחישוב', subtitle: 'מה היריב יענה? חשבו צעד אחד קדימה',
-    concepts: ['removing-defender', 'deflection', 'decoy', 'zwischenzug', 'overloading'], themes: ['removingTheDefender', 'deflection', 'decoy', 'overloading', 'mateIn2'],
+    concepts: ['removing-defender', 'deflection', 'decoy', 'zwischenzug', 'overloading', 'xray', 'clearance'], themes: ['removingTheDefender', 'deflection', 'decoy', 'overloading', 'mateIn2'],
     challenge: { kind: 'convert', title: 'הפכו יתרון לניצחון', goal: 'יש לכם איכות (צריח מול פרש). שחקו 8 מהלכים וסיימו עם יתרון של לפחות 2 נקודות.', fen: '2r3k1/pp3ppp/2n5/8/8/8/PP3PPP/2R1R1K1 w - - 0 1', bot: 'b600', maxMoves: 8, threshold: 200, tips: ['הכניסו צריח לשורה השביעית.', 'החליפו כלים כשאתם ביתרון.'] },
   },
   {
     day: 7, title: 'סיכום, משחק והערכה אישית', subtitle: 'מבחן — וכל מה שלמדנו בשבוע',
-    concepts: ['opposition', 'promotion', 'trapped'], themes: ['hangingPiece', 'fork', 'pin', 'skewer', 'mateIn1', 'backRank', 'discoveredAttack'],
+    concepts: ['opposition', 'promotion', 'square-rule', 'trapped'], themes: ['hangingPiece', 'fork', 'pin', 'skewer', 'mateIn1', 'backRank', 'discoveredAttack'],
     challenge: { kind: 'play', title: 'משחק אימון', goal: 'משחק מלא נגד בוט 400 (עד 30 מהלכים). אחרי המשחק — ניתוח עם Stockfish.', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', bot: 'b400', maxMoves: 30, tips: ['לפני כל מהלך: שחים, הכאות, איומים.', 'אחרי כל מהלך של הבוט: מה הוא מאיים?'] },
   },
 ];

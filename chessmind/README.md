@@ -47,3 +47,9 @@ Progress is saved in the browser's localStorage (`chessmind-progress-v1`).
 | Classic | built into react-chessboard (Colin M.L. Burnett) | GPLv2+ |
 
 If you use ChessMind commercially, switch the default piece set to Chessnut or Classic (`pieceSet` in `src/store/progress.ts`).
+
+### Openings, puzzles and motion (update)
+- 22 openings, each with a full Hebrew course (`openings-he.ts`, `openings-he-more.ts`, `openings-extra.ts`). Every line is checked for legality by the tests, and `npx tsx scripts/check-openings.ts` replays all main lines and variations through Stockfish (depth 13) and flags any move that loses more than 1.5 pawns (gambits excepted). Last run: 874 moves, 0 flagged.
+- New concept lessons: x-ray, clearance, counting attackers/defenders, rule of the square, perpetual check, stalemate trick, Lucena position.
+- 77 engine-verified puzzles (`node scripts/verify-puzzles.mjs`), plus a 3-minute "puzzle rush" mode.
+- Board move animation (`src/components/MoveAnimator.tsx`): pieces lift and glide on an ease-out curve, knights hop in an arc, captures shrink and fade, promotions glow. Respects `prefers-reduced-motion`.

@@ -30,7 +30,8 @@ for (const src of sources) {
   if (!best) { failures.push(`${src.id}: engine returned no lines`); continue; }
   const firstUci = uciOf(firstMove);
   const mineLine = lines.find((l) => l.move === firstUci);
-  const isMate = best.mate !== null && best.mate > 0;
+  // Long forced mates in untagged puzzles (e.g. a pawn race) are taught as "win material" puzzles, not as mate in N.
+  const isMate = best.mate !== null && best.mate > 0 && (best.mate <= 4 || src.themes.some((t) => /^mateIn\d$/.test(t)));
   let mateIn = null;
   if (isMate) {
     if (!mineLine || mineLine.mate !== best.mate) { failures.push(`${src.id}: engine prefers ${best.move} (#${best.mate}); ${src.first} gives ${mineLine ? (mineLine.mate ?? mineLine.cp) : 'not in top 3'}`); continue; }
