@@ -19,6 +19,8 @@ const SettingsPage = lazy(() => import('./pages/Settings'));
 const Tactics = lazy(() => import('./pages/Tactics'));
 const Today = lazy(() => import('./pages/Today'));
 const Concepts = lazy(() => import('./pages/Concepts'));
+const Think = lazy(() => import('./pages/Think'));
+const Endgames = lazy(() => import('./pages/Endgames'));
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
@@ -46,7 +48,7 @@ export default function App() {
         {[
           ['/', <Dashboard />], ['/analysis', <Analysis />], ['/puzzles', <Puzzles />], ['/play', <Play />],
           ['/openings', <Openings />], ['/openings/:id', <OpeningDetail />], ['/academy', <Academy />], ['/academy/:id', <LessonPage />],
-          ['/videos', <Videos />], ['/coach', <Coach />], ['/progress', <ProgressPage />], ['/path', <LearningPath />], ['/settings', <SettingsPage />], ['/tactics', <Tactics />], ['/today', <Today />], ['/concepts', <Concepts />], ['/concepts/:id', <Concepts />],
+          ['/videos', <Videos />], ['/coach', <Coach />], ['/progress', <ProgressPage />], ['/path', <LearningPath />], ['/settings', <SettingsPage />], ['/tactics', <Tactics />], ['/today', <Today />], ['/concepts', <Concepts />], ['/concepts/:id', <Concepts />], ['/think', <Think />], ['/endgames', <Endgames />],
         ].map(([path, el]) => (
           <Route key={path as string} path={path as string} element={<ErrorBoundary><Suspense fallback={<div className="py-20 grid place-items-center"><Spinner label="Loading…" /></div>}>{el}</Suspense></ErrorBoundary>} />
         ))}

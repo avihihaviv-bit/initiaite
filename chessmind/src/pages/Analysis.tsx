@@ -12,6 +12,7 @@ import { useProgress } from '../store/progress';
 
 type Tab = 'image' | 'pgn' | 'moves' | 'fen' | 'board';
 type View = { kind: 'input' } | { kind: 'position'; fen: string } | { kind: 'game'; moves: string[]; startFen?: string };
+type Side = 'w' | 'b' | 'none';
 
 const SAMPLE_PGN = `[Event "Opera Game"]
 [White "Paul Morphy"]
@@ -24,21 +25,29 @@ export default function Analysis() {
   const [tab, setTab] = useState<Tab>('pgn');
   const [view, setView] = useState<View>({ kind: 'input' });
   const reset = () => setView({ kind: 'input' });
+  const [side, setSide] = useState<Side>('w');
 
   return (
-    <div>
-      <PageHeader eyebrow="AI game analysis" title="Analyse a game or position"
-        subtitle="Upload a board photo, paste a PGN or moves, or set up a position. Stockfish 18 evaluates everything in your browser."
-        actions={view.kind !== 'input' ? <Button variant="secondary" onClick={reset}>New analysis</Button> : undefined} />
+    <div dir="rtl">
+      <PageHeader eyebrow="ניתוח משחקים" title="ניתוח משחק או עמדה"
+        subtitle="העלו צילום מסך של לוח, הדביקו PGN או מהלכים, או סדרו עמדה ידנית. Stockfish 18 מנתח הכל בדפדפן שלכם."
+        actions={view.kind !== 'input' ? <Button variant="secondary" onClick={reset}>ניתוח חדש</Button> : undefined} />
       {view.kind === 'input' && (
         <div className="space-y-5">
           <Tabs value={tab} onChange={setTab} items={[
-            { value: 'image', label: <span className="flex items-center gap-1.5"><Camera className="h-3.5 w-3.5" />Photo / screenshot</span> },
+            { value: 'image', label: <span className="flex items-center gap-1.5"><Camera className="h-3.5 w-3.5" />תמונה / צילום מסך</span> },
             { value: 'pgn', label: <span className="flex items-center gap-1.5"><FileText className="h-3.5 w-3.5" />PGN</span> },
-            { value: 'moves', label: <span className="flex items-center gap-1.5"><ListOrdered className="h-3.5 w-3.5" />Moves</span> },
+            { value: 'moves', label: <span className="flex items-center gap-1.5"><ListOrdered className="h-3.5 w-3.5" />מהלכים</span> },
             { value: 'fen', label: <span className="flex items-center gap-1.5"><Hash className="h-3.5 w-3.5" />FEN</span> },
-            { value: 'board', label: <span className="flex items-center gap-1.5"><Grid3x3 className="h-3.5 w-3.5" />Set up board</span> },
+            { value: 'board', label: <span className="flex items-center gap-1.5"><Grid3x3 className="h-3.5 w-3.5" />סידור לוח</span> },
           ]} />
+          {(tab === 'pgn' || tab === 'moves') && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-ink-300">באיזה צבע שיחקתם?</span>
+              {(['w', 'b', 'none'] as Side[]).map((k) => <button key={k} onClick={() => setSide(k)} className={'rounded-lg border px-3 py-1.5 ' + (side === k ? 'border-jade-500 bg-jade-500/15 text-white' : 'border-ink-600 text-ink-300')}>{k === 'w' ? 'לבן' : k === 'b' ? 'שחור' : 'לא שיחקתי (רק לנתח)'}</button>)}
+              <span className="text-xs text-ink-500">כך נראה לכם את 3 הטעויות הגדולות שלכם ונציע לנסות למצוא את המהלך הנכון בעצמכם.</span>
+            </div>
+          )}
           {tab === 'image' && <ImageInput onConfirm={(fen) => setView({ kind: 'position', fen })} />}
           {tab === 'pgn' && <PgnInput onGame={(moves, startFen) => setView({ kind: 'game', moves, startFen })} />}
           {tab === 'moves' && <MovesInput onGame={(moves) => setView({ kind: 'game', moves })} />}
@@ -48,11 +57,11 @@ export default function Analysis() {
       )}
       {view.kind === 'position' && <PositionAnalysis fen={view.fen} onReset={reset} />}
       {view.kind === 'game' && (
-        <GameReviewView sanMoves={view.moves} startFen={view.startFen}
+        <GameReviewView sanMoves={view.moves} startFen={view.startFen} userColor={side === 'none' ? undefined : side} orientation={side === 'b' ? 'black' : 'white'}
           onReviewed={(r) => {
             const st = useProgress.getState();
             st.recordAnalysis(r.counts.w.blunder + r.counts.b.blunder, r.counts.w.mistake + r.counts.b.mistake);
-            st.addActivity({ type: 'analysis', label: `Reviewed a ${view.moves.length}-ply game` });
+            st.addActivity({ type: 'analysis', label: `ניתוח משחק של ${view.moves.length} מסעים` });
           }} />
       )}
     </div>
@@ -65,18 +74,18 @@ function PgnInput({ onGame }: { onGame: (moves: string[], startFen?: string) => 
   const submit = () => {
     setError(null);
     const c = new Chess();
-    try { c.loadPgn(text.trim()); } catch (e) { setError('Could not read this PGN: ' + (e as Error).message); return; }
+    try { c.loadPgn(text.trim()); } catch (e) { setError('לא הצלחנו לקרוא את ה־PGN: ' + (e as Error).message); return; }
     const moves = c.history();
-    if (!moves.length) { setError('The PGN contains no moves.'); return; }
+    if (!moves.length) { setError('אין מהלכים ב־PGN.'); return; }
     const setup = c.header().FEN;
     onGame(moves, setup ?? undefined);
   };
   return (
     <Card className="space-y-3">
-      <textarea id="pgn-input" className="input min-h-[200px] font-mono text-xs" placeholder={'[Event "..."]\n1. e4 e5 2. Nf3 ...'} value={text} onChange={(e) => setText(e.target.value)} />
+      <textarea id="pgn-input" dir="ltr" className="input min-h-[200px] font-mono text-xs" placeholder={'[Event "..."]\n1. e4 e5 2. Nf3 ...'} value={text} onChange={(e) => setText(e.target.value)} />
       {error && <Notice tone="error">{error}</Notice>}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={submit} disabled={!text.trim()}>Review game</Button>
+        <Button onClick={submit} disabled={!text.trim()}>נתחו את המשחק</Button>
         <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-ink-700 px-4 text-sm font-medium text-ink-100 transition hover:bg-ink-600">
           העלאת קובץ PGN
           <input type="file" accept=".pgn,.txt,application/x-chess-pgn,text/plain" className="hidden" onChange={async (e) => {
@@ -88,7 +97,7 @@ function PgnInput({ onGame }: { onGame: (moves: string[], startFen?: string) => 
             setText(first.trim()); setError(null);
           }} />
         </label>
-        <Button variant="ghost" onClick={() => setText(SAMPLE_PGN)}>Load sample (Morphy's Opera Game)</Button>
+        <Button variant="ghost" onClick={() => setText(SAMPLE_PGN)}>טענו דוגמה (משחק האופרה של מורפי)</Button>
       </div>
     </Card>
   );
@@ -99,10 +108,10 @@ function MovesInput({ onGame }: { onGame: (moves: string[]) => void }) {
   const parsed = text.trim() ? parseMovesInput(text) : null;
   return (
     <Card className="space-y-3">
-      <textarea id="moves-input" className="input min-h-[120px] font-mono text-sm" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 — or e2e4 e7e5 g1f3" value={text} onChange={(e) => setText(e.target.value)} />
+      <textarea id="moves-input" dir="ltr" className="input min-h-[120px] font-mono text-sm" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 — or e2e4 e7e5 g1f3" value={text} onChange={(e) => setText(e.target.value)} />
       {parsed?.error && <Notice tone="error">{parsed.error}</Notice>}
-      {parsed && !parsed.error && <div className="text-xs text-ink-300">{parsed.moves.length} legal moves recognised.</div>}
-      <Button onClick={() => parsed && !parsed.error && onGame(parsed.moves)} disabled={!parsed || !!parsed.error || !parsed.moves.length}>Review moves</Button>
+      {parsed && !parsed.error && <div className="text-xs text-ink-300">זוהו {parsed.moves.length} מהלכים חוקיים.</div>}
+      <Button onClick={() => parsed && !parsed.error && onGame(parsed.moves)} disabled={!parsed || !!parsed.error || !parsed.moves.length}>נתחו את המהלכים</Button>
     </Card>
   );
 }
@@ -112,12 +121,12 @@ function FenInput({ onFen }: { onFen: (fen: string) => void }) {
   const check = text.trim() ? validateFen(text.trim()) : null;
   return (
     <Card className="space-y-3">
-      <input id="fen-input" className="input font-mono text-sm" placeholder={START_FEN} value={text} onChange={(e) => setText(e.target.value)} />
+      <input id="fen-input" dir="ltr" className="input font-mono text-sm" placeholder={START_FEN} value={text} onChange={(e) => setText(e.target.value)} />
       {check && !check.ok && <Notice tone="error">{check.errors.join(' ')}</Notice>}
       {check?.warnings.map((w) => <div key={w} className="text-xs text-yellow-300">{w}</div>)}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => onFen(text.trim())} disabled={!check?.ok}>Analyse position</Button>
-        <Button variant="ghost" onClick={() => setText('r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4')}>Load example</Button>
+        <Button onClick={() => onFen(text.trim())} disabled={!check?.ok}>נתחו את העמדה</Button>
+        <Button variant="ghost" onClick={() => setText('r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4')}>טענו דוגמה</Button>
       </div>
     </Card>
   );
@@ -134,7 +143,7 @@ function ImageInput({ onConfirm }: { onConfirm: (fen: string) => void }) {
 
   const pick = (f: File | undefined) => {
     if (!f) return;
-    if (!f.type.startsWith('image/')) { setError('Please choose an image file (PNG, JPG or WebP).'); return; }
+    if (!f.type.startsWith('image/')) { setError('בחרו קובץ תמונה (PNG, JPG או WebP).'); return; }
     setFile(f); setResult(null); setError(null);
     setPreview(URL.createObjectURL(f));
   };
@@ -152,9 +161,9 @@ function ImageInput({ onConfirm }: { onConfirm: (fen: string) => void }) {
   return (
     <div className="space-y-4">
       {notReady && (
-        <Notice tone="warn" title="Board recognition needs configuration">
-          Reading a board from a photo uses a vision model through the ChessMind backend, which {ai.status === 'offline' ? 'is not reachable from this page' : 'has no Anthropic API key set'}. No recognition is simulated.
-          {' '}You can still set the position up by hand in the <b>Set up board</b> tab. <Link to="/settings" className="inline-flex items-center gap-1 underline"><Settings className="h-3 w-3" />How to configure</Link>
+        <Notice tone="warn" title="זיהוי לוח מתמונה דורש הגדרה">
+          זיהוי לוח מתמונה משתמש במודל ראייה דרך שרת ה־backend של ChessMind, ש{ai.status === 'offline' ? 'לא זמין מהעמוד הזה' : 'לא הוגדר לו מפתח Anthropic API'}. שום זיהוי לא מדומה.
+          {' '}אפשר עדיין לסדר את העמדה ידנית בלשונית <b>סידור לוח</b>. <Link to="/settings" className="inline-flex items-center gap-1 underline"><Settings className="h-3 w-3" />איך מגדירים</Link>
         </Notice>
       )}
       {!result && (
@@ -162,16 +171,16 @@ function ImageInput({ onConfirm }: { onConfirm: (fen: string) => void }) {
           <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]); }}
             className="grid place-items-center rounded-2xl border-2 border-dashed border-ink-600 p-8 text-center">
             {preview ? <img src={preview} alt="Selected board" className="max-h-72 rounded-xl" /> : <Upload className="h-8 w-8 text-ink-400" />}
-            <p className="mt-3 text-sm text-ink-300">Drop a photo or screenshot of a chessboard here, or</p>
+            <p className="mt-3 text-sm text-ink-300">גררו לכאן תמונה או צילום מסך של לוח שחמט, או</p>
             <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
-            <Button variant="secondary" className="mt-2" onClick={() => inputRef.current?.click()}>Choose image</Button>
+            <Button variant="secondary" className="mt-2" onClick={() => inputRef.current?.click()}>בחרו תמונה</Button>
           </div>
           {error && <Notice tone="error" className="mt-3">{error}</Notice>}
           <div className="mt-4 flex items-center gap-3">
-            <Button onClick={run} disabled={!file || notReady || ai.status === 'loading'} loading={loading}>Recognise position</Button>
-            {loading && <Spinner label="The vision model is reading the board…" />}
+            <Button onClick={run} disabled={!file || notReady || ai.status === 'loading'} loading={loading}>זהו את העמדה</Button>
+            {loading && <Spinner label="מודל הראייה קורא את הלוח…" />}
           </div>
-          <p className="mt-3 text-xs text-ink-400">After recognition you'll review the board in an editor — squares the model was unsure about are outlined — before any engine analysis runs.</p>
+          <p className="mt-3 text-xs text-ink-400">אחרי הזיהוי תבדקו ותתקנו את הלוח בעורך (משבצות שהמודל לא היה בטוח בהן מסומנות) — רק אחרי האישור שלכם המנוע מנתח.</p>
         </Card>
       )}
       {result && (
@@ -179,13 +188,13 @@ function ImageInput({ onConfirm }: { onConfirm: (fen: string) => void }) {
           <div className="flex flex-wrap items-start gap-4">
             {preview && <img src={preview} alt="Your board" className="h-32 rounded-lg" />}
             <div className="text-sm text-ink-200">
-              <div className="h-display text-white">Check the recognised position</div>
-              <p className="mt-1">Model confidence: <b>{Math.round(result.confidence * 100)}%</b>{result.notes ? ` — ${result.notes}` : ''}</p>
-              {result.orientation === 'unknown' && <p className="mt-1 text-yellow-300">Board orientation was unclear; make sure White's pieces start at the bottom in the editor.</p>}
-              <Button variant="ghost" size="sm" className="mt-2" onClick={() => setResult(null)}>Try another image</Button>
+              <div className="h-display text-white">בדקו את העמדה שזוהתה</div>
+              <p className="mt-1">ביטחון המודל: <b>{Math.round(result.confidence * 100)}%</b>{result.notes ? ` — ${result.notes}` : ''}</p>
+              {result.orientation === 'unknown' && <p className="mt-1 text-yellow-300">כיוון הלוח לא היה ברור — ודאו בעורך שהכלים הלבנים למטה.</p>}
+              <Button variant="ghost" size="sm" className="mt-2" onClick={() => setResult(null)}>נסו תמונה אחרת</Button>
             </div>
           </div>
-          <BoardEditor initialPlacement={result.placement} initialTurn={result.sideToMove} uncertain={result.uncertainSquares} onConfirm={onConfirm} confirmLabel="Confirm & analyse" />
+          <BoardEditor initialPlacement={result.placement} initialTurn={result.sideToMove} uncertain={result.uncertainSquares} onConfirm={onConfirm} confirmLabel="אשרו ונתחו" />
         </Card>
       )}
     </div>

@@ -156,7 +156,7 @@ export class Engine {
    *   its tolerance of the best line, and with a level-dependent probability makes a mistake or blunder
    *   (a move that loses material by the engine's own evaluation). Not random moves.
    */
-  async botMove(fen: string, level: BotLevel): Promise<string | null> {
+  async botMove(fen: string, level: BotLevel, style: BotStyle = 'balanced'): Promise<string | null> {
     const cfg = BOT_LEVELS[level];
     if (cfg.elo) {
       const setup = ['setoption name Skill Level value 20', 'setoption name UCI_LimitStrength value true', `setoption name UCI_Elo value ${cfg.elo}`];
@@ -171,16 +171,27 @@ export class Engine {
     const best = val(lines[0]);
     // Never miss a mate in 1 at 800+, and never miss capturing a free queen at 600+ (humans rarely do).
     if (lines[0].mate === 1 && cfg.approxElo >= 800) return lines[0].move;
-    const r = Math.random();
+    // Punisher: whenever the engine sees a clearly winning line (your mistake), it plays it.
+    if (style === 'punisher' && val(lines[0]) >= 200 && val(lines[0]) - val(lines[1]) >= 120) return lines[0].move;
+    const r = Math.random() * (style === 'defensive' ? 1.6 : 1); // the defensive bot makes fewer mistakes
     let pool: EngineLine[];
     if (r < cfg.blunder) pool = lines.filter((l) => best - val(l) >= 250); // a real blunder
     else if (r < cfg.blunder + cfg.mistake) pool = lines.filter((l) => best - val(l) >= 80 && best - val(l) < 250);
     else pool = lines.filter((l) => best - val(l) <= cfg.tolerance);
     if (!pool.length) pool = lines.filter((l) => best - val(l) <= cfg.tolerance);
     if (!pool.length) return res.bestmove;
+    if (style !== 'balanced' && style !== 'punisher' && pool.length > 1) {
+      // Style changes which of the acceptable engine moves is chosen — never adds moves the engine didn't consider.
+      const score = (uci: string) => styleScore(fen, uci, style);
+      const top = Math.max(...pool.map((l) => score(l.move)));
+      pool = pool.filter((l) => score(l.move) === top);
+    }
     return pool[Math.floor(Math.random() * pool.length)].move;
   }
 }
+
+export { BOT_STYLES, styleScore, type BotStyle } from './botstyle';
+import { styleScore, type BotStyle } from './botstyle';
 
 export type BotLevel = 'b200' | 'b400' | 'b600' | 'i800' | 'i1000' | 'a1200' | 'a1500';
 

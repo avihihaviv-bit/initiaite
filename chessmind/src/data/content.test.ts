@@ -129,6 +129,13 @@ describe('7-day programme', () => {
   it('every puzzle has a Hebrew title, hint and explanation', () => {
     for (const p of puzzles) expect(PUZZLES_HE[p.id], p.id).toBeTruthy();
     const ids = puzzles.map((p) => p.id);
+    // The explanation (English and Hebrew) must name the move the board actually needs — no text/board mismatch.
+    for (const p of puzzles as { id: string; fen: string; solution: string[]; explanation: string }[]) {
+      const c = new Chess(p.fen); const u = p.solution[0];
+      const san = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san.replace(/[+#]/g, '');
+      expect(p.explanation.replace(/[+#!?]/g, ''), p.id).toContain(san);
+      expect(PUZZLES_HE[p.id].explanation.replace(/[+#!?]/g, ''), p.id).toContain(san);
+    }
     expect(new Set(ids).size).toBe(ids.length);
   });
   it('adaptive plan and puzzle picker return content', () => {

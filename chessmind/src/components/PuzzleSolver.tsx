@@ -65,11 +65,11 @@ export function PuzzleSolver({ puzzle, onNext, onResult, nextLabel = 'החידה
   const solutionSan = useMemo(() => sanLine(puzzle.fen, puzzle.solution), [puzzle]);
   const tactic = puzzle.themes.map((t) => tacticById(t)).find(Boolean);
 
-  const finish = (solved: boolean) => {
+  const finish = (solved: boolean, failMove?: number) => {
     if (recorded.current) return;
     recorded.current = true;
     const ms = Date.now() - started.current;
-    const r = record({ id: puzzle.id, ts: Date.now(), solved, usedHint: hint > 0, themes: puzzle.themes, rating: puzzle.rating, ms });
+    const r = record({ id: puzzle.id, ts: Date.now(), solved, usedHint: hint > 0, themes: puzzle.themes, rating: puzzle.rating, ms, ...(solved ? {} : { failMove: failMove ?? Math.floor(ply / 2) + 1 }) });
     setDelta(r.delta);
     if (solved) setBurst((b) => b + 1);
     if (useProgress.getState().profile.sound !== false) setTimeout(() => playSound(solved ? 'success' : 'error'), 220);

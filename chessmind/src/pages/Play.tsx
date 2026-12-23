@@ -6,8 +6,9 @@ import { Flag, RotateCcw, Bot, LineChart, Undo2 } from 'lucide-react';
 import { Board, MaterialStrip } from '../components/Board';
 import { Button, Card, Notice, PageHeader, Badge, Spinner } from '../components/ui';
 import { GameReviewView } from '../components/GameReview';
-import { BOT_LEVELS, LEGACY_BOT, getPlayEngine, type BotLevel } from '../lib/engine';
+import { BOT_LEVELS, BOT_STYLES, LEGACY_BOT, getPlayEngine, type BotLevel, type BotStyle } from '../lib/engine';
 import { uciToMove } from '../lib/chess-utils';
+import { errorTagsOf } from '../lib/coach';
 import { useProgress, type GameRecord } from '../store/progress';
 
 type Phase = 'setup' | 'playing' | 'over' | 'review';
@@ -16,6 +17,7 @@ export default function Play() {
   const [params] = useSearchParams();
   const rawLevel = params.get('level') ?? ''; const initialLevel: BotLevel = rawLevel in BOT_LEVELS ? (rawLevel as BotLevel) : LEGACY_BOT[rawLevel] ?? 'b400';
   const [level, setLevel] = useState<BotLevel>(initialLevel);
+  const [style, setStyle] = useState<BotStyle>('balanced');
   const [colorChoice, setColorChoice] = useState<'w' | 'b' | 'random'>('w');
   const [userColor, setUserColor] = useState<'w' | 'b'>('w');
   const [phase, setPhase] = useState<Phase>('setup');
@@ -46,7 +48,7 @@ export default function Play() {
     setPhase('over');
     if (g.history().length >= 2 || resigned) {
       g.header('White', userColor === 'w' ? 'You' : `${BOT_LEVELS[level].label} bot`, 'Black', userColor === 'b' ? 'You' : `${BOT_LEVELS[level].label} bot`, 'Result', res);
-      useProgress.getState().recordGame({ id, ts: Date.now(), pgn: g.pgn(), sanMoves: g.history(), result: res, userColor, bot: BOT_LEVELS[level].label, botElo: BOT_LEVELS[level].approxElo, outcome });
+      useProgress.getState().recordGame({ id, ts: Date.now(), pgn: g.pgn(), sanMoves: g.history(), result: res, userColor, bot: BOT_LEVELS[level].label + (style !== 'balanced' && !BOT_LEVELS[level].elo ? ` · ${BOT_STYLES[style].he}` : ''), botElo: BOT_LEVELS[level].approxElo, outcome });
     }
   }, [userColor, level]);
 
@@ -54,7 +56,7 @@ export default function Play() {
     const my = ++token.current;
     setThinking(true); setError(null);
     try {
-      const uci = await getPlayEngine().botMove(g.fen(), level);
+      const uci = await getPlayEngine().botMove(g.fen(), level, BOT_LEVELS[level].elo ? 'balanced' : style);
       if (my !== token.current) return;
       const next = new Chess();
       next.loadPgn(g.pgn());
@@ -64,7 +66,7 @@ export default function Play() {
       if (next.isGameOver()) finish(next);
     } catch (e) { if (my === token.current) setError((e as Error).message); }
     finally { if (my === token.current) setThinking(false); }
-  }, [level, finish]);
+  }, [level, style, finish]);
 
   const start = () => {
     token.current++;
@@ -105,7 +107,7 @@ export default function Play() {
       <div>
         <div dir="rtl"><PageHeader eyebrow="ניתוח משחק" title={`אתם נגד בוט ${BOT_LEVELS[level].label}`} subtitle={result?.text} actions={<Button onClick={() => setPhase("setup")}>משחק חדש</Button>} /></div>
         <GameReviewView sanMoves={history} userColor={userColor} orientation={userColor === 'w' ? 'white' : 'black'}
-          onReviewed={(r) => useProgress.getState().updateGame(gameId, { accuracy: r.accuracy[userColor], blunders: r.counts[userColor].blunder, mistakes: r.counts[userColor].mistake })} />
+          onReviewed={(r) => useProgress.getState().updateGame(gameId, { accuracy: r.accuracy[userColor], blunders: r.counts[userColor].blunder, mistakes: r.counts[userColor].mistake, errorTags: errorTagsOf(r, userColor) })} />
       </div>
     );
   }
@@ -134,6 +136,17 @@ export default function Play() {
                     </button>
                   ))}
                 </div>
+              </div>
+              <div>
+                <div className="label mb-2">סגנון הבוט</div>
+                {BOT_LEVELS[level].elo ? <p className="text-xs text-ink-400">בוט 1500 הוא Stockfish עם מגביל ה־Elo שלו — בלי סגנונות.</p> : (
+                  <>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                      {(Object.keys(BOT_STYLES) as BotStyle[]).map((k) => <button key={k} onClick={() => setStyle(k)} className={clsx('rounded-lg border py-2 text-sm', style === k ? 'border-jade-500 bg-jade-500/15 text-white' : 'border-ink-600 text-ink-300')}>{BOT_STYLES[k].he}</button>)}
+                    </div>
+                    <p className="mt-1.5 text-xs text-ink-400">{BOT_STYLES[style].blurb}</p>
+                  </>
+                )}
               </div>
               <div>
                 <div className="label mb-2">הצבע שלכם</div>

@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, FlipVertical2, Target } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, FlipVertical2, Target, Search, Eye, CheckCircle2, XCircle } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts';
 import { Chess } from 'chess.js';
 import { Board, EvalBar } from './Board';
 import { Button, Card, Notice, Progress, Badge } from './ui';
 import { CoachExplain } from './CoachExplain';
 import { reviewGame, CLASS_STYLE, type GameReview, type ReviewedMove } from '../lib/review';
+import { getAnalysisEngine, type EngineLine } from '../lib/engine';
+import { hangingSquares, PIECE_HE } from '../lib/scan';
+import { Spinner } from './ui';
+import type { Square } from 'chess.js';
 
 const fmt = (cp: number) => (Math.abs(cp) >= 9000 ? (cp > 0 ? 'M' : '-M') : `${cp > 0 ? '+' : ''}${(cp / 100).toFixed(1)}`);
 
@@ -19,6 +23,7 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
   const [error, setError] = useState<string | null>(null);
   const [ply, setPly] = useState(-1); // -1 = start position
   const [orientation, setOrientation] = useState(initialOrientation);
+  const [quest, setQuest] = useState<number | null>(null); // ply of a mistake the user is trying to fix
   const listRef = useRef<HTMLDivElement>(null);
   const cbRef = useRef(onReviewed);
   cbRef.current = onReviewed;
@@ -50,14 +55,14 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
     listRef.current?.querySelector(`[data-ply="${ply}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [ply]);
 
-  if (error) return <Notice tone="error" title="Review failed">{error}</Notice>;
+  if (error) return <Notice tone="error" title="הניתוח נכשל">{error}</Notice>;
   if (!review) {
     const pct = (progress.done / progress.total) * 100;
     return (
       <Card>
-        <div className="flex items-center justify-between text-sm"><span className="text-ink-200">Stockfish is analysing every position (depth {depth})…</span><span className="tabular-nums text-ink-300">{progress.done}/{progress.total}</span></div>
+        <div className="flex items-center justify-between text-sm"><span className="text-ink-200">Stockfish מנתח כל עמדה במשחק (עומק {depth})…</span><span className="tabular-nums text-ink-300">{progress.done}/{progress.total}</span></div>
         <Progress className="mt-3" value={pct} />
-        <p className="mt-2 text-xs text-ink-400">This runs entirely in your browser. Longer games take a little longer.</p>
+        <p className="mt-2 text-xs text-ink-400">הניתוח רץ כולו בדפדפן שלכם. משחקים ארוכים לוקחים קצת יותר זמן.</p>
       </Card>
     );
   }
@@ -67,47 +72,57 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
     arrows.push([current.bestUci.slice(0, 2), current.bestUci.slice(2, 4), 'rgba(74,222,128,0.9)']);
   }
   const evalNow = current ? current.evalAfter : review.moves[0]?.evalBefore ?? 0;
-  const chartData = [{ ply: 0, label: 'Start', v: Math.max(-1000, Math.min(1000, review.moves[0]?.evalBefore ?? 0)) }, ...review.moves.map((m, i) => ({ ply: i + 1, label: `${Math.floor(i / 2) + 1}${m.color === 'w' ? '.' : '...'} ${m.san}`, v: Math.max(-1000, Math.min(1000, m.evalAfter)) }))];
+  const chartData = [{ ply: 0, label: 'התחלה', v: Math.max(-1000, Math.min(1000, review.moves[0]?.evalBefore ?? 0)) }, ...review.moves.map((m, i) => ({ ply: i + 1, label: `${Math.floor(i / 2) + 1}${m.color === 'w' ? '.' : '...'} ${m.san}`, v: Math.max(-1000, Math.min(1000, m.evalAfter)) }))];
   const keyMoments = review.moves.filter((m) => m.classification === 'blunder' || m.classification === 'mistake' || m.tags.includes('missedMate'));
 
   const top3 = userColor ? review.moves.filter((m) => m.color === userColor && m.loss >= 60).sort((a, b) => b.loss - a.loss).slice(0, 3) : [];
 
+  // Pieces of the side that just moved that can be won after the move (drawn red on the board).
+  const danger = current ? hangingSquares(current.fenAfter, current.color) : [];
+  const highlights: Record<string, string> = {};
+  if (current && ['inaccuracy', 'mistake', 'blunder'].includes(current.classification)) for (const sq of danger) highlights[sq] = 'rgba(239,68,68,0.45)';
+
   return (
-    <div className="space-y-5">
+    <div dir="rtl" className="space-y-5">
       {userColor && (
         <div dir="rtl" className="card p-4">
           <div className="font-display text-lg font-semibold text-white">3 הטעויות הגדולות שלכם</div>
+          <p className="mt-0.5 text-xs text-ink-400">לפני שמגלים את התשובה — נסו למצוא בעצמכם את המהלך הטוב יותר. כך לומדים הכי הרבה.</p>
           {top3.length === 0 ? <p className="mt-1 text-sm text-jade-200">Stockfish לא מצא אצלכם אף טעות משמעותית (הפסד של יותר מ־0.6) — יפה מאוד!</p> : (
             <ol className="mt-2 grid gap-2 sm:grid-cols-3">
               {top3.map((m, k) => (
                 <li key={m.ply}>
-                  <button onClick={() => setPly(m.ply)} className={clsx('lift w-full rounded-xl border p-3 text-right text-sm', ply === m.ply ? 'border-jade-500 bg-jade-500/10' : 'border-ink-700 bg-ink-850')}>
+                  <div className={clsx('lift w-full rounded-xl border p-3 text-right text-sm', ply === m.ply || quest === m.ply ? 'border-jade-500 bg-jade-500/10' : 'border-ink-700 bg-ink-850')}>
                     <div className="flex items-center justify-between"><span className="font-bold text-white">#{k + 1}</span><span style={{ color: CLASS_STYLE[m.classification].color }} className="text-xs font-semibold">-{(m.loss / 100).toFixed(1)}</span></div>
                     <div className="mt-1 text-ink-200">שיחקתם <b dir="ltr" className="font-mono text-red-300">{Math.floor(m.ply / 2) + 1}{m.color === 'w' ? '.' : '...'}{m.san}</b></div>
-                    {m.bestSan && <div className="text-ink-300">עדיף: <b dir="ltr" className="font-mono text-jade-300">{m.bestSan}</b></div>}
-                    {m.tags.includes('hangsPiece') && <div className="mt-1 text-[11px] text-orange-300">השאיר כלי תלוי</div>}
+                    {m.tags.includes('hangsMaterial') && <div className="mt-1 text-[11px] text-orange-300">איבד חומר</div>}
+                    {m.tags.includes('allowsMate') && <div className="mt-1 text-[11px] text-orange-300">אפשר מט</div>}
                     {m.tags.includes('missedMate') && <div className="mt-1 text-[11px] text-orange-300">פספס מט</div>}
                     {m.tags.includes('missedTactic') && <div className="mt-1 text-[11px] text-orange-300">פספס טקטיקה</div>}
-                  </button>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <Button size="sm" icon={<Search className="h-3.5 w-3.5" />} onClick={() => { setQuest(m.ply); setPly(m.ply); }}>מצאו בעצמכם</Button>
+                      <Button size="sm" variant="ghost" icon={<Eye className="h-3.5 w-3.5" />} onClick={() => { setQuest(null); setPly(m.ply); }}>הראו</Button>
+                    </div>
+                  </div>
                 </li>
               ))}
             </ol>
           )}
-          <p className="mt-2 text-[11px] text-ink-500">לחצו על טעות כדי לראות אותה על הלוח, עם חץ ירוק למהלך הטוב יותר.</p>
         </div>
       )}
+      {quest !== null && review.moves[quest] && <FindBetter key={quest} move={review.moves[quest]} orientation={orientation} onClose={() => setQuest(null)} />}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <div className="flex gap-2">
             <EvalBar score={evalNow} label={fmt(evalNow)} orientation={orientation} className="h-auto" />
-            <Board fen={fen} orientation={orientation} arrows={arrows} lastMove={current ? [current.uci.slice(0, 2), current.uci.slice(2, 4)] : null} className="min-w-0 flex-1" id="review-board" />
+            <Board fen={fen} orientation={orientation} arrows={arrows} highlights={highlights} lastMove={current ? [current.uci.slice(0, 2), current.uci.slice(2, 4)] : null} className="min-w-0 flex-1" id="review-board" />
           </div>
           <div className="mt-3 flex items-center justify-center gap-1.5">
-            <Button size="sm" variant="secondary" aria-label="First move" onClick={() => setPly(-1)}><ChevronsLeft className="h-4 w-4" /></Button>
-            <Button size="sm" variant="secondary" aria-label="Previous move" onClick={() => setPly((p) => Math.max(-1, p - 1))}><ChevronLeft className="h-4 w-4" /></Button>
-            <Button size="sm" variant="secondary" aria-label="Next move" onClick={() => setPly((p) => Math.min(review.moves.length - 1, p + 1))}><ChevronRight className="h-4 w-4" /></Button>
-            <Button size="sm" variant="secondary" aria-label="Last move" onClick={() => setPly(review.moves.length - 1)}><ChevronsRight className="h-4 w-4" /></Button>
-            <Button size="sm" variant="ghost" aria-label="Flip board" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}><FlipVertical2 className="h-4 w-4" /></Button>
+            <Button size="sm" variant="secondary" aria-label="מהלך ראשון" onClick={() => setPly(-1)}><ChevronsLeft className="h-4 w-4" /></Button>
+            <Button size="sm" variant="secondary" aria-label="מהלך קודם" onClick={() => setPly((p) => Math.max(-1, p - 1))}><ChevronLeft className="h-4 w-4" /></Button>
+            <Button size="sm" variant="secondary" aria-label="מהלך הבא" onClick={() => setPly((p) => Math.min(review.moves.length - 1, p + 1))}><ChevronRight className="h-4 w-4" /></Button>
+            <Button size="sm" variant="secondary" aria-label="מהלך אחרון" onClick={() => setPly(review.moves.length - 1)}><ChevronsRight className="h-4 w-4" /></Button>
+            <Button size="sm" variant="ghost" aria-label="היפוך לוח" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}><FlipVertical2 className="h-4 w-4" /></Button>
           </div>
         </div>
         <div className="space-y-4">
@@ -115,7 +130,7 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
             <div className="grid grid-cols-2 gap-3">
               {(['w', 'b'] as const).map((side) => (
                 <div key={side} className="rounded-xl bg-ink-850 p-3">
-                  <div className="label">{side === 'w' ? 'White' : 'Black'} accuracy</div>
+                  <div className="label">דיוק {side === 'w' ? 'לבן' : 'שחור'}{userColor === side ? ' (אתם)' : ''}</div>
                   <div className="mt-1 font-display text-2xl font-semibold text-white tabular-nums">{review.accuracy[side]}%</div>
                   <div className="mt-2 flex flex-wrap gap-1 text-[11px]">
                     {(['blunder', 'mistake', 'inaccuracy'] as const).map((c) => <span key={c} style={{ color: CLASS_STYLE[c].color }}>{review.counts[side][c]} {CLASS_STYLE[c].symbol}</span>)}
@@ -123,7 +138,7 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-[11px] text-ink-400">Engine: Stockfish 18 (in-browser), depth {review.depth}. Accuracy uses win-probability loss per move.</p>
+            <p className="mt-3 text-[11px] text-ink-400">מנוע: Stockfish 18 בדפדפן, עומק {review.depth}. הדיוק מחושב לפי הירידה בסיכויי הניצחון בכל מהלך.</p>
           </Card>
           <Card className="!p-0">
             <div ref={listRef} className="max-h-[320px] overflow-y-auto p-2">
@@ -137,7 +152,7 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
                       const st = CLASS_STYLE[m.classification];
                       return (
                         <button key={i} data-ply={i} onClick={() => setPly(i)} className={clsx('flex items-center justify-between rounded-md px-2 py-1 text-start transition', ply === i ? 'bg-ink-700 text-white' : 'text-ink-200 hover:bg-ink-800')}>
-                          <span>{m.san}</span>
+                          <span dir="ltr">{m.san}</span>
                           {['inaccuracy', 'mistake', 'blunder', 'best'].includes(m.classification) && <span className="text-[11px] font-bold" style={{ color: st.color }}>{st.symbol}</span>}
                         </button>
                       );
@@ -150,17 +165,18 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
             <Card>
               <div className="flex items-center gap-2">
                 <Badge className="!border-transparent" ><span style={{ color: CLASS_STYLE[current.classification].color }}>{CLASS_STYLE[current.classification].symbol} {CLASS_STYLE[current.classification].label}</span></Badge>
-                <span className="text-sm text-ink-300">{Math.floor(current.ply / 2) + 1}{current.color === 'w' ? '.' : '...'} {current.san}</span>
+                <span dir="ltr" className="text-sm text-ink-300">{Math.floor(current.ply / 2) + 1}{current.color === 'w' ? '.' : '...'} {current.san}</span>
               </div>
               <p className="mt-2 text-sm leading-relaxed text-ink-100">{current.explanation}</p>
-              {current.bestSan && current.bestUci !== current.uci && <p className="mt-2 text-xs text-ink-300">Engine line: <span className="font-mono text-jade-300">{current.bestLine.join(' ')}</span></p>}
+              {current.bestSan && current.bestUci !== current.uci && <p className="mt-2 text-xs text-ink-300">הווריאציה של המנוע: <span dir="ltr" className="font-mono text-jade-300">{current.bestLine.join(' ')}</span></p>}
+              {danger.length > 0 && ['inaccuracy', 'mistake', 'blunder'].includes(current.classification) && <p className="mt-2 text-xs text-orange-200">אחרי המהלך הזה בסכנה (מסומן באדום): {danger.map((sq) => `${PIECE_HE[new Chess(current.fenAfter).get(sq as Square)!.type]} ב־${sq}`).join(', ')}.</p>}
             </Card>
-          ) : <Notice tone="info">Select a move (or use ← →) to see the engine's verdict and the better alternative, drawn as a green arrow.</Notice>}
+          ) : <Notice tone="info">בחרו מהלך (או השתמשו בחצים ← →) כדי לראות את הערכת המנוע ואת המהלך הטוב יותר בחץ ירוק.</Notice>}
         </div>
       </div>
 
       <Card>
-        <div className="mb-2 flex items-center justify-between"><div className="h-display text-white">Evaluation graph</div><span className="text-xs text-ink-400">White's advantage above the line</span></div>
+        <div className="mb-2 flex items-center justify-between"><div className="h-display text-white">גרף ההערכה</div><span className="text-xs text-ink-400">מעל הקו — יתרון ללבן</span></div>
         <div className="h-40">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} onClick={(e) => { const p = (e as { activeLabel?: number } | null)?.activeLabel; if (typeof p === 'number') setPly(p - 1); }}>
@@ -169,7 +185,7 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
               <YAxis domain={[-1000, 1000]} hide />
               <ReferenceLine y={0} stroke="#3a4648" />
               {ply >= 0 && <ReferenceLine x={ply + 1} stroke="#4ade80" />}
-              <Tooltip contentStyle={{ background: '#0d1112', border: '1px solid #2a3436', borderRadius: 10, fontSize: 12 }} labelFormatter={(_, p) => (p?.[0]?.payload?.label as string) ?? ''} formatter={(v: number) => [fmt(v), 'Eval']} />
+              <Tooltip contentStyle={{ background: '#0d1112', border: '1px solid #2a3436', borderRadius: 10, fontSize: 12 }} labelFormatter={(_, p) => (p?.[0]?.payload?.label as string) ?? ''} formatter={(v: number) => [fmt(v), 'הערכה']} />
               <Area type="monotone" dataKey="v" stroke="#4ade80" strokeWidth={1.5} fill="url(#evalFill)" baseValue={0} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
@@ -178,32 +194,104 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
 
       <div className="grid gap-5 md:grid-cols-2">
         <Card>
-          <div className="h-display mb-3 flex items-center gap-2 text-white"><Target className="h-4 w-4 text-jade-400" />Key moments</div>
+          <div className="h-display mb-3 flex items-center gap-2 text-white"><Target className="h-4 w-4 text-jade-400" />רגעי מפתח</div>
           {keyMoments.length ? (
             <ul className="space-y-2">
               {keyMoments.slice(0, 8).map((m) => (
                 <li key={m.ply}><button onClick={() => setPly(m.ply)} className="w-full rounded-lg bg-ink-850 p-2.5 text-right text-sm hover:bg-ink-800">
-                  <span className="font-semibold" style={{ color: CLASS_STYLE[m.classification].color }}>{Math.floor(m.ply / 2) + 1}{m.color === 'w' ? '.' : '...'} {m.san} {CLASS_STYLE[m.classification].symbol}</span>
-                  <span className="text-ink-300"> — better was {m.bestSan}{m.tags.includes('missedMate') ? ' (forced mate)' : ''}</span>
+                  <span dir="ltr" className="font-semibold" style={{ color: CLASS_STYLE[m.classification].color }}>{Math.floor(m.ply / 2) + 1}{m.color === 'w' ? '.' : '...'} {m.san} {CLASS_STYLE[m.classification].symbol}</span>
+                  <span className="text-ink-300"> — עדיף היה <span dir="ltr">{m.bestSan}</span>{m.tags.includes('missedMate') ? ' (מט כפוי)' : ''}</span>
                 </button></li>
               ))}
             </ul>
-          ) : <p className="text-sm text-ink-300">No mistakes or blunders at this depth.</p>}
+          ) : <p className="text-sm text-ink-300">אין טעויות משמעותיות בעומק הזה.</p>}
         </Card>
         <Card>
-          <div className="h-display mb-3 text-white">How to improve</div>
+          <div className="h-display mb-3 text-white">איך להשתפר</div>
           <ul className="space-y-2 text-sm text-ink-200">{review.improvements.map((t) => <li key={t} className="flex gap-2"><span className="text-jade-400">•</span>{t}</li>)}</ul>
           <div className="mt-3 space-y-1 text-xs text-ink-400">{review.summary.map((t) => <div key={t}>{t}</div>)}</div>
         </Card>
       </div>
       {current && (
         <Card>
-          <div className="h-display mb-3 text-white">Ask the coach about this moment</div>
+          <div className="h-display mb-3 text-white">שאלו את מאמן ה־AI על הרגע הזה</div>
           <CoachExplain fen={current.fenBefore}
             engine={`Move played: ${current.san} (${CLASS_STYLE[current.classification].label}). Engine best: ${current.bestSan ?? 'n/a'}; line ${current.bestLine.join(' ')}. Eval before ${fmt(current.evalBefore)}, after ${fmt(current.evalAfter)} (White POV, Stockfish depth ${review.depth}).`}
-            question={`Why is ${current.san} classified as ${CLASS_STYLE[current.classification].label.toLowerCase()} here, and what is the idea behind ${current.bestSan ?? 'the best move'}?`} />
+            question={`למה ${current.san} מסווג כאן כ־${CLASS_STYLE[current.classification].label}, ומה הרעיון מאחורי ${current.bestSan ?? 'המהלך הטוב ביותר'}?`} />
         </Card>
       )}
+    </div>
+  );
+}
+
+const evalOf = (l?: EngineLine) => (l ? (l.mate !== null ? (l.mate > 0 ? 10000 - l.mate * 10 : -10000 - l.mate * 10) : l.cp ?? 0) : 0);
+
+/** "Find it yourself": replay the position before a mistake; the user's move is graded by Stockfish. */
+function FindBetter({ move, orientation, onClose }: { move: ReviewedMove; orientation: 'white' | 'black'; onClose: () => void }) {
+  const [fen, setFen] = useState(move.fenBefore);
+  const [last, setLast] = useState<[string, string] | null>(null);
+  const [state, setState] = useState<'try' | 'checking' | 'right' | 'wrong' | 'shown'>('try');
+  const [msg, setMsg] = useState('');
+  const [tries, setTries] = useState(0);
+  const me = move.color;
+  const hanging = hangingSquares(move.fenBefore, me);
+  const [hint, setHint] = useState(false);
+  const highlights: Record<string, string> = {};
+  if (hint) for (const sq of hanging) highlights[sq] = 'rgba(250,204,21,0.5)';
+  const arrows: [string, string, string?][] = state === 'shown' || state === 'right' ? (move.bestUci ? [[move.bestUci.slice(0, 2), move.bestUci.slice(2, 4), 'rgba(74,222,128,0.9)']] : []) : [];
+
+  const onMove = (from: string, to: string, promotion?: string) => {
+    if (state !== 'try' && state !== 'wrong') return false;
+    const c = new Chess(move.fenBefore);
+    let m; try { m = c.move({ from, to, promotion: promotion ?? 'q' }); } catch { return false; }
+    if (!m) return false;
+    setFen(c.fen()); setLast([from, to]); setState('checking');
+    const uci = m.from + m.to + (m.promotion ?? '');
+    if (uci === move.uci) { setState('wrong'); setTries((t) => t + 1); setMsg(`${m.san} — זה המהלך ששיחקתם במשחק. חפשו משהו טוב יותר.`); return true; }
+    if (uci === move.bestUci) { setState('right'); setMsg(`${m.san} — בדיוק! זה המהלך של Stockfish.`); return true; }
+    const eng = getAnalysisEngine();
+    Promise.all([eng.analyse(move.fenBefore, { depth: 14 }), c.isGameOver() ? Promise.resolve([] as EngineLine[]) : eng.analyse(c.fen(), { depth: 14 })]).then(([b, a]) => {
+      const best = evalOf(b[0]);
+      const mine = c.isCheckmate() ? 10000 : c.isDraw() ? 0 : -evalOf(a[0]);
+      const loss = best - mine;
+      if (loss <= 50) { setState('right'); setMsg(`${m!.san} — מצוין! Stockfish מאשר שזה טוב כמעט כמו ${move.bestSan} (הפרש ${(Math.max(0, loss) / 100).toFixed(2)}).`); }
+      else { setState('wrong'); setTries((t) => t + 1); setMsg(`${m!.san} — ${loss < move.loss - 30 ? 'טוב יותר ממה ששיחקתם, אבל ' : ''}עדיין מפסיד כ־${(loss / 100).toFixed(1)} לעומת המהלך הטוב ביותר. נסו שוב.`); }
+    }).catch(() => { setState('wrong'); setMsg('המנוע לא זמין לבדוק את המהלך.'); });
+    return true;
+  };
+  const retry = () => { setFen(move.fenBefore); setLast(null); setState('try'); setMsg(''); };
+
+  return (
+    <div className="card p-4 pop-in">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="font-display text-lg font-semibold text-white">מצאו בעצמכם: מהלך <span dir="ltr">{Math.floor(move.ply / 2) + 1}{me === 'w' ? '.' : '...'}</span></div>
+          <p className="text-sm text-ink-300">במשחק שיחקתם <b dir="ltr" className="font-mono text-red-300">{move.san}</b> ואיבדתם כ־{(move.loss / 100).toFixed(1)}. העמדה לפני המהלך — מה הייתם משחקים עכשיו?</p>
+        </div>
+        <Button size="sm" variant="ghost" onClick={onClose}>סגור</Button>
+      </div>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_300px]">
+        <Board id={'find-' + move.ply} fen={fen} orientation={orientation} lastMove={last} arrows={arrows} highlights={highlights} onMove={state === 'try' || state === 'wrong' ? onMove : undefined} />
+        <div className="space-y-2 text-sm">
+          {state === 'checking' && <Spinner label="Stockfish בודק…" />}
+          {msg && <div className={clsx('flex gap-2 rounded-xl p-3', state === 'right' ? 'bg-jade-500/10 text-jade-100' : 'bg-red-500/10 text-red-100')}>{state === 'right' ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <XCircle className="h-4 w-4 shrink-0" />}<span>{msg}</span></div>}
+          {state === 'wrong' && <Button size="sm" variant="secondary" onClick={retry}>נסו שוב</Button>}
+          {(state === 'try' || state === 'wrong') && (
+            <div className="flex flex-wrap gap-2">
+              {!hint && <Button size="sm" variant="secondary" onClick={() => setHint(true)}>רמז</Button>}
+              {tries >= 1 && <Button size="sm" variant="ghost" icon={<Eye className="h-3.5 w-3.5" />} onClick={() => { setFen(move.fenBefore); setLast(null); setState('shown'); setMsg(''); }}>הראו את התשובה</Button>}
+            </div>
+          )}
+          {hint && (state === 'try' || state === 'wrong') && <p className="rounded-lg bg-ink-850 p-2 text-ink-200">{move.tags.includes('missedMate') ? 'יש כאן מט כפוי — התחילו מהשחים.' : move.tags.includes('missedTactic') ? 'יש כאן מהלך כופה (שח או הכאה) שזוכה במשהו.' : hanging.length ? `שימו לב לכלים המסומנים בצהוב — הם בסכנה עכשיו.` : 'בדקו מה היריב מאיים, ומה המהלך שלכם השאיר לא מוגן.'}</p>}
+          {(state === 'shown' || state === 'right') && move.bestSan && (
+            <div className="rounded-xl bg-ink-850 p-3">
+              <div className="text-ink-200">המהלך הטוב ביותר: <b dir="ltr" className="font-mono text-jade-300">{move.bestSan}</b></div>
+              {move.bestLine.length > 1 && <div className="mt-1 text-xs text-ink-400">וריאציה: <span dir="ltr" className="font-mono">{move.bestLine.join(' ')}</span></div>}
+              <p className="mt-2 text-xs text-ink-300">{move.explanation}</p>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

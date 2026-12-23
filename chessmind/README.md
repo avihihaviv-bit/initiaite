@@ -53,3 +53,14 @@ If you use ChessMind commercially, switch the default piece set to Chessnut or C
 - New concept lessons: x-ray, clearance, counting attackers/defenders, rule of the square, perpetual check, stalemate trick, Lucena position.
 - 77 engine-verified puzzles (`node scripts/verify-puzzles.mjs`), plus a 3-minute "puzzle rush" mode.
 - Board move animation (`src/components/MoveAnimator.tsx`): pieces lift and glide on an ease-out curve, knights hop in an arc, captures shrink and fade, promotions glow. Respects `prefers-reduced-motion`.
+
+## Coach 2.0 (update)
+
+- **Mistake notebook / spaced repetition** (`src/lib/srs.ts`): every missed or hinted puzzle returns after 1, 3, 7 and 16 days; four clean solves on different days graduate it. Derived from the attempt log, so it can't drift out of sync. Due reviews come first in the daily session; Puzzles → "מחברת טעויות".
+- **Personal coach** (`src/lib/coach.ts`): deterministic diagnosis from real data only — fast misses (< 12 s), hanging-piece accuracy, calculation breaks (`failMove` ≥ 2), threat detection in thinking drills, weakest theme, and error tags from reviewed games. Each finding shows its evidence; nothing is claimed without data. A session report (what went well / main mistake / what to change / personal exercise) closes every daily session.
+- **Think like a master** (`/think`): hanging pieces and checks/captures are computed with chess.js (`src/lib/scan.ts`, unit-tested); the opponent's threat (null move), the candidate move and the predicted reply are graded by Stockfish. Calculation drill: enter a whole line on a frozen board; exact solution or Stockfish-checked move by move.
+- **Daily session modes**: 5 min (quick, never advances the programme day), 20 min, 30 min (adds a thinking drill and an endgame drill).
+- **Endgame course** (`/endgames`, `src/data/endgames.ts`): Q, R, two-bishop and B+N mates, K+P, square, Lucena — all played against full-strength Stockfish; start positions checked as wins (depth 22–24).
+- **Game analysis in Hebrew** with "find it yourself" on your three biggest mistakes (a move within 0.5 of the engine's best counts), and pieces left en prise highlighted.
+- **Bot styles** (`src/lib/botstyle.ts`): aggressive / defensive / punisher change which of the engine's acceptable moves the 200–1200 bots pick.
+- **90-day roadmap** (`src/data/roadmap.ts`) on the Path page: skill-based stages, marked from the rating the user enters; explicitly no rating guarantees.

@@ -46,20 +46,21 @@ function classify(loss: number, isBest: boolean, ply: number, bookPlies: number)
   return 'blunder';
 }
 
-const fmt = (cp: number) => (Math.abs(cp) >= 9000 ? (cp > 0 ? 'a forced mate for White' : 'a forced mate for Black') : `${cp > 0 ? '+' : ''}${(cp / 100).toFixed(1)}`);
+const fmt = (cp: number) => (Math.abs(cp) >= 9000 ? (cp > 0 ? 'מט כפוי ללבן' : 'מט כפוי לשחור') : `${cp > 0 ? '+' : ''}${(cp / 100).toFixed(1)}`);
+const CLS_HE: Record<string, string> = { inaccuracy: 'אי־דיוק', mistake: 'טעות', blunder: 'טעות גסה' };
 
 function explain(m: Omit<ReviewedMove, 'explanation' | 'tags'>, tags: string[]): string {
-  const side = m.color === 'w' ? 'White' : 'Black';
+  const side = m.color === 'w' ? 'ללבן' : 'לשחור';
   const parts: string[] = [];
-  if (m.classification === 'book') return `${m.san} is a sound opening move (it loses less than 0.4 pawns by engine evaluation).`;
-  if (m.classification === 'best') parts.push(`${m.san} is the engine's top choice.`);
-  else if (m.classification === 'excellent' || m.classification === 'good') parts.push(`${m.san} is a reasonable move (engine prefers ${m.bestSan}, a difference of only ${(m.loss / 100).toFixed(2)}).`);
-  else parts.push(`${m.san} is ${m.classification === 'inaccuracy' ? 'an inaccuracy' : 'a ' + m.classification}: it costs ${side} about ${(m.loss / 100).toFixed(1)} pawns of evaluation. Better was ${m.bestSan}${m.bestLine.length > 1 ? ` (${m.bestLine.slice(0, 4).join(' ')})` : ''}.`);
-  if (tags.includes('missedMate')) parts.push(`There was a forced checkmate available starting with ${m.bestSan}.`);
-  else if (tags.includes('missedTactic')) parts.push(`${m.bestSan} was a tactical opportunity (${m.bestSan?.includes('x') ? 'a winning capture' : m.bestSan?.includes('+') ? 'a forcing check' : 'a strong forcing idea'}).`);
-  if (tags.includes('allowsMate')) parts.push('After this move the opponent has a forced mate.');
-  if (tags.includes('hangsMaterial')) parts.push('It allows the opponent to win material.');
-  parts.push(`Evaluation: ${fmt(m.evalBefore)} → ${fmt(m.evalAfter)}.`);
+  if (m.classification === 'book') return `${m.san} הוא מהלך פתיחה תקין (מפסיד פחות מ־0.4 רגלי לפי המנוע).`;
+  if (m.classification === 'best') parts.push(`${m.san} הוא הבחירה הראשונה של המנוע.`);
+  else if (m.classification === 'excellent' || m.classification === 'good') parts.push(`${m.san} הוא מהלך סביר (המנוע מעדיף את ${m.bestSan}, הבדל של ${(m.loss / 100).toFixed(2)} בלבד).`);
+  else parts.push(`${m.san} הוא ${CLS_HE[m.classification]}: הוא עולה ${side} בערך ${(m.loss / 100).toFixed(1)} רגלים בהערכת המנוע. עדיף היה ${m.bestSan}${m.bestLine.length > 1 ? ` (${m.bestLine.slice(0, 4).join(' ')})` : ''}.`);
+  if (tags.includes('missedMate')) parts.push(`היה מט כפוי שמתחיל ב־${m.bestSan}.`);
+  else if (tags.includes('missedTactic')) parts.push(`${m.bestSan} היה הזדמנות טקטית (${m.bestSan?.includes('x') ? 'הכאה שזוכה בחומר' : m.bestSan?.includes('+') ? 'שח כופה' : 'רעיון כופה חזק'}).`);
+  if (tags.includes('allowsMate')) parts.push('אחרי המהלך הזה ליריב יש מט כפוי.');
+  if (tags.includes('hangsMaterial')) parts.push('המהלך מאפשר ליריב לזכות בחומר.');
+  parts.push(`הערכה: ${fmt(m.evalBefore)} ← ${fmt(m.evalAfter)}.`);
   return parts.join(' ');
 }
 
@@ -127,29 +128,29 @@ export async function reviewGame(sanMoves: string[], opts: { depth?: number; sta
   const summary: string[] = [];
   const improvements: string[] = [];
   for (const side of ['w', 'b'] as const) {
-    const name = side === 'w' ? 'White' : 'Black';
+    const name = side === 'w' ? 'לבן' : 'שחור';
     const c = counts[side];
-    summary.push(`${name}: accuracy ${accuracy[side]}% — ${c.blunder} blunder${c.blunder === 1 ? '' : 's'}, ${c.mistake} mistake${c.mistake === 1 ? '' : 's'}, ${c.inaccuracy} inaccurac${c.inaccuracy === 1 ? 'y' : 'ies'}.`);
+    summary.push(`${name}: דיוק ${accuracy[side]}% — ${c.blunder} טעויות גסות, ${c.mistake} טעויות, ${c.inaccuracy} אי־דיוקים.`);
   }
   const all = moves.filter((m) => ['mistake', 'blunder'].includes(m.classification));
-  if (moves.some((m) => m.tags.includes('missedMate'))) improvements.push('A forced mate was missed. Before every move, check all checks, captures and threats (CCT) for both sides.');
-  if (moves.some((m) => m.tags.includes('missedTactic'))) improvements.push('Tactical shots were missed — practise fork, pin and discovered-attack puzzles to spot them faster.');
-  if (moves.some((m) => m.tags.includes('hangsMaterial'))) improvements.push('Material was left en prise. Before moving, ask "what does my opponent attack after this move?" (blunder check).');
-  if (moves.some((m) => m.tags.includes('allowsMate'))) improvements.push('King safety: a move allowed a forced mate. Watch weak back ranks and open lines toward your king.');
+  if (moves.some((m) => m.tags.includes('missedMate'))) improvements.push('פוספס מט כפוי. לפני כל מהלך בדקו שחים, הכאות ואיומים — לשני הצדדים.');
+  if (moves.some((m) => m.tags.includes('missedTactic'))) improvements.push('פוספסו מכות טקטיות — תרגלו חידות מזלג, נעיצה והתקפת גילוי כדי לזהות אותן מהר יותר.');
+  if (moves.some((m) => m.tags.includes('hangsMaterial'))) improvements.push('נשאר חומר לא מוגן. לפני כל מהלך שאלו: "מה היריב יוכל להכות אחרי המהלך הזה?"');
+  if (moves.some((m) => m.tags.includes('allowsMate'))) improvements.push('בטיחות המלך: מהלך אחד אפשר מט כפוי. שימו לב לשורה אחרונה חלשה ולקווים פתוחים אל המלך.');
   const early = all.filter((m) => m.ply < 20);
-  if (early.length) improvements.push('Mistakes in the opening phase — review the opening lessons on development and centre control.');
+  if (early.length) improvements.push('טעויות בשלב הפתיחה — חזרו על השיעורים על פיתוח ושליטה במרכז.');
   const late = all.filter((m) => new Chess(m.fenBefore).board().flat().filter(Boolean).length <= 12);
-  if (late.length) improvements.push('Errors in the endgame — king activity and pawn technique decide these positions.');
-  if (!improvements.length) improvements.push('No major errors detected at this depth. Try a stronger opponent or a deeper analysis.');
+  if (late.length) improvements.push('טעויות בסיום — מלך פעיל וטכניקת רגלים מכריעים עמדות כאלה. נסו את קורס הסיומים.');
+  if (!improvements.length) improvements.push('לא נמצאו טעויות משמעותיות בעומק הזה. נסו יריב חזק יותר.');
   return { moves, depth, accuracy, counts, summary, improvements };
 }
 
 export const CLASS_STYLE: Record<Classification, { label: string; color: string; symbol: string }> = {
-  best: { label: 'Best', color: '#22c55e', symbol: '★' },
-  excellent: { label: 'Excellent', color: '#4ade80', symbol: '!' },
-  good: { label: 'Good', color: '#86efac', symbol: '✓' },
-  book: { label: 'Opening', color: '#a8a29e', symbol: '○' },
-  inaccuracy: { label: 'Inaccuracy', color: '#facc15', symbol: '?!' },
-  mistake: { label: 'Mistake', color: '#fb923c', symbol: '?' },
-  blunder: { label: 'Blunder', color: '#ef4444', symbol: '??' },
+  best: { label: 'הטוב ביותר', color: '#22c55e', symbol: '★' },
+  excellent: { label: 'מצוין', color: '#4ade80', symbol: '!' },
+  good: { label: 'טוב', color: '#86efac', symbol: '✓' },
+  book: { label: 'פתיחה', color: '#a8a29e', symbol: '○' },
+  inaccuracy: { label: 'אי־דיוק', color: '#facc15', symbol: '?!' },
+  mistake: { label: 'טעות', color: '#fb923c', symbol: '?' },
+  blunder: { label: 'טעות גסה', color: '#ef4444', symbol: '??' },
 };

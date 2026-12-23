@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { LayoutDashboard, Route, ScanSearch, Puzzle, GraduationCap, BookOpen, Clapperboard, Swords, LineChart, Settings, Flame, Menu, X, Sparkles, Target, CalendarCheck, Lightbulb, Sun, Moon } from 'lucide-react';
+import { LayoutDashboard, Route, ScanSearch, Puzzle, GraduationCap, BookOpen, Clapperboard, Swords, LineChart, Settings, Flame, Menu, X, Sparkles, Target, CalendarCheck, Lightbulb, Sun, Moon, Brain, Crown } from 'lucide-react';
 import { useProgress, streakDays, estimateElo } from '../store/progress';
 import { Onboarding } from './Onboarding';
 import { useAiStatus } from '../lib/api';
@@ -11,9 +11,11 @@ export const NAV = [
   { to: '/today', label: 'האימון היומי', icon: CalendarCheck },
   { to: '/concepts', label: 'שיעורים מונפשים', icon: Lightbulb },
   { to: '/puzzles', label: 'חידות', icon: Puzzle },
+  { to: '/think', label: 'חשוב כמו מאסטר', icon: Brain },
   { to: '/tactics', label: 'מדריך טקטיקות', icon: Target },
   { to: '/play', label: 'משחק נגד בוטים', icon: Swords },
   { to: '/openings', label: 'פתיחות', icon: BookOpen },
+  { to: '/endgames', label: 'סיומים', icon: Crown },
   { to: '/analysis', label: 'ניתוח משחקים', icon: ScanSearch },
   { to: '/coach', label: 'מאמן AI', icon: Sparkles },
   { to: '/academy', label: 'קורסים', icon: GraduationCap },

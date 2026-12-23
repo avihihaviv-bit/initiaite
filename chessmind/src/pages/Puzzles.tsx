@@ -10,10 +10,12 @@ import { useProgress, themeStats } from '../store/progress';
 import { themeLabel } from '../lib/insights';
 import { TACTICS, tacticById, GROUP_HE, type TacticInfo } from '../data/tactics';
 import { Link } from 'react-router-dom';
+import { reviewDeck, dueLabel, INTERVAL_DAYS } from '../lib/srs';
+import { PUZZLES_HE } from '../data/puzzles-he';
 
 export interface PuzzleDef { id: string; title: string; themes: string[]; fen: string; solution: string[]; mateIn: number | null; rating: number; hint: string; explanation: string; followUp?: { after: number; moves: string[]; label: string } }
 const PUZZLES = puzzlesData as PuzzleDef[];
-type Mode = 'rated' | 'theme' | 'streak' | 'rush';
+type Mode = 'rated' | 'theme' | 'streak' | 'rush' | 'review';
 const RUSH_SECONDS = 180;
 const RUSH_LIVES = 3;
 const RUSH_BEST_KEY = 'chessmind-rush-best';
@@ -22,7 +24,10 @@ const inDifficulty = (p: PuzzleDef, d: Difficulty) => d === 'all' || (d === 'eas
 
 export default function Puzzles() {
   const [params, setParams] = useSearchParams();
-  const [mode, setMode] = useState<Mode>(params.get('theme') ? 'theme' : 'rated');
+  const [mode, setMode] = useState<Mode>(params.get('mode') === 'review' ? 'review' : params.get('mode') === 'rush' ? 'rush' : params.get('theme') ? 'theme' : 'rated');
+  const [practiceAny, setPracticeAny] = useState(false);
+  // Follow links that change ?mode= while the page is already open (e.g. from the coach card).
+  useEffect(() => { const m = params.get('mode'); if (m === 'review' || m === 'rush') setMode(m); }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
   const [theme, setTheme] = useState(params.get('theme') ?? 'fork');
   const [difficulty, setDifficulty] = useState<Difficulty>('all');
   const s = useProgress();
@@ -44,12 +49,19 @@ export default function Puzzles() {
     if (score > rushBest) { localStorage.setItem(RUSH_BEST_KEY, String(score)); setRushBest(score); }
   };
 
-  const pool = useMemo(() => PUZZLES.filter((p) => (mode !== 'theme' || p.themes.includes(theme)) && inDifficulty(p, mode === 'rush' ? 'all' : difficulty)), [mode, theme, difficulty]);
+  const deck = useMemo(() => reviewDeck(s.attempts), [s.attempts.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dueIds = useMemo(() => new Set(deck.filter((d) => !d.graduated && d.dueTs <= Date.now()).map((d) => d.id)), [deck]);
+  const deckIds = useMemo(() => new Set(deck.filter((d) => !d.graduated).map((d) => d.id)), [deck]);
+  const pool = useMemo(() => {
+    if (mode === 'review') return PUZZLES.filter((p) => (practiceAny ? deckIds : dueIds).has(p.id));
+    return PUZZLES.filter((p) => (mode !== 'theme' || p.themes.includes(theme)) && inDifficulty(p, mode === 'rush' ? 'all' : difficulty));
+  }, [mode, theme, difficulty, dueIds, deckIds, practiceAny]);
 
   const pickNext = useCallback((excludeId?: string) => {
     const solvedIds = new Set(useProgress.getState().attempts.filter((a) => a.solved).map((a) => a.id));
     const rating = useProgress.getState().puzzleRating;
     const candidates = pool.filter((p) => p.id !== excludeId);
+    if (mode === 'review') return candidates[0] ?? null;
     if (!candidates.length) return pool[0] ?? null;
     const fresh = candidates.filter((p) => !solvedIds.has(p.id));
     const list = fresh.length ? fresh : candidates;
@@ -61,7 +73,7 @@ export default function Puzzles() {
     return top[Math.floor(Math.random() * top.length)];
   }, [pool, mode, runStreak, rush]);
 
-  useEffect(() => { setCurrent(pickNext()); }, [mode, theme, difficulty]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setCurrent(pickNext()); }, [mode, theme, difficulty, practiceAny]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stats = themeStats(s.attempts);
   const total = s.attempts.length;
@@ -71,7 +83,8 @@ export default function Puzzles() {
   return (
     <div dir="rtl">
       <PageHeader eyebrow="אימון" title="חידות" subtitle={`${PUZZLES.length} עמדות ב־${TACTICS.length} סוגי טקטיקה. כל פתרון נבדק עם Stockfish — וגם מהלך אחר שעובד באותה מידה מתקבל.`}
-        actions={<Tabs value={mode} onChange={(m) => { setMode(m); setRunStreak(0); }} items={[{ value: 'rated', label: 'לפי דירוג' }, { value: 'theme', label: 'לפי נושא' }, { value: 'streak', label: 'רצף' }, { value: 'rush', label: 'ריצת זמן' }]} />} />
+        actions={<Tabs value={mode} onChange={(m) => { setMode(m); setRunStreak(0); }} items={[{ value: 'rated', label: 'לפי דירוג' }, { value: 'theme', label: 'לפי נושא' }, { value: 'streak', label: 'רצף' }, { value: 'rush', label: 'ריצת זמן' }, { value: 'review', label: <span className="flex items-center gap-1">מחברת טעויות{dueIds.size > 0 && <span className="keep-white rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{dueIds.size}</span>}</span> }]} />} />
+      {mode === 'review' && <ReviewNotebook deck={deck} practiceAny={practiceAny} setPracticeAny={setPracticeAny} hasCurrent={Boolean(current)} />}
       {mode === 'theme' && (
         <div className="mb-5 space-y-3" dir="rtl">
           {(['mate', 'tactic', 'defence', 'endgame'] as TacticInfo['group'][]).map((g) => (
@@ -119,11 +132,11 @@ export default function Puzzles() {
           )}
         </Card>
       )}
-      {mode !== 'rush' && <div className="mb-4 flex items-center gap-2 text-sm"><span className="text-ink-400">קושי</span>
+      {mode !== 'rush' && mode !== 'review' && <div className="mb-4 flex items-center gap-2 text-sm"><span className="text-ink-400">קושי</span>
         <Tabs value={difficulty} onChange={setDifficulty} items={[{ value: 'all', label: 'הכל' }, { value: 'easy', label: 'קל' }, { value: 'medium', label: 'בינוני' }, { value: 'hard', label: 'קשה' }]} />
       </div>}
       <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]">
-        {mode === 'rush' && (!rush || rush.over) ? (
+        {mode === 'review' && !current ? null : mode === 'rush' && (!rush || rush.over) ? (
           <Card className="grid min-h-[200px] place-items-center text-center text-ink-300"><div><Timer className="mx-auto mb-2 h-10 w-10 text-ink-500" />לחצו "התחילו!" כדי להתחיל ריצה.</div></Card>
         ) : current ? (
           <PuzzleSolver key={current.id + mode + (rush?.seen.length ?? 0)} puzzle={current}
@@ -136,7 +149,7 @@ export default function Puzzles() {
                 setTimeout(() => setCurrent(pickNext(current.id)), ok ? 650 : 1300);
               }
             }}
-            onNext={() => setCurrent(pickNext(current.id))} />
+            onNext={() => { if (mode === 'review') { const n = pool.filter((p) => p.id !== current.id && !(useProgress.getState().attempts.slice(-1)[0]?.id === p.id)); setCurrent(n[0] ?? null); } else setCurrent(pickNext(current.id)); }} />
         ) : <Card><Notice tone="info" title="אין חידות שמתאימות לסינון">נסו קושי או נושא אחר.</Notice></Card>}
         <div className="space-y-4">
           {mode === 'streak' && (
@@ -187,5 +200,45 @@ export function TacticCard({ t, compact }: { t: TacticInfo; compact?: boolean })
         </div>
       )}
     </div>
+  );
+}
+
+/** The mistake notebook: every missed puzzle with its spaced-repetition box and next review date. */
+function ReviewNotebook({ deck, practiceAny, setPracticeAny, hasCurrent }: { deck: ReturnType<typeof reviewDeck>; practiceAny: boolean; setPracticeAny: (v: boolean) => void; hasCurrent: boolean }) {
+  const active = deck.filter((d) => !d.graduated);
+  const due = active.filter((d) => d.dueTs <= Date.now());
+  const grad = deck.filter((d) => d.graduated);
+  return (
+    <Card className="mb-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="font-display text-lg font-semibold text-white">מחברת הטעויות</div>
+          <p className="mt-1 max-w-2xl text-sm text-ink-300">כל חידה שטעיתם בה (או פתרתם עם רמז) נכנסת לכאן וחוזרת אחרי {INTERVAL_DAYS.join(', ')} ימים — בכל פעם שפותרים אותה נקי, המרווח גדל. אחרי 4 פתרונות נקיים בימים שונים — היא "נלמדה".</p>
+        </div>
+        <div className="flex gap-4 text-center">
+          <div><div className="label">לחזרה היום</div><div className="font-display text-2xl font-semibold text-red-300">{due.length}</div></div>
+          <div><div className="label">במחברת</div><div className="font-display text-2xl font-semibold text-white">{active.length}</div></div>
+          <div><div className="label">נלמדו</div><div className="font-display text-2xl font-semibold text-jade-300">{grad.length}</div></div>
+        </div>
+      </div>
+      {!hasCurrent && (
+        <div className="mt-4 rounded-xl bg-ink-850 p-4 text-sm text-ink-200">
+          {active.length === 0 ? 'אין עדיין טעויות במחברת. כל חידה שתפספסו תגיע לכאן אוטומטית.' : due.length === 0 && !practiceAny ? <>אין חידות לחזרה היום — כל הכבוד! <button className="text-jade-300 underline" onClick={() => setPracticeAny(true)}>לתרגל בכל זאת את כל המחברת</button></> : 'סיימתם את החזרות של היום.'}
+        </div>
+      )}
+      {active.length > 0 && (
+        <details className="mt-3">
+          <summary className="cursor-pointer text-sm text-jade-300">הצג את כל החידות במחברת ({active.length})</summary>
+          <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            {active.map((d) => (
+              <li key={d.id} className="flex items-center justify-between rounded-lg bg-ink-850 px-3 py-2 text-xs">
+                <span className="truncate text-ink-100">{PUZZLES_HE[d.id]?.title ?? d.id} <span className="text-ink-400">· {themeLabel(d.themes[0])}</span></span>
+                <span className="flex shrink-0 items-center gap-2"><span className="flex gap-0.5">{Array.from({ length: 4 }, (_, i) => <span key={i} className={clsx('h-1.5 w-3 rounded-full', i < d.box ? 'bg-jade-400' : 'bg-ink-700')} />)}</span><span className={d.dueTs <= Date.now() ? 'text-red-300' : 'text-ink-400'}>{dueLabel(d)}</span></span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </Card>
   );
 }

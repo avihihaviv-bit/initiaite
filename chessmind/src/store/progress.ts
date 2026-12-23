@@ -3,8 +3,8 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 
-export interface PuzzleAttempt { id: string; ts: number; solved: boolean; usedHint: boolean; themes: string[]; rating: number; ratingAfter: number; ms: number }
-export interface GameRecord { id: string; ts: number; pgn: string; sanMoves: string[]; result: '1-0' | '0-1' | '1/2-1/2' | '*'; userColor: 'w' | 'b'; bot: string; botElo: number; outcome: 'win' | 'loss' | 'draw' | 'abandoned'; accuracy?: number; blunders?: number; mistakes?: number }
+export interface PuzzleAttempt { id: string; ts: number; solved: boolean; usedHint: boolean; themes: string[]; rating: number; ratingAfter: number; ms: number; /** user move (1-based) where a miss happened; ≥2 = first move right, calculation went wrong later */ failMove?: number }
+export interface GameRecord { id: string; ts: number; pgn: string; sanMoves: string[]; result: '1-0' | '0-1' | '1/2-1/2' | '*'; userColor: 'w' | 'b'; bot: string; botElo: number; outcome: 'win' | 'loss' | 'draw' | 'abandoned'; accuracy?: number; blunders?: number; mistakes?: number; /** counts from the Stockfish review of the user's own moves */ errorTags?: { hangs: number; missedMate: number; missedTactic: number; allowsMate: number; opening: number; endgame: number } }
 export interface Activity { ts: number; type: 'puzzle' | 'lesson' | 'opening' | 'game' | 'analysis' | 'coach' | 'video'; label: string }
 export interface LessonProgress { completedAt: number; quizScore: number; exercisesSolved: number; exercisesTotal: number }
 export interface SessionRecord {
@@ -14,7 +14,14 @@ export interface SessionRecord {
   startedAt: number;
   completedAt?: number;
   seconds: number;
-  segment: number; // 0..4 current segment
+  segment: number; // index into segs (or the classic 5 segments)
+  /** 'quick' = 5 min (never advances the day), 'normal' = 20 min, 'full' = 30 min. Missing = normal. */
+  mode?: 'quick' | 'normal' | 'full';
+  segs?: string[];
+  thinkPuzzle?: string;
+  think?: { done: boolean; score: number };
+  endgameId?: string;
+  endgame?: { done: boolean; success: boolean };
   puzzles: { id: string; solved: boolean; themes: string[]; ms: number }[];
   conceptId: string;
   quiz?: { correct: number; total: number };
@@ -24,6 +31,8 @@ export interface SessionRecord {
   passed?: boolean; // false = the day is repeated tomorrow
 }
 export interface ConceptProgress { seenDemo: boolean; practiceSolved: boolean; quizCorrect: number; quizTotal: number; lastTs: number }
+/** One "think like a master" exercise: which thinking steps were right. */
+export interface ThinkResult { ts: number; puzzleId: string; hanging: boolean; threat: boolean; checks: boolean; captures: boolean; move: 'best' | 'good' | 'bad'; reply: boolean | null; kind: 'think' | 'calc' }
 export interface OpeningProgress { practiced: number; bestAccuracy: number; lastTs: number; mastered: boolean }
 
 interface State {
@@ -42,6 +51,10 @@ interface State {
   analysisErrorStats: { blunders: number; mistakes: number; analysed: number };
   sessions: SessionRecord[];
   concepts: Record<string, ConceptProgress>;
+  thinkResults: ThinkResult[];
+  endgames: Record<string, { attempts: number; success: number; lastTs: number }>;
+  recordThink: (r: ThinkResult) => void;
+  recordEndgame: (id: string, success: boolean) => void;
   saveSession: (r: SessionRecord) => void;
   recordConcept: (id: string, patch: Partial<ConceptProgress>) => void;
 
@@ -78,6 +91,8 @@ const initial = {
   analysisErrorStats: { blunders: 0, mistakes: 0, analysed: 0 },
   sessions: [] as SessionRecord[],
   concepts: {} as Record<string, ConceptProgress>,
+  thinkResults: [] as ThinkResult[],
+  endgames: {} as Record<string, { attempts: number; success: number; lastTs: number }>,
 };
 
 // localStorage can be missing or throw (private mode, sandboxed frames); fall back to memory.
@@ -157,13 +172,19 @@ export const useProgress = create<State>()(
         const prev = s.concepts[id] ?? { seenDemo: false, practiceSolved: false, quizCorrect: 0, quizTotal: 0, lastTs: 0 };
         return { concepts: { ...s.concepts, [id]: { ...prev, ...patch, lastTs: Date.now() } } };
       }),
+      recordThink: (r) => set((s) => ({ thinkResults: [...s.thinkResults, r].slice(-300), activity: pushActivity(s.activity, { type: 'puzzle', label: r.kind === 'calc' ? 'אימון חישוב וריאציות' : 'אימון "חשוב כמו מאסטר"' }) })),
+      recordEndgame: (id, success) => set((s) => {
+        const p = s.endgames[id] ?? { attempts: 0, success: 0, lastTs: 0 };
+        return { endgames: { ...s.endgames, [id]: { attempts: p.attempts + 1, success: p.success + (success ? 1 : 0), lastTs: Date.now() } } };
+      }),
       resetAll: () => set({ ...initial }),
     }),
-    { name: 'chessmind-progress-v1', storage: createJSONStorage(() => safeStorage), version: 3,
+    { name: 'chessmind-progress-v1', storage: createJSONStorage(() => safeStorage), version: 4,
       // v2: new default green board theme for everyone still on the old default. v3: sessions + concepts.
       migrate: (state: any, from) => {
         if (from < 2 && state?.profile?.boardTheme === 'jade') state.profile.boardTheme = 'green';
         if (from < 3 && state) { state.sessions ??= []; state.concepts ??= {}; }
+        if (from < 4 && state) { state.thinkResults ??= []; state.endgames ??= {}; }
         return state;
       } },
   ),

@@ -3,6 +3,7 @@ import type { PuzzleDef } from '../pages/Puzzles';
 import { CONCEPTS } from '../data/concepts';
 import { dayKey, themeStats, type SessionRecord, type PuzzleAttempt, type ConceptProgress } from '../store/progress';
 import type { BotLevel } from './engine';
+import { duePuzzles } from './srs';
 
 const PUZZLES = puzzlesData as PuzzleDef[];
 
@@ -72,9 +73,10 @@ export const conceptMastered = (p?: ConceptProgress) => Boolean(p && p.seenDemo 
 
 /** Which programme day the user is on: number of completed sessions on distinct days + 1. */
 export function currentDay(sessions: SessionRecord[]): number {
-  const today = sessions.find((s) => s.date === dayKey());
+  const today = sessions.find((s) => s.date === dayKey() && s.mode !== 'quick');
   if (today) return today.day;
-  return sessions.filter((s) => s.completedAt && s.passed !== false).length + 1;
+  // Quick 5-minute sessions are extra practice: they never advance the programme day.
+  return sessions.filter((s) => s.completedAt && s.passed !== false && s.mode !== 'quick').length + 1;
 }
 
 /** Days 8+: build an adaptive day from the weakest themes. */
@@ -114,6 +116,9 @@ export function pickPuzzles(opts: { themes: string[]; attempts: PuzzleAttempt[];
   const targetRating = rating + (recentAcc < 0.5 ? -150 : recentAcc > 0.8 ? 120 : 0);
   const exclude = new Set(opts.exclude ?? []);
 
+  // Spaced repetition first: up to a third of the block are missed puzzles that are due again today.
+  const due = duePuzzles(attempts, now).map((d) => PUZZLES.find((p) => p.id === d.id)).filter((p): p is PuzzleDef => Boolean(p) && !exclude.has(p!.id)).slice(0, Math.max(1, Math.floor(n / 3)));
+  for (const d of due) exclude.add(d.id);
   const scored = PUZZLES.filter((p) => !exclude.has(p.id)).map((p) => {
     const l = last.get(p.id);
     let score = 0;
@@ -123,15 +128,15 @@ export function pickPuzzles(opts: { themes: string[]; attempts: PuzzleAttempt[];
     score -= Math.abs(p.rating - targetRating) / 250;
     if (l) {
       const ageH = (now - l.ts) / 3.6e6;
-      if (!l.solved && ageH > 0.2) score += 2; // spaced repetition of a miss
+      if (!l.solved) score -= 4; // misses come back through the review schedule, not at random
       else if (l.solved && ageH < 72) score -= 6; // seen recently and solved — skip for now
       else if (l.solved) score -= 1.5;
     }
     return { p, score: score + Math.random() * 0.6 };
   });
   scored.sort((a, b) => b.score - a.score);
-  const picked = scored.slice(0, n).map((x) => x.p);
-  return picked.sort((a, b) => a.rating - b.rating); // easiest first inside the block
+  const picked = scored.slice(0, n - due.length).map((x) => x.p);
+  return [...due, ...picked.sort((a, b) => a.rating - b.rating)]; // reviews first, then easiest first
 }
 
 /** Practice puzzle for a concept: by id, or the easiest of its theme that is not the demo position itself. */
@@ -142,3 +147,13 @@ export function practicePuzzle(tryIt: { puzzleId?: string; theme?: string }, dem
 }
 
 export const allPuzzles = PUZZLES;
+
+/** Pick a verified puzzle near the user's level that this drill has not used yet. */
+export function pickDrillPuzzle(mode: 'think' | 'calc', rating: number, used: Set<string>, skip?: string): PuzzleDef | null {
+  const pool = allPuzzles.filter((p) => p.id !== skip && (mode === 'calc' ? p.solution.length >= 3 : true));
+  const fresh = pool.filter((p) => !used.has(p.id));
+  const list = (fresh.length ? fresh : pool).map((p) => ({ p, d: Math.abs(p.rating - (rating + (mode === 'calc' ? 0 : -100))) + Math.random() * 120 }));
+  list.sort((a, b) => a.d - b.d);
+  return list[0]?.p ?? null;
+}
+

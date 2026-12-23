@@ -4,6 +4,7 @@ import { CheckCircle2, Circle, Lock, BookOpen, Puzzle, BookMarked, Swords } from
 import { PageHeader, Card, Progress, Badge, Button } from '../components/ui';
 import { useProgress } from '../store/progress';
 import { learningPath, nextStep, detectWeaknesses } from '../lib/insights';
+import { ROADMAP, stageFor } from '../data/roadmap';
 
 const ICON = { lesson: BookOpen, puzzles: Puzzle, opening: BookMarked, play: Swords };
 
@@ -12,10 +13,42 @@ export default function LearningPath() {
   const units = learningPath(s);
   const next = nextStep(s);
   const { weaknesses } = detectWeaknesses(s);
+  const actual = s.profile.actualRating;
+  const stage = stageFor(actual);
   return (
     <div className="mx-auto max-w-4xl" dir="rtl">
       <PageHeader eyebrow="מסלול למידה" title="המסלול האישי שלכם" subtitle="שבע יחידות בקושי עולה. יחידות נפתחות ככל שאתם מתקדמים, ונושאי חיזוק נוספים לפי החולשות שזוהו באימונים שלכם. (שמות הפריטים מגיעים מהקורסים באנגלית.)"
         actions={next ? <Button to={next.to}>המשיכו: {next.label}</Button> : undefined} />
+      <Card className="mb-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="font-display text-lg font-semibold text-white">מפת דרכים ל־90 יום</div>
+          <span className="text-xs text-ink-400">{actual ? `לפי הדירוג שהזנתם (${actual}) — אתם בשלב: ${stage!.title}` : 'הזינו את הדירוג האמיתי שלכם בהגדרות כדי לסמן את השלב'}</span>
+        </div>
+        <p className="mt-1 text-xs text-ink-400">השלבים מוגדרים לפי מיומנויות, לא לפי תאריכים. אין הבטחה לדירוג בזמן מסוים — אצל כל אחד הקצב שונה. טווח הדירוג הוא הערכה גסה של איפה שחקנים עם המיומנויות האלה משחקים בדרך כלל.</p>
+        <ol className="mt-3 space-y-2">
+          {ROADMAP.map((st, i) => {
+            const cur = stage?.id === st.id;
+            const past = stage ? ROADMAP.indexOf(stage) > i : false;
+            return (
+              <li key={st.id} className={clsx('rounded-xl border p-3 transition', cur ? 'border-jade-400 bg-jade-500/10 ring-2 ring-jade-500/20' : past ? 'border-jade-500/30 bg-ink-900 opacity-80' : 'border-ink-700 bg-ink-900')}>
+                <details open={cur}>
+                  <summary className="flex cursor-pointer flex-wrap items-center gap-2">
+                    {past ? <CheckCircle2 className="h-4 w-4 text-jade-400" /> : <Circle className={clsx('h-4 w-4', cur ? 'text-jade-300' : 'text-ink-500')} />}
+                    <b className="text-white">שלב {i + 1}: {st.title}</b>
+                    <Badge tone={cur ? 'green' : 'neutral'}>{st.range[0]}–{st.range[1]}</Badge>
+                    <span className="text-xs text-ink-400">{st.weeks}</span>
+                  </summary>
+                  <div className="mt-2 grid gap-3 text-sm sm:grid-cols-2">
+                    <div><div className="label mb-1">מה מתרגלים</div><ul className="list-disc space-y-0.5 ps-4 text-ink-200">{st.focus.map((f) => <li key={f}>{f}</li>)}</ul></div>
+                    <div><div className="label mb-1">סימנים שאפשר להמשיך</div><ul className="list-disc space-y-0.5 ps-4 text-ink-200">{st.exit.map((f) => <li key={f}>{f}</li>)}</ul></div>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">{st.links.map((l) => <Button key={l.to} size="sm" variant="secondary" to={l.to}>{l.label}</Button>)}</div>
+                </details>
+              </li>
+            );
+          })}
+        </ol>
+      </Card>
       {weaknesses.length > 0 && (
         <Card className="mb-5">
           <div className="label mb-2 text-yellow-300">נושאים לחיזוק לפי נתוני האימון</div>

@@ -8,6 +8,9 @@ import { CONCEPTS, conceptById } from '../data/concepts';
 import { tacticById } from '../data/tactics';
 import { Button, Ring } from '../components/ui';
 import { WeekPath } from './Today';
+import { CoachCard } from '../components/CoachCard';
+import { duePuzzles } from '../lib/srs';
+import { BookMarked } from 'lucide-react';
 
 const DAYS_HE = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 const themeHe = (t: string) => tacticById(t)?.he ?? t;
@@ -47,6 +50,7 @@ export default function Dashboard() {
   const firstNotMastered = CONCEPTS.find((c) => !conceptMastered(s.concepts[c.id]));
   if (recs.length < 4 && firstNotMastered) recs.push({ to: `/concepts/${firstNotMastered.id}`, label: `שיעור: ${firstNotMastered.he}`, icon: Lightbulb });
 
+  const due = duePuzzles(attempts).length;
   return (
     <div dir="rtl" className="space-y-5">
       {/* Hero */}
@@ -77,6 +81,15 @@ export default function Dashboard() {
         <StatCard label="דיוק בחידות" icon={<Puzzle className="h-4 w-4 text-sky-300" />} value={accuracy === null ? '—' : `${accuracy}%`} sub={attempts.length ? `${attempts.filter((a) => a.solved).length} נפתרו מתוך ${attempts.length}` : 'עוד לא פתרתם חידות'} />
         <StatCard label="זמן אימון כולל" icon={<Clock className="h-4 w-4 text-ink-300" />} value={totalMin < 60 ? `${totalMin} דק׳` : `${(totalMin / 60).toFixed(1)} ש׳`} sub={`${mastered}/${CONCEPTS.length} מושגים נשלטו`} />
       </section>
+
+      {due > 0 && (
+        <Link to="/puzzles?mode=review" className="lift flex items-center justify-between gap-3 rounded-2xl border border-red-400/30 bg-red-500/10 p-4">
+          <span className="flex items-center gap-3"><BookMarked className="h-6 w-6 text-red-300" /><span><b className="text-white">{due} חידות מחכות לחזרה</b><span className="block text-xs text-ink-300">טעויות מהימים הקודמים — חזרה בזמן הנכון היא הדרך הכי יעילה לא לחזור עליהן.</span></span></span>
+          <span className="text-sm text-red-200">למחברת הטעויות ←</span>
+        </Link>
+      )}
+
+      <CoachCard />
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* Weekly chart */}
