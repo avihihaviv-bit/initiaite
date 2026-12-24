@@ -89,6 +89,17 @@ export default function Dashboard() {
         </Link>
       )}
 
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Link to="/trainers?t=daily" className="lift flex items-center gap-3 rounded-2xl border border-yellow-400/30 bg-yellow-500/10 p-4">
+          <span className="text-2xl">📅</span><span><b className="text-white">חידת היום</b><span className="block text-xs text-ink-300">{localStorage.getItem('cm-daily-' + dayKey()) === '1' ? 'נפתרה היום ✓' : 'חידה אחת, זהה לכולם — השוו עם חברים'}</span></span>
+        </Link>
+        <Link to="/friends" className="lift flex items-center gap-3 rounded-2xl border border-sky-400/30 bg-sky-500/10 p-4">
+          <span className="text-2xl">🤝</span><span><b className="text-white">שחקו נגד חבר</b><span className="block text-xs text-ink-300">על אותו מכשיר, אונליין או בקוד בוואטסאפ</span></span>
+        </Link>
+        <Link to="/trainers?t=hanging" className="lift flex items-center gap-3 rounded-2xl border border-jade-400/30 bg-jade-500/10 p-4">
+          <span className="text-2xl">👁️</span><span><b className="text-white">אימוני ראייה</b><span className="block text-xs text-ink-300">מה תלוי? · קואורדינטות · מסלול פרש</span></span>
+        </Link>
+      </div>
       <CoachCard />
 
       <div className="grid gap-5 lg:grid-cols-3">

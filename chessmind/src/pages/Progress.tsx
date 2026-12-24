@@ -1,3 +1,5 @@
+import clsx from 'clsx';
+import { achievements } from '../lib/trainers';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, RadarChart, PolarGrid, PolarAngleAxis, Radar, PolarRadiusAxis } from 'recharts';
@@ -79,6 +81,8 @@ export default function ProgressPage() {
         <Stat label="משחקים" value={games.length} icon={<Swords className="h-4 w-4" />} sub={`${wins} ניצחונות · ${totalMin} דק׳ אימון`} />
       </div>
 
+      <Achievements />
+
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <div className="h-display mb-1 text-white">מפת מיומנויות</div>
@@ -152,5 +156,31 @@ export default function ProgressPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+function Achievements() {
+  const s = useProgress();
+  const list = achievements({
+    attempts: s.attempts, games: s.games, streak: streakDays(s.trainingSeconds, s.activity),
+    sessions: s.sessions.filter((x) => x.completedAt).length, thinkCount: s.thinkResults.length,
+    endgamesDone: Object.values(s.endgames).filter((e) => e.success > 0).length,
+    openingsDone: Object.values(s.openings).filter((o) => o.practiced > 0).length,
+  });
+  const done = list.filter((a) => a.done).length;
+  return (
+    <Card>
+      <div className="mb-3 flex items-center justify-between"><div className="h-display text-white">הישגים</div><span className="text-xs text-ink-400">{done}/{list.length} · מחושבים מהפעילות האמיתית שלכם</span></div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        {list.map((a) => (
+          <div key={a.id} title={a.how} className={clsx('rounded-xl border p-2.5 text-center transition', a.done ? 'border-jade-500/40 bg-jade-500/10' : 'border-ink-700 opacity-60')}>
+            <div className={clsx('text-2xl', !a.done && 'grayscale')}>{a.icon}</div>
+            <div className="mt-1 text-xs font-semibold text-white">{a.title}</div>
+            <div className="text-[10px] leading-tight text-ink-400">{a.how}</div>
+            {a.progress && !a.done && <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-ink-700"><div className="h-full bg-jade-500" style={{ width: `${(a.progress[0] / a.progress[1]) * 100}%` }} /></div>}
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }

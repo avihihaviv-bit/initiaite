@@ -64,3 +64,31 @@ If you use ChessMind commercially, switch the default piece set to Chessnut or C
 - **Game analysis in Hebrew** with "find it yourself" on your three biggest mistakes (a move within 0.5 of the engine's best counts), and pieces left en prise highlighted.
 - **Bot styles** (`src/lib/botstyle.ts`): aggressive / defensive / punisher change which of the engine's acceptable moves the 200–1200 bots pick.
 - **90-day roadmap** (`src/data/roadmap.ts`) on the Path page: skill-based stages, marked from the rating the user enters; explicitly no rating guarantees.
+
+## Update: chess.com-style review, friends, and 20 more features
+
+- **Move classification**: brilliant `!!`, great `!`, best, excellent, good, book, inaccuracy, mistake, miss, blunder. These come from Stockfish analysis plus explicit rules in `review.ts → refine()`:
+  - **Brilliant**: a real sacrifice. The piece is left hanging, the loss is ≤ 25cp, and the position is not already winning.
+  - **Great**: the only good move. The second engine line is ≥ 150cp worse.
+  - **Miss**: you missed a mate or tactic, but the position is not lost.
+  - **Book**: the move follows a main line or variation in the opening database.
+- **Game summary table**: accuracy for both sides, a count per class, and the opening name. A "continue from here against a bot" button (`/play?fen=`, validated).
+- **Playing friends** (`/friends`), three modes:
+  1. **Same device**: optional board flip, clock, agreed draw or resign, review.
+  2. **Online in real time**: through the `room` capability of the claude.ai artifact (presence only). Every incoming move is validated with chess.js (`friendgame.ts → mergeMoves`): only a legal move by the opponent's colour on top of the agreed history is accepted. Requirements: both players open the app inside claude.ai while signed in, and the friend has been given access via Share. Outside claude.ai the mode shows a clear notice.
+  3. **By code / WhatsApp**: correspondence play with a `CM1.` code that holds the moves. A code with an illegal move is rejected.
+- **Bot games**:
+  - Time controls (clock with increment).
+  - Blunder guard: warns before a move that leaves a piece hanging or allows mate in one.
+  - Highlighting of threatened pieces.
+  - Stockfish hint.
+  - Games that used aids are marked "assisted" and don't count toward achievements.
+- **My games** (`/games`): history, results per opponent, re-review, copy/download PGN. Friend games are not counted in the training-level estimate.
+- **Vision trainers** (`/trainers`):
+  - Daily puzzle: picked deterministically by date.
+  - Coordinates in 30 seconds, without coordinates on the board.
+  - Knight route: the minimum is computed with BFS.
+  - "What's hanging?": real positions from the verified puzzles.
+- **Achievements**: 17, computed from real data only.
+- **Progress backup/restore**: a JSON file, validated before it replaces anything.
+- **Vibration on phones**: on capture, check and mistakes. Can be switched off.

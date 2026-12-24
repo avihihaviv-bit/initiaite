@@ -4,7 +4,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 
 export interface PuzzleAttempt { id: string; ts: number; solved: boolean; usedHint: boolean; themes: string[]; rating: number; ratingAfter: number; ms: number; /** user move (1-based) where a miss happened; ≥2 = first move right, calculation went wrong later */ failMove?: number }
-export interface GameRecord { id: string; ts: number; pgn: string; sanMoves: string[]; result: '1-0' | '0-1' | '1/2-1/2' | '*'; userColor: 'w' | 'b'; bot: string; botElo: number; outcome: 'win' | 'loss' | 'draw' | 'abandoned'; accuracy?: number; blunders?: number; mistakes?: number; /** counts from the Stockfish review of the user's own moves */ errorTags?: { hangs: number; missedMate: number; missedTactic: number; allowsMate: number; opening: number; endgame: number } }
+export interface GameRecord { id: string; ts: number; pgn: string; sanMoves: string[]; result: '1-0' | '0-1' | '1/2-1/2' | '*'; userColor: 'w' | 'b'; bot: string; botElo: number; outcome: 'win' | 'loss' | 'draw' | 'abandoned'; /** set for games against a friend (never used for the training-level estimate) */ friend?: string; mode?: 'local' | 'live' | 'link'; /** set when the game began from a custom position */ startFen?: string; accuracy?: number; blunders?: number; mistakes?: number; /** counts from the Stockfish review of the user's own moves */ /** training aids used during the game (Stockfish hints, blunder-guard stops) */ assists?: { hints: number; guardStops: number }; errorTags?: { hangs: number; missedMate: number; missedTactic: number; allowsMate: number; opening: number; endgame: number } }
 export interface Activity { ts: number; type: 'puzzle' | 'lesson' | 'opening' | 'game' | 'analysis' | 'coach' | 'video'; label: string }
 export interface LessonProgress { completedAt: number; quizScore: number; exercisesSolved: number; exercisesTotal: number }
 export interface SessionRecord {
@@ -192,7 +192,7 @@ export const useProgress = create<State>()(
 
 /** Estimated playing strength. Transparent formula: puzzle rating blended with bot-game performance. */
 export function estimateElo(s: Pick<State, 'puzzleRating' | 'games' | 'attempts'>): number {
-  const finished = s.games.filter((g) => g.outcome !== 'abandoned').slice(0, 20);
+  const finished = s.games.filter((g) => g.outcome !== 'abandoned' && !g.friend).slice(0, 20);
   const puzzleBased = s.puzzleRating - 100; // puzzle ratings run a little higher than playing strength
   if (!finished.length) return Math.round(puzzleBased);
   const perf = finished.reduce((acc, g) => acc + g.botElo + (g.outcome === 'win' ? 400 : g.outcome === 'loss' ? -400 : 0), 0) / finished.length;

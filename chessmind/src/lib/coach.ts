@@ -24,7 +24,7 @@ export interface Strength { title: string; evidence: string }
 
 /** Counts of the user's own errors in a reviewed game (stored on the game record). */
 export function errorTagsOf(r: GameReview, color: 'w' | 'b') {
-  const mine = r.moves.filter((m) => m.color === color && (m.classification === 'mistake' || m.classification === 'blunder'));
+  const mine = r.moves.filter((m) => m.color === color && (m.classification === 'mistake' || m.classification === 'miss' || m.classification === 'blunder'));
   const pieces = (fen: string) => new Chess(fen).board().flat().filter(Boolean).length;
   return {
     hangs: mine.filter((m) => m.tags.includes('hangsMaterial')).length,

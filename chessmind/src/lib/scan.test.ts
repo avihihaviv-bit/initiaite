@@ -38,3 +38,19 @@ describe('spaced repetition', () => {
     expect(reviewDeck([{ ...base, id: 'q', ts: 1, solved: true }])).toHaveLength(0);
   });
 });
+
+import { detectOpening } from './opening-detect';
+describe('opening detection', () => {
+  it('names an Italian game and ignores unknown starts', () => {
+    expect(detectOpening(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3'])?.id).toBe('italian');
+    expect(detectOpening(['a3', 'h6', 'b3'])).toBeNull();
+  });
+});
+
+import { bookDepth } from './opening-detect';
+describe('book depth', () => {
+  it('counts only moves on a real line', () => {
+    expect(bookDepth(['e4', 'e5', 'Qh5', 'Nc6', 'Bc4', 'Nf6', 'Qxf7#'])).toBeLessThan(3);
+    expect(bookDepth(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'])).toBe(6);
+  });
+});

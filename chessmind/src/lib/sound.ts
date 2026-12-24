@@ -48,7 +48,14 @@ function knock(gain: number, freq = 180) {
 
 export type SoundKind = 'move' | 'capture' | 'check' | 'illegal' | 'success' | 'error' | 'end';
 
+const HAPTIC: Partial<Record<SoundKind, number | number[]>> = { capture: 25, check: [20, 40, 20], illegal: 60, error: [40, 60, 40], success: 15, end: [30, 50, 30, 50, 60] };
+/** Short vibration on phones that support it (Android Chrome; iOS Safari ignores it). Off with haptics=false in settings. */
+export function haptic(kind: SoundKind) {
+  try { if (localStorage.getItem('cm-haptics') === '0') return; const p = HAPTIC[kind]; if (p && typeof navigator.vibrate === 'function') navigator.vibrate(p); } catch { /* ignore */ }
+}
+
 export function playSound(kind: SoundKind) {
+  haptic(kind);
   switch (kind) {
     case 'move': knock(0.35, 170); break;
     case 'capture': knock(0.55, 130); tone(90, 0.12, 'triangle', 0.15, 0.02); break;

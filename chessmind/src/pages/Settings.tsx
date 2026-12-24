@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import clsx from 'clsx';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Download, Upload } from 'lucide-react';
+import { exportBackup, importBackup } from '../lib/backup';
 import { PageHeader, Card, Button, Notice, Badge } from '../components/ui';
 import { useProgress, type Level } from '../store/progress';
 import { BOARD_THEMES, PIECE_SETS, type PieceSet } from '../components/Board';
@@ -11,6 +12,8 @@ export default function Settings() {
   const ai = useAiStatus();
   const [confirmReset, setConfirmReset] = useState(false);
   const [name, setName] = useState(s.profile.name);
+  const [backupMsg, setBackupMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [haptics, setHaptics] = useState(() => localStorage.getItem('cm-haptics') !== '0');
 
   return (
     <div dir="rtl" className="mx-auto max-w-3xl space-y-5">
@@ -95,6 +98,15 @@ export default function Settings() {
       <Card className="space-y-3">
         <div className="h-display text-white">נתונים</div>
         <p className="text-sm text-ink-300">ההתקדמות נשמרת באחסון המקומי של הדפדפן הזה ולא נשלחת לשום מקום.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" icon={<Download className="h-4 w-4" />} onClick={() => { exportBackup(); setBackupMsg({ ok: true, text: 'קובץ הגיבוי הורד. שמרו אותו — אפשר לשחזר ממנו בכל מכשיר.' }); }}>גיבוי לקובץ</Button>
+          <label className="btn-like inline-flex cursor-pointer items-center gap-2 rounded-xl border border-ink-600 px-4 py-2 text-sm text-ink-100 hover:border-ink-400">
+            <Upload className="h-4 w-4" />שחזור מקובץ
+            <input type="file" accept="application/json,.json" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; setBackupMsg(await importBackup(f)); e.target.value = ''; }} />
+          </label>
+        </div>
+        {backupMsg && <Notice tone={backupMsg.ok ? 'success' : 'error'}>{backupMsg.text}</Notice>}
+        <label className="flex items-center gap-2 text-sm text-ink-200"><input type="checkbox" checked={haptics} onChange={(e) => { setHaptics(e.target.checked); localStorage.setItem('cm-haptics', e.target.checked ? '1' : '0'); }} />רטט בטלפון בהכאה, שח וטעות (באנדרואיד; באייפון הדפדפן לא תומך)</label>
         {confirmReset ? (
           <Notice tone="error" title="לאפס את כל ההתקדמות?">זה מוחק את הדירוג, היסטוריית החידות, השיעורים, המשחקים וההגדרות.
             <div className="mt-2 flex gap-2"><Button size="sm" variant="danger" onClick={() => { s.resetAll(); setConfirmReset(false); setName(''); }}>כן, לאפס הכל</Button><Button size="sm" variant="ghost" onClick={() => setConfirmReset(false)}>ביטול</Button></div>

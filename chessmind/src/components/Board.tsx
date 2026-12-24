@@ -34,9 +34,11 @@ interface Props {
   badge?: { square: string; kind: BadgeKind } | null;
   /** Called for every square tap/click (works even when moves are disabled), e.g. for drills. */
   onSquareTap?: (square: string) => void;
+  /** Force board coordinates on/off (e.g. hidden in the coordinates trainer). */
+  coords?: boolean;
 }
 
-export type BadgeKind = 'correct' | 'wrong' | 'best' | 'blunder' | 'mistake' | 'inaccuracy' | 'good';
+export type BadgeKind = 'correct' | 'wrong' | 'best' | 'blunder' | 'mistake' | 'inaccuracy' | 'good' | 'brilliant' | 'great' | 'excellent' | 'book' | 'miss';
 
 /** Count squares that differ between two FEN placements (≤4 ⇒ a single move incl. castling / en passant). */
 function placementDiff(a: string, b: string) {
@@ -71,7 +73,7 @@ const pieceCount = (fen: string) => fen.split(' ')[0].replace(/[^a-zA-Z]/g, '').
  * Interactive board: drag-and-drop or click-to-move, legal-move dots, promotion picker (drag and click),
  * check and last-move highlights, right-click square marks, red flash on rejected moves and move sounds.
  */
-export function Board({ fen, orientation = 'white', onMove, arrows = [], highlights = {}, lastMove, id = 'board', allowMoves = true, className, fit = true, sounds = true, badge, onSquareTap }: Props) {
+export function Board({ fen, orientation = 'white', onMove, arrows = [], highlights = {}, lastMove, id = 'board', allowMoves = true, className, fit = true, sounds = true, badge, onSquareTap, coords }: Props) {
   const theme = useProgress((s) => s.profile.boardTheme);
   const showCoords = useProgress((s) => s.profile.showCoordinates);
   const soundOn = useProgress((s) => s.profile.sound !== false);
@@ -246,7 +248,7 @@ export function Board({ fen, orientation = 'white', onMove, arrows = [], highlig
         customDropSquareStyle={{ boxShadow: 'inset 0 0 0 4px rgba(255,255,255,.75)' }}
         customBoardStyle={{ borderRadius: '6px', overflow: 'hidden', boxShadow: '0 20px 50px -20px rgba(0,0,0,.85)' }}
         customNotationStyle={{ fontSize: '12px', fontWeight: 700 }}
-        showBoardNotation={showCoords}
+        showBoardNotation={coords ?? showCoords}
         animationDuration={imageSet ? 0 : 260}
         areArrowsAllowed={false}
         snapToCursor
@@ -262,7 +264,8 @@ export function Board({ fen, orientation = 'white', onMove, arrows = [], highlig
 const USER_ARROW = 'rgba(255,170,0,0.82)';
 const BADGE: Record<BadgeKind, { bg: string; icon: string }> = {
   correct: { bg: '#22c55e', icon: '✓' }, best: { bg: '#22c55e', icon: '★' }, good: { bg: '#86efac', icon: '✓' },
-  wrong: { bg: '#ef4444', icon: '✗' }, blunder: { bg: '#ef4444', icon: '??' }, mistake: { bg: '#fb923c', icon: '?' }, inaccuracy: { bg: '#facc15', icon: '?!' },
+  wrong: { bg: '#ef4444', icon: '✗' }, blunder: { bg: '#ef4444', icon: '??' }, mistake: { bg: '#fb923c', icon: '?' }, inaccuracy: { bg: '#f7c631', icon: '?!' },
+  brilliant: { bg: '#1baca6', icon: '!!' }, great: { bg: '#5c8bb0', icon: '!' }, excellent: { bg: '#96bc4b', icon: '👍' }, book: { bg: '#a88865', icon: '📖' }, miss: { bg: '#ff7769', icon: '✗' },
 };
 
 /**

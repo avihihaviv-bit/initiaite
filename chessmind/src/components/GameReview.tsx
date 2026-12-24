@@ -6,7 +6,9 @@ import { Chess } from 'chess.js';
 import { Board, EvalBar } from './Board';
 import { Button, Card, Notice, Progress, Badge } from './ui';
 import { CoachExplain } from './CoachExplain';
-import { reviewGame, CLASS_STYLE, type GameReview, type ReviewedMove } from '../lib/review';
+import { reviewGame, CLASS_STYLE, CLASS_ORDER, type GameReview, type ReviewedMove } from '../lib/review';
+import { detectOpening } from '../lib/opening-detect';
+import { Link } from 'react-router-dom';
 import { getAnalysisEngine, type EngineLine } from '../lib/engine';
 import { hangingSquares, PIECE_HE } from '../lib/scan';
 import { Spinner } from './ui';
@@ -68,19 +70,20 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
   }
 
   const arrows: [string, string, string?][] = [];
-  if (current && current.bestUci && current.bestUci !== current.uci && ['inaccuracy', 'mistake', 'blunder'].includes(current.classification)) {
+  if (current && current.bestUci && current.bestUci !== current.uci && ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(current.classification)) {
     arrows.push([current.bestUci.slice(0, 2), current.bestUci.slice(2, 4), 'rgba(74,222,128,0.9)']);
   }
   const evalNow = current ? current.evalAfter : review.moves[0]?.evalBefore ?? 0;
   const chartData = [{ ply: 0, label: 'התחלה', v: Math.max(-1000, Math.min(1000, review.moves[0]?.evalBefore ?? 0)) }, ...review.moves.map((m, i) => ({ ply: i + 1, label: `${Math.floor(i / 2) + 1}${m.color === 'w' ? '.' : '...'} ${m.san}`, v: Math.max(-1000, Math.min(1000, m.evalAfter)) }))];
-  const keyMoments = review.moves.filter((m) => m.classification === 'blunder' || m.classification === 'mistake' || m.tags.includes('missedMate'));
+  const keyMoments = review.moves.filter((m) => ['blunder', 'mistake', 'miss', 'brilliant', 'great'].includes(m.classification) || m.tags.includes('missedMate'));
+  const opening = detectOpening(sanMoves);
 
   const top3 = userColor ? review.moves.filter((m) => m.color === userColor && m.loss >= 60).sort((a, b) => b.loss - a.loss).slice(0, 3) : [];
 
   // Pieces of the side that just moved that can be won after the move (drawn red on the board).
   const danger = current ? hangingSquares(current.fenAfter, current.color) : [];
   const highlights: Record<string, string> = {};
-  if (current && ['inaccuracy', 'mistake', 'blunder'].includes(current.classification)) for (const sq of danger) highlights[sq] = 'rgba(239,68,68,0.45)';
+  if (current && ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(current.classification)) for (const sq of danger) highlights[sq] = 'rgba(239,68,68,0.45)';
 
   return (
     <div dir="rtl" className="space-y-5">
@@ -115,7 +118,7 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
         <div>
           <div className="flex gap-2">
             <EvalBar score={evalNow} label={fmt(evalNow)} orientation={orientation} className="h-auto" />
-            <Board fen={fen} orientation={orientation} arrows={arrows} highlights={highlights} lastMove={current ? [current.uci.slice(0, 2), current.uci.slice(2, 4)] : null} className="min-w-0 flex-1" id="review-board" />
+            <Board fen={fen} orientation={orientation} arrows={arrows} highlights={highlights} badge={current ? { square: current.uci.slice(2, 4), kind: current.classification } : null} lastMove={current ? [current.uci.slice(0, 2), current.uci.slice(2, 4)] : null} className="min-w-0 flex-1" id="review-board" />
           </div>
           <div className="mt-3 flex items-center justify-center gap-1.5">
             <Button size="sm" variant="secondary" aria-label="מהלך ראשון" onClick={() => setPly(-1)}><ChevronsLeft className="h-4 w-4" /></Button>
@@ -127,18 +130,20 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
         </div>
         <div className="space-y-4">
           <Card>
-            <div className="grid grid-cols-2 gap-3">
-              {(['w', 'b'] as const).map((side) => (
-                <div key={side} className="rounded-xl bg-ink-850 p-3">
-                  <div className="label">דיוק {side === 'w' ? 'לבן' : 'שחור'}{userColor === side ? ' (אתם)' : ''}</div>
-                  <div className="mt-1 font-display text-2xl font-semibold text-white tabular-nums">{review.accuracy[side]}%</div>
-                  <div className="mt-2 flex flex-wrap gap-1 text-[11px]">
-                    {(['blunder', 'mistake', 'inaccuracy'] as const).map((c) => <span key={c} style={{ color: CLASS_STYLE[c].color }}>{review.counts[side][c]} {CLASS_STYLE[c].symbol}</span>)}
-                  </div>
+            <div className="mb-2 flex items-center justify-between"><div className="h-display text-white">סקירת המשחק</div>{opening && <Link to={`/openings/${opening.id}`} className="truncate text-xs text-jade-300 hover:underline">📖 {opening.name}{opening.variation ? ` · ${opening.variation}` : ''}</Link>}</div>
+            <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1 text-sm">
+              <span />
+              {(['w', 'b'] as const).map((side) => <span key={side} className="text-center text-xs text-ink-300">{side === 'w' ? 'לבן' : 'שחור'}{userColor === side ? ' (אתם)' : ''}</span>)}
+              <span className="text-ink-200">דיוק</span>
+              {(['w', 'b'] as const).map((side) => <span key={side} className={clsx('rounded-lg px-3 py-1 text-center font-display text-lg font-bold tabular-nums', side === 'w' ? 'bg-white text-ink-950 keep-white' : 'bg-ink-950 text-white ring-1 ring-ink-700')}>{review.accuracy[side]}</span>)}
+              {CLASS_ORDER.map((c) => (
+                <div key={c} className="contents">
+                  <span className="flex items-center gap-2 text-ink-200"><span className="grid h-5 w-5 place-items-center rounded-full text-[10px] font-extrabold text-white keep-white" style={{ background: CLASS_STYLE[c].color }}>{CLASS_STYLE[c].symbol}</span>{CLASS_STYLE[c].label}</span>
+                  {(['w', 'b'] as const).map((side) => <span key={side} className="text-center font-semibold tabular-nums" style={{ color: review.counts[side][c] ? CLASS_STYLE[c].color : undefined }}>{review.counts[side][c]}</span>)}
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-[11px] text-ink-400">מנוע: Stockfish 18 בדפדפן, עומק {review.depth}. הדיוק מחושב לפי הירידה בסיכויי הניצחון בכל מהלך.</p>
+            <p className="mt-3 text-[11px] text-ink-400">מנוע: Stockfish 18 בדפדפן, עומק {review.depth}. הדיוק מחושב לפי הירידה בסיכויי הניצחון בכל מהלך. "מבריק" = הקרבה אמיתית שהמנוע מאשר; "נהדר" = המהלך הטוב היחיד; "החמצה" = פספוס הזדמנות לזכות.</p>
           </Card>
           <Card className="!p-0">
             <div ref={listRef} className="max-h-[320px] overflow-y-auto p-2">
@@ -153,7 +158,7 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
                       return (
                         <button key={i} data-ply={i} onClick={() => setPly(i)} className={clsx('flex items-center justify-between rounded-md px-2 py-1 text-start transition', ply === i ? 'bg-ink-700 text-white' : 'text-ink-200 hover:bg-ink-800')}>
                           <span dir="ltr">{m.san}</span>
-                          {['inaccuracy', 'mistake', 'blunder', 'best'].includes(m.classification) && <span className="text-[11px] font-bold" style={{ color: st.color }}>{st.symbol}</span>}
+                          {!['good', 'excellent'].includes(m.classification) && <span className="grid h-4 min-w-4 place-items-center rounded-full px-0.5 text-[9px] font-extrabold text-white keep-white" style={{ background: st.color }}>{st.symbol}</span>}
                         </button>
                       );
                     })]
@@ -168,8 +173,9 @@ export function GameReviewView({ sanMoves, startFen, orientation: initialOrienta
                 <span dir="ltr" className="text-sm text-ink-300">{Math.floor(current.ply / 2) + 1}{current.color === 'w' ? '.' : '...'} {current.san}</span>
               </div>
               <p className="mt-2 text-sm leading-relaxed text-ink-100">{current.explanation}</p>
+              <div className="mt-2"><Button size="sm" variant="secondary" to={`/play?fen=${encodeURIComponent(current.fenAfter)}`}>המשיכו מכאן נגד בוט</Button></div>
               {current.bestSan && current.bestUci !== current.uci && <p className="mt-2 text-xs text-ink-300">הווריאציה של המנוע: <span dir="ltr" className="font-mono text-jade-300">{current.bestLine.join(' ')}</span></p>}
-              {danger.length > 0 && ['inaccuracy', 'mistake', 'blunder'].includes(current.classification) && <p className="mt-2 text-xs text-orange-200">אחרי המהלך הזה בסכנה (מסומן באדום): {danger.map((sq) => `${PIECE_HE[new Chess(current.fenAfter).get(sq as Square)!.type]} ב־${sq}`).join(', ')}.</p>}
+              {danger.length > 0 && ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(current.classification) && <p className="mt-2 text-xs text-orange-200">אחרי המהלך הזה בסכנה (מסומן באדום): {danger.map((sq) => `${PIECE_HE[new Chess(current.fenAfter).get(sq as Square)!.type]} ב־${sq}`).join(', ')}.</p>}
             </Card>
           ) : <Notice tone="info">בחרו מהלך (או השתמשו בחצים ← →) כדי לראות את הערכת המנוע ואת המהלך הטוב יותר בחץ ירוק.</Notice>}
         </div>
