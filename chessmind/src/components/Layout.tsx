@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
+import { FocusModeLayer } from './BoardFrame';
 import clsx from 'clsx';
 import { LayoutDashboard, Route, ScanSearch, Puzzle, GraduationCap, BookOpen, Clapperboard, Swords, LineChart, Settings, Flame, Menu, X, Sparkles, Target, CalendarCheck, Lightbulb, Sun, Moon, Brain, Crown, Users, History, Eye } from 'lucide-react';
 import { useProgress, streakDays, estimateElo } from '../store/progress';
@@ -92,7 +93,7 @@ export function Layout() {
   return (
     <div dir="rtl" className="min-h-screen bg-ink-950 bg-grid">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 right-0 z-30 hidden w-64 flex-col border-l border-ink-800 bg-ink-950/90 px-4 py-5 backdrop-blur lg:flex">
+      <aside className="app-nav fixed inset-y-0 right-0 z-30 hidden w-64 flex-col border-l border-ink-800 bg-ink-950/90 px-4 py-5 backdrop-blur lg:flex">
         <div className="flex items-center justify-between px-2"><Logo />{themeBtn}</div>
         <div className="mt-8 flex-1 overflow-y-auto">{navList}</div>
         <div className="mt-4 space-y-3 rounded-2xl border border-ink-700 bg-ink-900 p-4">
@@ -104,7 +105,7 @@ export function Layout() {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-ink-800 bg-ink-950/90 px-4 py-3 backdrop-blur lg:hidden">
+      <header className="app-top sticky top-0 z-30 flex items-center justify-between border-b border-ink-800 bg-ink-950/90 px-4 py-3 backdrop-blur lg:hidden">
         <Logo />
         <div className="flex items-center gap-3 text-xs">
           {themeBtn}
@@ -113,12 +114,13 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="lg:pr-64">
-        <div key={loc.pathname} className="page-in mx-auto max-w-7xl px-2.5 pb-28 pt-4 sm:px-6 sm:pt-6 lg:px-10 lg:pb-12 lg:pt-10"><Outlet /></div>
+      <FocusModeLayer />
+      <main className="app-main lg:pr-64">
+        <div key={loc.pathname} className="app-page page-in mx-auto max-w-7xl px-2.5 pb-28 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-12 lg:pt-8"><Outlet /></div>
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-ink-800 bg-ink-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav className="app-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-ink-800 bg-ink-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         {NAV.filter((n) => MOBILE.includes(n.to)).map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={({ isActive }) => clsx('flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium', isActive ? 'text-jade-300' : 'text-ink-400')}>
             <Icon className="h-5 w-5" />{SHORT[to] ?? label.split(' ')[0]}

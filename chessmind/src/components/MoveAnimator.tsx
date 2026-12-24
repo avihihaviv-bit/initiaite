@@ -1,6 +1,5 @@
 // Hand-made move animation drawn above react-chessboard (image piece sets only):
-// the piece lifts, glides on an ease-out curve (knights hop in an arc), lands with a small squash
-// and a ripple on the destination square; a captured piece shrinks and fades; promotions glow.
+// the piece glides smoothly to its square (like on chess.com); a captured piece fades; promotions glow.
 import { useEffect, useRef } from 'react';
 
 export interface Mover { code: string; from: string; to: string }
@@ -58,51 +57,29 @@ export function MoveAnimator({ anim, orientation, src, onDone }: { anim: MoveAni
   };
 
   useEffect(() => {
+    // Calm, chess.com-like motion: one smooth glide (ease-in-out), no hops, squash or ripples.
     const running: Animation[] = [];
     let longest = 0;
     anim.movers.forEach((m, k) => {
       const el = refs.current[k]; if (!el) return;
       const a = xy(m.from), b = xy(m.to);
       const dx = b.x - a.x, dy = b.y - a.y;
-      const dist = Math.hypot(dx, dy);
-      const knight = m.code[1] === 'N';
-      const dur = knight ? 430 : Math.min(520, 230 + dist * 48);
+      const dur = Math.min(260, 150 + Math.hypot(dx, dy) * 16);
       longest = Math.max(longest, dur);
-      const ease = (t: number) => 1 - Math.pow(1 - t, 3); // ease-out cubic
-      const frames: Keyframe[] = [];
-      const N = 18;
-      for (let s = 0; s <= N; s++) {
-        const t = s / N;
-        const p = knight ? (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2) : ease(t);
-        const lift = knight ? 0.45 * Math.sin(Math.PI * t) : 0.1 * Math.sin(Math.PI * Math.min(1, t * 1.15));
-        const scale = 1 + (knight ? 0.18 : 0.1) * Math.sin(Math.PI * t);
-        const shadow = 2 + 10 * Math.sin(Math.PI * t);
-        frames.push({
-          offset: t * 0.86,
-          transform: `translate(${dx * p * 100}%, ${(dy * p - lift) * 100}%) scale(${scale})`,
-          filter: `drop-shadow(0 ${shadow}px ${shadow * 0.9}px rgba(0,0,0,${0.22 + 0.18 * Math.sin(Math.PI * t)}))`,
-        });
-      }
-      // Landing: a small squash and settle.
-      frames.push({ offset: 0.93, transform: `translate(${dx * 100}%, ${dy * 100}%) scale(1.07, 0.93)`, filter: 'drop-shadow(0 2px 1px rgba(0,0,0,.25))' });
-      frames.push({ offset: 1, transform: `translate(${dx * 100}%, ${dy * 100}%) scale(1)`, filter: 'drop-shadow(0 2px 1px rgba(0,0,0,.25))' });
-      running.push(el.animate(frames, { duration: dur * 1.16, easing: 'linear', fill: 'forwards' }));
+      running.push(el.animate([
+        { transform: 'translate(0, 0)' },
+        { transform: `translate(${dx * 100}%, ${dy * 100}%)` },
+      ], { duration: dur, easing: 'cubic-bezier(.33,0,.2,1)', fill: 'forwards' }));
     });
-    const total = longest * 1.16;
     if (capRef.current) {
       running.push(capRef.current.animate([
-        { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0 },
-        { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.6 },
-        { transform: 'scale(.55) rotate(-18deg) translateY(-12%)', opacity: 0, offset: 1 },
-      ], { duration: total, easing: 'ease-in', fill: 'forwards' }));
+        { opacity: 1, offset: 0 }, { opacity: 1, offset: 0.55 }, { opacity: 0, offset: 1 },
+      ], { duration: longest, easing: 'ease-out', fill: 'forwards' }));
     }
-    if (rippleRef.current) {
+    if (rippleRef.current && anim.promotion) {
       running.push(rippleRef.current.animate([
-        { transform: 'scale(.4)', opacity: 0, offset: 0 },
-        { transform: 'scale(.4)', opacity: 0, offset: 0.78 },
-        { transform: 'scale(.75)', opacity: 0.9, offset: 0.84 },
-        { transform: 'scale(1.25)', opacity: 0, offset: 1 },
-      ], { duration: total + 260, easing: 'ease-out', fill: 'forwards' }));
+        { opacity: 0, offset: 0 }, { opacity: 0.9, offset: 0.8 }, { opacity: 0, offset: 1 },
+      ], { duration: longest + 300, easing: 'ease-out', fill: 'forwards' }));
     }
     const main = running[0];
     if (!main) { done.current(); return; }
@@ -121,7 +98,7 @@ export function MoveAnimator({ anim, orientation, src, onDone }: { anim: MoveAni
       </div>
       {anim.movers.map((m, k) => (
         <img key={k} ref={(el) => { refs.current[k] = el; }} src={src(m.code)} alt="" draggable={false}
-          style={{ ...box(m.from), willChange: 'transform, filter', transformOrigin: '50% 70%', filter: 'drop-shadow(0 2px 1px rgba(0,0,0,.25))' }} />
+          style={{ ...box(m.from), willChange: 'transform', zIndex: 2 }} />
       ))}
     </div>
   );

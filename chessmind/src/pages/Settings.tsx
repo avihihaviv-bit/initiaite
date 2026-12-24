@@ -70,6 +70,9 @@ export default function Settings() {
             ))}
           </div></div>
           <label htmlFor="sound-on" className="mt-2 flex items-center gap-3 text-sm text-ink-200"><input id="sound-on" type="checkbox" className="h-4 w-4 accent-jade-500" checked={s.profile.sound !== false} onChange={(e) => s.setProfile({ sound: e.target.checked })} />צלילי מהלכים</label>
+          <label className="mt-2 flex items-center gap-3 text-sm text-ink-200">עוצמה
+            <input type="range" min={0} max={1} step={0.05} defaultValue={Number(localStorage.getItem('cm-volume') ?? 0.55)} className="w-40 accent-jade-500" onChange={(e) => localStorage.setItem('cm-volume', e.target.value)} onPointerUp={() => import('../lib/sound').then((m) => m.playSound('move'))} />
+          </label>
       </Card>
 
       <Card className="space-y-3">

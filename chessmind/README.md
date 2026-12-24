@@ -92,3 +92,21 @@ If you use ChessMind commercially, switch the default piece set to Chessnut or C
 - **Achievements**: 17, computed from real data only.
 - **Progress backup/restore**: a JSON file, validated before it replaces anything.
 - **Vibration on phones**: on capture, check and mistakes. Can be switched off.
+
+## Update: bigger board and calmer UX
+
+- The board fills the available space.
+  - The side panel is narrower.
+  - On phones the board spans the full screen width.
+- You can resize the board by dragging its corner or with −/+.
+- Focus mode hides the navigation and leaves a large board. Esc exits it.
+- Flip the board with the button or F.
+- A mute button.
+- Puzzles:
+  - The side panel moves below the board.
+  - The action bar (hint / solution / next puzzle) sticks to the bottom of the screen, so you don't need to scroll.
+  - A short result line.
+  - The board enters with a short animation, and a glow appears when you solve the puzzle.
+- The bot "thinks" for a natural time: fast / natural / slow, depending on how complex the position is and the time on the clock.
+- Softer, quieter sounds, with a volume control in settings.
+- Move animation: a single smooth glide instead of a jump with a ripple.

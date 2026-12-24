@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Chess } from 'chess.js';
 import clsx from 'clsx';
 import { Flag, RotateCcw, Bot, LineChart, Undo2, Lightbulb, ShieldAlert, Timer } from 'lucide-react';
+import { BoardArea } from '../components/BoardFrame';
 import { Board, MaterialStrip } from '../components/Board';
 import { Button, Card, Notice, PageHeader, Badge, Spinner } from '../components/ui';
 import { GameReviewView } from '../components/GameReview';
@@ -15,6 +16,22 @@ import { errorTagsOf } from '../lib/coach';
 import { useProgress, type GameRecord } from '../store/progress';
 
 type Phase = 'setup' | 'playing' | 'over' | 'review';
+type BotSpeed = 'fast' | 'normal' | 'slow';
+const SPEEDS: Record<BotSpeed, { he: string; range: [number, number] }> = {
+  fast: { he: 'מהיר', range: [250, 600] }, normal: { he: 'טבעי', range: [900, 2200] }, slow: { he: 'איטי', range: [2000, 4200] },
+};
+/** How long the bot "thinks" before it moves: longer in complex positions, short for forced or obvious moves. */
+export function thinkDelay(fen: string, speed: BotSpeed, msLeft?: number): number {
+  const c = new Chess(fen);
+  const moves = c.moves({ verbose: true });
+  const [lo, hi] = SPEEDS[speed].range;
+  if (moves.length <= 1) return lo * 0.6; // forced move
+  const complexity = Math.min(1, moves.length / 40 + (c.inCheck() ? 0.2 : 0) + moves.filter((m) => m.captured).length * 0.05);
+  let t = lo + (hi - lo) * (0.35 * complexity + 0.65 * Math.random());
+  if (c.history().length < 6 && !c.inCheck()) t *= 0.6; // opening moves come quicker
+  if (msLeft !== undefined) t = Math.min(t, msLeft / 25);
+  return Math.max(150, t);
+}
 
 /** A move the blunder guard stopped: what it would hang, so the player can decide. */
 interface Pending { from: string; to: string; promotion?: string; msg: string }
@@ -44,6 +61,7 @@ export default function Play() {
   const startFen = rawFen && validateFen(rawFen).ok ? rawFen : undefined;
   const [colorChoice, setColorChoice] = useState<'w' | 'b' | 'random'>(startFen ? (startFen.split(' ')[1] as 'w' | 'b') : 'w');
   const [tc, setTc] = useState<TimeControl>(TIME_CONTROLS[0]);
+  const [speed, setSpeed] = useState<BotSpeed>(() => (localStorage.getItem('cm-bot-speed') as BotSpeed) in SPEEDS ? (localStorage.getItem('cm-bot-speed') as BotSpeed) : 'normal');
   const [guard, setGuard] = useState(() => localStorage.getItem('cm-guard') !== '0');
   const [danger, setDanger] = useState(() => localStorage.getItem('cm-danger') === '1');
   const [pending, setPending] = useState<Pending | null>(null);
@@ -89,8 +107,13 @@ export default function Play() {
   const botTurn = useCallback(async (g: Chess) => {
     const my = ++token.current;
     setThinking(true); setError(null);
+    const t0 = performance.now();
+    const wait = thinkDelay(g.fen(), speed, tc.base ? clock.left[g.turn()] : undefined);
     try {
       const uci = await getPlayEngine().botMove(g.fen(), level, BOT_LEVELS[level].elo ? 'balanced' : style);
+      if (my !== token.current) return;
+      const rest = wait - (performance.now() - t0);
+      if (rest > 0) await new Promise((r) => setTimeout(r, rest));
       if (my !== token.current) return;
       const next = clone(g);
       const m = uci ? uciToMove(next, uci) : null;
@@ -99,7 +122,7 @@ export default function Play() {
       if (next.isGameOver()) finish(next);
     } catch (e) { if (my === token.current) setError((e as Error).message); }
     finally { if (my === token.current) setThinking(false); }
-  }, [level, style, finish]);
+  }, [level, style, finish, speed, tc]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = () => {
     token.current++;
@@ -164,9 +187,9 @@ export default function Play() {
   return (
     <div dir="rtl">
       <PageHeader eyebrow="משחקי אימון" title="משחק נגד בוטים" subtitle="יריבים אמיתיים מבוססי Stockfish ב־7 רמות (200–1500). אחרי המשחק — ניתוח מלא ו־3 הטעויות הגדולות שלכם." />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px]">
         <div>
-          <div className="mx-auto" style={{ maxWidth: 'min(100%, max(320px, calc(100dvh - 250px)))' }}>
+          <BoardArea>
             <PlayerBar name={`בוט ${BOT_LEVELS[level].label}`} sub={`~${BOT_LEVELS[level].approxElo}`} active={phase === 'playing' && game.turn() !== userColor} thinking={thinking} fen={game.fen()} side={userColor === 'w' ? 'b' : 'w'} bot clock={tc.base ? <Clock ms={clock.left[userColor === 'w' ? 'b' : 'w']} running={phase === 'playing' && clock.running === (userColor === 'w' ? 'b' : 'w')} /> : null} />
             <div className="relative">
               <Board fen={game.fen()} orientation={userColor === 'w' ? 'white' : 'black'} onMove={onMove} allowMoves={phase === 'playing' && !thinking && game.turn() === userColor && !pending} lastMove={lastMove} id="play-board" fit={false}
@@ -183,7 +206,7 @@ export default function Play() {
               )}
             </div>
             <PlayerBar name={useProgress.getState().profile.name || 'אתם'} sub={status ?? undefined} active={phase === 'playing' && game.turn() === userColor && !thinking} fen={game.fen()} side={userColor} clock={tc.base ? <Clock ms={clock.left[userColor]} running={phase === 'playing' && clock.running === userColor} /> : null} />
-          </div>
+          </BoardArea>
         </div>
         <div className="space-y-4">
           {phase === 'setup' && (
@@ -215,6 +238,10 @@ export default function Play() {
                 <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
                   {TIME_CONTROLS.map((t) => <button key={t.id} onClick={() => setTc(t)} className={clsx('rounded-lg border py-2 text-xs', tc.id === t.id ? 'border-jade-500 bg-jade-500/15 text-white' : 'border-ink-600 text-ink-300')}>{t.he}</button>)}
                 </div>
+              </div>
+              <div>
+                <div className="label mb-2">קצב הבוט</div>
+                <SpeedPicker speed={speed} setSpeed={setSpeed} />
               </div>
               <div className="space-y-2 rounded-xl bg-ink-850 p-3 text-sm">
                 <div className="label">גלגלי עזר לאימון</div>
@@ -253,6 +280,7 @@ export default function Play() {
                   <Button size="sm" variant="ghost" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => { token.current++; setThinking(false); setPhase('setup'); setGame(new Chess(startFen)); clock.stop(); }}>מההתחלה</Button>
                 </div>
               )}
+              {phase === 'playing' && <div className="mt-3"><div className="mb-1 text-[11px] text-ink-400">קצב הבוט</div><SpeedPicker speed={speed} setSpeed={setSpeed} /></div>}
             </Card>
           )}
           {phase === 'over' && result && (
@@ -282,6 +310,16 @@ export function PlayerBar({ name, sub, active, thinking, fen, side, bot, clock }
       </div>
       <MaterialStrip fen={fen} side={side} />
       {clock}
+    </div>
+  );
+}
+
+function SpeedPicker({ speed, setSpeed }: { speed: BotSpeed; setSpeed: (s: BotSpeed) => void }) {
+  return (
+    <div className="grid grid-cols-3 gap-1.5">
+      {(Object.keys(SPEEDS) as BotSpeed[]).map((k) => (
+        <button key={k} type="button" onClick={() => { setSpeed(k); localStorage.setItem('cm-bot-speed', k); }} className={clsx('rounded-lg border py-2 text-sm', speed === k ? 'border-jade-500 bg-jade-500/15 text-white' : 'border-ink-600 text-ink-300')}>{SPEEDS[k].he}</button>
+      ))}
     </div>
   );
 }

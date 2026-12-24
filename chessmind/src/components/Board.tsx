@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import { useProgress } from '../store/progress';
 import { playSound, unlockAudio } from '../lib/sound';
 import { MoveAnimator, detectMove, motionAllowed, type MoveAnim } from './MoveAnimator';
+import { BoardTools, startResize, useBoardFlip } from './BoardFrame';
 
 export type BoardArrow = [string, string, string?];
 
@@ -36,6 +37,8 @@ interface Props {
   onSquareTap?: (square: string) => void;
   /** Force board coordinates on/off (e.g. hidden in the coordinates trainer). */
   coords?: boolean;
+  /** Show the flip/size/focus row under a standalone board (default: when `fit`). */
+  tools?: boolean;
 }
 
 export type BadgeKind = 'correct' | 'wrong' | 'best' | 'blunder' | 'mistake' | 'inaccuracy' | 'good' | 'brilliant' | 'great' | 'excellent' | 'book' | 'miss';
@@ -73,7 +76,12 @@ const pieceCount = (fen: string) => fen.split(' ')[0].replace(/[^a-zA-Z]/g, '').
  * Interactive board: drag-and-drop or click-to-move, legal-move dots, promotion picker (drag and click),
  * check and last-move highlights, right-click square marks, red flash on rejected moves and move sounds.
  */
-export function Board({ fen, orientation = 'white', onMove, arrows = [], highlights = {}, lastMove, id = 'board', allowMoves = true, className, fit = true, sounds = true, badge, onSquareTap, coords }: Props) {
+export function Board({ fen, orientation: baseOrientation = 'white', tools, onMove, arrows = [], highlights = {}, lastMove, id = 'board', allowMoves = true, className, fit = true, sounds = true, badge, onSquareTap, coords }: Props) {
+  const flipCtx = useBoardFlip();
+  const [selfFlip, setSelfFlip] = useState(false);
+  const flipped = flipCtx ? flipCtx.flipped : selfFlip;
+  const orientation: 'white' | 'black' = flipped ? (baseOrientation === 'white' ? 'black' : 'white') : baseOrientation;
+  const showTools = (tools ?? fit) && !flipCtx;
   const theme = useProgress((s) => s.profile.boardTheme);
   const showCoords = useProgress((s) => s.profile.showCoordinates);
   const soundOn = useProgress((s) => s.profile.sound !== false);
@@ -204,7 +212,8 @@ export function Board({ fen, orientation = 'white', onMove, arrows = [], highlig
   };
 
   return (
-    <div ref={wrapRef} dir="ltr" className={clsx('relative mx-auto w-full select-none', className)} style={{ touchAction: 'none', maxWidth: fit ? 'min(100%, max(320px, calc(100dvh - 150px)))' : undefined }}
+    <div className={clsx('mx-auto w-full', fit && 'board-fit', className)}>
+    <div ref={wrapRef} dir="ltr" className="group/board relative w-full select-none" style={{ touchAction: 'none' }}
       onContextMenu={(e) => e.preventDefault()}
       onMouseDownCapture={(e) => {
         if (e.button === 2) { rightStart.current = squareAt(e.clientX, e.clientY); return; }
@@ -257,6 +266,13 @@ export function Board({ fen, orientation = 'white', onMove, arrows = [], highlig
       <BoardOverlay orientation={orientation}
         arrows={[...arrows.map(([a, b, c]) => [a, b, c ?? 'rgba(74,222,128,0.85)'] as [string, string, string]), ...userArrows.map(([a, b]) => [a, b, USER_ARROW] as [string, string, string])]}
         marks={[...marks]} badge={badge} />
+      <div role="separator" aria-label="שינוי גודל הלוח" title="גררו כדי לשנות את גודל הלוח"
+        onPointerDown={(e) => startResize(e, (wrapRef.current?.closest('.board-fit') as HTMLElement | null) ?? wrapRef.current)}
+        className="absolute -bottom-2 -right-2 z-20 hidden h-5 w-5 cursor-nwse-resize place-items-center rounded-md bg-ink-800/90 text-ink-300 opacity-0 shadow transition group-hover/board:opacity-100 [@media(pointer:fine)]:grid">
+        <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" aria-hidden="true"><path d="M9 3 3 9M9 6 6 9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+      </div>
+    </div>
+    {showTools && <BoardTools onFlip={() => setSelfFlip((f) => !f)} className="mt-1" />}
     </div>
   );
 }

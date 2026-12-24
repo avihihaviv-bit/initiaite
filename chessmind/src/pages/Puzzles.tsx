@@ -135,7 +135,7 @@ export default function Puzzles() {
       {mode !== 'rush' && mode !== 'review' && <div className="mb-4 flex items-center gap-2 text-sm"><span className="text-ink-400">קושי</span>
         <Tabs value={difficulty} onChange={setDifficulty} items={[{ value: 'all', label: 'הכל' }, { value: 'easy', label: 'קל' }, { value: 'medium', label: 'בינוני' }, { value: 'hard', label: 'קשה' }]} />
       </div>}
-      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-6 min-[1800px]:grid-cols-[minmax(0,1fr)_320px]">
         {mode === 'review' && !current ? null : mode === 'rush' && (!rush || rush.over) ? (
           <Card className="grid min-h-[200px] place-items-center text-center text-ink-300"><div><Timer className="mx-auto mb-2 h-10 w-10 text-ink-500" />לחצו "התחילו!" כדי להתחיל ריצה.</div></Card>
         ) : current ? (

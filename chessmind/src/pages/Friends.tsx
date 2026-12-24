@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { Chess } from 'chess.js';
 import { Wifi, Link2, Smartphone, Copy, Share2, Flag, Handshake, RotateCcw, LineChart, Undo2, Check, RefreshCw } from 'lucide-react';
 import { PageHeader, Tabs, Card, Button, Notice, Spinner, Badge } from '../components/ui';
+import { BoardArea } from '../components/BoardFrame';
 import { Board } from '../components/Board';
 import { PlayerBar } from './Play';
 import { GameReviewView } from '../components/GameReview';
@@ -87,12 +88,12 @@ function LocalGame({ onReview }: { onReview: (moves: string[], me: 'w' | 'b') =>
   const top = orientation === 'white' ? 'b' : 'w';
   const bottom = top === 'w' ? 'b' : 'w';
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="mx-auto w-full" style={{ maxWidth: 'min(100%, max(320px, calc(100dvh - 250px)))' }}>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px]">
+      <BoardArea>
         <PlayerBar name={names[top]} active={playing && game.turn() === top} fen={game.fen()} side={top} clock={tc.base ? <Clock ms={clock.left[top]} running={clock.running === top} /> : null} />
         <Board id="local-board" fen={game.fen()} orientation={orientation} onMove={playing ? onMove : undefined} lastMove={last} fit={false} />
         <PlayerBar name={names[bottom]} sub={playing ? (game.turn() === bottom ? (game.inCheck() ? 'בשח — תורך' : 'תורך') : undefined) : undefined} active={playing && game.turn() === bottom} fen={game.fen()} side={bottom} clock={tc.base ? <Clock ms={clock.left[bottom]} running={clock.running === bottom} /> : null} />
-      </div>
+      </BoardArea>
       <Card className="space-y-3">
         {!playing && !over && (
           <>
@@ -306,12 +307,12 @@ function LiveMatch({ room, st, nick, onSave, onLeave, onReview }: { room: Room; 
   const myTurn = color && chess.turn() === color;
   if (err) return <Notice tone="error" title="שגיאה">{err} <button className="underline" onClick={onLeave}>חזרה</button></Notice>;
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="mx-auto w-full" style={{ maxWidth: 'min(100%, max(320px, calc(100dvh - 250px)))' }}>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px]">
+      <BoardArea>
         <PlayerBar name={opp ? oppName : 'ממתינים ליריב…'} active={Boolean(opp && !myTurn)} fen={chess.fen()} side={color === 'b' ? 'w' : 'b'} clock={tc.base ? <Clock ms={clock.left[color === 'b' ? 'w' : 'b']} running={clock.running === (color === 'b' ? 'w' : 'b')} /> : null} />
         <Board id="live-board" fen={chess.fen()} orientation={color === 'b' ? 'black' : 'white'} onMove={myTurn && !over ? onMove : undefined} lastMove={lastUci ? [lastUci.slice(0, 2), lastUci.slice(2, 4)] : null} fit={false} />
         <PlayerBar name={nick || 'אתם'} sub={!opp ? 'ממתינים שהחבר יצטרף' : myTurn && !over ? (chess.inCheck() ? 'בשח — תורכם' : 'תורכם') : undefined} active={Boolean(myTurn && !over)} fen={chess.fen()} side={color ?? 'w'} clock={tc.base && color ? <Clock ms={clock.left[color]} running={clock.running === color} /> : null} />
-      </div>
+      </BoardArea>
       <Card className="space-y-3">
         <div className="flex items-center justify-between"><div className="font-display text-lg font-semibold text-white">משחק אונליין</div><Badge tone={nr?.connected() ? 'green' : 'yellow'}>{nr ? (opp ? 'מחובר' : 'ממתין') : 'מתחבר…'}</Badge></div>
         <div className="rounded-xl bg-ink-850 p-3 text-sm">
@@ -435,12 +436,12 @@ function LinkGameView({ onReview }: { onReview: (moves: string[], me: 'w' | 'b')
   const undo = () => { const c = cloneGame(chess); c.undo(); setG({ ...g, chess: c }); setMoved(false); };
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="mx-auto w-full" style={{ maxWidth: 'min(100%, max(320px, calc(100dvh - 250px)))' }}>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px]">
+      <BoardArea>
         <PlayerBar name={friend} active={chess.turn() !== me && !r.over} fen={chess.fen()} side={me === 'w' ? 'b' : 'w'} />
         <Board id="link-board" fen={chess.fen()} orientation={me === 'w' ? 'white' : 'black'} onMove={myTurn ? onMove : undefined} lastMove={lastM ? [lastM.from, lastM.to] : null} fit={false} />
         <PlayerBar name={me === 'w' ? game.w : game.b} sub={myTurn ? 'תורכם — שחקו מהלך אחד ושלחו' : undefined} active={myTurn} fen={chess.fen()} side={me} />
-      </div>
+      </BoardArea>
       <Card className="space-y-3">
         <div className="font-display text-lg font-semibold text-white">{r.over ? r.text : myTurn ? 'תורכם' : moved ? 'עכשיו שלחו לחבר' : `ממתינים ל${friend}`}</div>
         {(moved || r.over || chess.turn() !== me) && (

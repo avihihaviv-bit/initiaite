@@ -27,25 +27,6 @@ function tone(freq: number, dur: number, type: OscillatorType, gain: number, del
   o.stop(t + dur + 0.02);
 }
 
-function knock(gain: number, freq = 180) {
-  const c = ac();
-  if (!c || c.state !== 'running') return;
-  const t = c.currentTime;
-  const len = Math.floor(c.sampleRate * 0.06);
-  const buf = c.createBuffer(1, len, c.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
-  const src = c.createBufferSource();
-  src.buffer = buf;
-  const f = c.createBiquadFilter();
-  f.type = 'bandpass'; f.frequency.value = freq * 6; f.Q.value = 1.2;
-  const g = c.createGain();
-  g.gain.value = gain;
-  src.connect(f).connect(g).connect(c.destination);
-  src.start(t);
-  tone(freq, 0.08, 'sine', gain * 0.5);
-}
-
 export type SoundKind = 'move' | 'capture' | 'check' | 'illegal' | 'success' | 'error' | 'end';
 
 const HAPTIC: Partial<Record<SoundKind, number | number[]>> = { capture: 25, check: [20, 40, 20], illegal: 60, error: [40, 60, 40], success: 15, end: [30, 50, 30, 50, 60] };
@@ -54,16 +35,33 @@ export function haptic(kind: SoundKind) {
   try { if (localStorage.getItem('cm-haptics') === '0') return; const p = HAPTIC[kind]; if (p && typeof navigator.vibrate === 'function') navigator.vibrate(p); } catch { /* ignore */ }
 }
 
+/** Soft wooden "tok": a short damped sine with a tiny click, no harsh noise. */
+function wood(freq: number, gain: number, delay = 0) {
+  const c = ac();
+  if (!c || c.state !== 'running') return;
+  const t = c.currentTime + delay;
+  const o = c.createOscillator(); const g = c.createGain(); const f = c.createBiquadFilter();
+  o.type = 'triangle'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 0.7, t + 0.07);
+  f.type = 'lowpass'; f.frequency.value = 1800;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  o.connect(f).connect(g).connect(c.destination); o.start(t); o.stop(t + 0.11);
+}
+
+/** Volume 0..1 (settings); 0.55 by default — quiet enough for long sessions. */
+const volume = () => { const v = Number(localStorage.getItem('cm-volume') ?? 0.55); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.55; };
+
 export function playSound(kind: SoundKind) {
   haptic(kind);
+  const v = volume();
+  if (v <= 0) return;
   switch (kind) {
-    case 'move': knock(0.35, 170); break;
-    case 'capture': knock(0.55, 130); tone(90, 0.12, 'triangle', 0.15, 0.02); break;
-    case 'check': knock(0.4, 170); tone(880, 0.12, 'sine', 0.08, 0.04); break;
-    case 'illegal': tone(160, 0.14, 'square', 0.04); break;
-    case 'success': tone(660, 0.12, 'sine', 0.1); tone(990, 0.18, 'sine', 0.1, 0.1); break;
-    case 'error': tone(300, 0.16, 'triangle', 0.1); tone(200, 0.2, 'triangle', 0.1, 0.12); break;
-    case 'end': tone(523, 0.18, 'sine', 0.1); tone(659, 0.18, 'sine', 0.1, 0.15); tone(784, 0.3, 'sine', 0.1, 0.3); break;
+    case 'move': wood(420, 0.16 * v); break;
+    case 'capture': wood(300, 0.2 * v); wood(220, 0.12 * v, 0.03); break;
+    case 'check': wood(420, 0.16 * v); tone(740, 0.1, 'sine', 0.035 * v, 0.05); break;
+    case 'illegal': tone(180, 0.1, 'sine', 0.05 * v); break;
+    case 'success': tone(660, 0.1, 'sine', 0.06 * v); tone(880, 0.16, 'sine', 0.06 * v, 0.09); break;
+    case 'error': tone(330, 0.14, 'sine', 0.06 * v); tone(247, 0.18, 'sine', 0.06 * v, 0.1); break;
+    case 'end': tone(523, 0.16, 'sine', 0.06 * v); tone(659, 0.16, 'sine', 0.06 * v, 0.14); tone(784, 0.26, 'sine', 0.06 * v, 0.28); break;
   }
 }
 

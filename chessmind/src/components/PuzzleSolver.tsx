@@ -201,14 +201,14 @@ export function PuzzleSolver({ puzzle, onNext, onResult, nextLabel = 'החידה
   const hintText = he?.hint ?? puzzle.hint;
 
   return (
-    <div dir="rtl" className={clsx('grid gap-4', !compact && 'md:grid-cols-[minmax(0,1fr)_300px]')}>
-      <div className={clsx('relative w-full', status === 'wrong' && 'shake')} key={status === 'wrong' ? 'w' + fen : 'ok'}>
+    <div dir="rtl" className={clsx('grid gap-3 sm:gap-4', !compact && 'xl:grid-cols-[minmax(0,1fr)_300px] xl:grid-rows-[auto_1fr]')}>
+      <div className={clsx('relative w-full board-enter', !compact && 'board-bleed xl:row-span-2', status === 'wrong' && 'shake', status === 'solved' && 'solved-glow')} key={status === 'wrong' ? 'w' + fen : status === 'solved' ? 'solved' : 'ok'}>
         <Confetti trigger={burst} />
         <Board id={'pz-' + puzzle.id} fen={fen} orientation={userColor === 'w' ? 'white' : 'black'} onMove={onMove} allowMoves={status === 'playing' && ply % 2 === 0} lastMove={lastMove}
           highlights={highlights} arrows={arrows}
           badge={lastMove && !follow ? (status === 'wrong' ? { square: lastMove[1], kind: 'wrong' } : status === 'solved' || (status === 'playing' && ply > 0 && ply % 2 === 0) ? { square: lastMove[1], kind: 'correct' } : null) : null} />
       </div>
-      <div className="space-y-3">
+      <div className={clsx('space-y-3', !compact && 'order-last xl:order-none')}>
         <div className="card p-4">
           <div className="flex items-center justify-between gap-2">
             <div className="font-semibold text-white">{he?.title ?? puzzle.title}</div>
@@ -274,14 +274,23 @@ export function PuzzleSolver({ puzzle, onNext, onResult, nextLabel = 'החידה
           </div>
         )}
 
+      </div>
+      {/* Actions: sticky at the bottom of the screen while the board is visible, so "next" never needs scrolling. */}
+      <div className={clsx(!compact && 'sticky bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-20 -mx-1 rounded-2xl border border-ink-700/70 bg-ink-950/85 p-2 shadow-2xl backdrop-blur lg:bottom-3 xl:static xl:col-start-2 xl:mx-0 xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none xl:backdrop-blur-none')}>
+        {!compact && (status === 'solved' || status === 'wrong' || status === 'revealed') && (
+          <div key={status} className={clsx('mb-2 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold pop-in xl:hidden', status === 'solved' ? 'bg-jade-500/15 text-jade-200' : status === 'wrong' ? 'bg-red-500/15 text-red-200' : 'bg-sky-500/10 text-sky-200')}>
+            {status === 'solved' ? <CheckCircle2 className="h-4 w-4" /> : status === 'wrong' ? <XCircle className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {status === 'solved' ? `נפתר!${delta !== null ? ` ${delta >= 0 ? '+' : ''}${delta}` : ''}` : status === 'wrong' ? 'לא בדיוק — ההסבר למטה' : 'הפתרון מוצג — ההסבר למטה'}
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-2">
           {status === 'playing' && hint < 3 && <Button variant="secondary" icon={<Lightbulb className="h-4 w-4" />} onClick={() => setHint((h) => Math.min(3, h + 1))} disabled={offBook}>{hint === 0 ? 'רמז' : `רמז ${hint + 1}`}</Button>}
           {status === 'playing' && history.length > 0 && <Button variant="ghost" icon={<Undo2 className="h-4 w-4" />} onClick={reset}>התחל מחדש</Button>}
           {status === 'wrong' && <Button variant="secondary" icon={<RotateCcw className="h-4 w-4" />} onClick={reset}>נסו שוב</Button>}
           {!done && <Button variant="ghost" icon={<Eye className="h-4 w-4" />} onClick={reveal}>פתרון</Button>}
-          {(done || status === 'wrong') && onNext && <Button className="col-span-2" icon={done ? <CheckCircle2 className="h-4 w-4" /> : <SkipForward className="h-4 w-4" />} onClick={onNext}>{nextLabel}</Button>}
+          {(done || status === 'wrong') && onNext && <Button className="col-span-2 next-pulse" icon={done ? <CheckCircle2 className="h-4 w-4" /> : <SkipForward className="h-4 w-4" />} onClick={onNext}>{nextLabel}</Button>}
         </div>
-        {(done || status === 'wrong') && <p className="flex items-center gap-1.5 text-[11px] text-ink-400">{status === 'solved' ? <CheckCircle2 className="h-3 w-3 text-jade-400" /> : <XCircle className="h-3 w-3 text-red-400" />}התוצאה נשמרה בהתקדמות שלכם{hint > 0 ? ' (עם רמז: חצי ניקוד)' : ''}.</p>}
+        {(done || status === 'wrong') && <p className="mt-1.5 hidden items-center gap-1.5 text-[11px] text-ink-400 xl:flex">{status === 'solved' ? <CheckCircle2 className="h-3 w-3 text-jade-400" /> : <XCircle className="h-3 w-3 text-red-400" />}התוצאה נשמרה בהתקדמות שלכם{hint > 0 ? ' (עם רמז: חצי ניקוד)' : ''}.</p>}
       </div>
     </div>
   );

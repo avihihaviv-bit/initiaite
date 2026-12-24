@@ -79,7 +79,7 @@ export function Notice({ tone = 'info', title, children, className }: { tone?: '
 
 export function PageHeader({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: string; actions?: ReactNode; eyebrow?: string }) {
   return (
-    <div className="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-4 animate-fade-up">
+    <div className="page-header mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-4 animate-fade-up">
       <div>
         {eyebrow && <div className="label mb-1 text-jade-400 sm:mb-2">{eyebrow}</div>}
         <h1 className="h-display text-2xl sm:text-3xl text-white">{title}</h1>

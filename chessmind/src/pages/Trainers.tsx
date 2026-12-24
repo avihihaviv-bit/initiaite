@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { Chess } from 'chess.js';
 import { Grid3x3, Route as RouteIcon, Eye, CalendarDays, RotateCcw } from 'lucide-react';
 import { PageHeader, Tabs, Card, Button, Notice } from '../components/ui';
+import { BoardArea } from '../components/BoardFrame';
 import { Board } from '../components/Board';
 import { PuzzleSolver } from '../components/PuzzleSolver';
 import { allPuzzles } from '../lib/training';
@@ -39,7 +40,6 @@ export default function Trainers() {
   );
 }
 
-const boardWrap = { maxWidth: 'min(100%, max(320px, calc(100dvh - 260px)))' };
 
 function Daily() {
   const day = dayKey();
@@ -75,12 +75,12 @@ function Coords() {
     else { setRun({ ...run, miss: run.miss + 1 }); playSound('illegal'); }
   };
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="relative mx-auto w-full" style={boardWrap}>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <BoardArea className="relative">
         <Board id="coords-board" fen="8/8/8/8/8/8/8/8 w - - 0 1" orientation={side} coords={false} allowMoves={false} sounds={false} fit={false} onSquareTap={tap}
           highlights={flash ? { [flash.sq]: flash.ok ? 'rgba(74,222,128,0.6)' : 'rgba(239,68,68,0.6)' } : {}} />
         {run && !over && <div className="pointer-events-none absolute inset-0 grid place-items-center"><div dir="ltr" className="rounded-2xl bg-ink-950/70 px-6 py-3 font-mono text-6xl font-bold text-white shadow-2xl">{target}</div></div>}
-      </div>
+      </BoardArea>
       <Card className="space-y-3">
         <div className="font-display text-lg font-semibold text-white">איפה המשבצת?</div>
         <p className="text-sm text-ink-300">יש 30 שניות. לחצו על המשבצת שמופיעה. בלי אותיות ומספרים על הלוח — בדיוק כמו שצריך לראות במשחק.</p>
@@ -107,10 +107,10 @@ function Knight() {
     setPos(to); setMoves((m) => m + 1); return true;
   };
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="mx-auto w-full" style={boardWrap}>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <BoardArea>
         <Board id="knight-board" fen={fen} onMove={onMove} allowMoves={!done} fit={false} highlights={{ [task.to]: 'rgba(250,204,21,0.55)' }} />
-      </div>
+      </BoardArea>
       <Card className="space-y-3">
         <div className="font-display text-lg font-semibold text-white">הביאו את הפרש למשבצת הצהובה</div>
         <p className="text-sm text-ink-300">ממשבצת <b dir="ltr" className="text-white">{task.from}</b> אל <b dir="ltr" className="text-white">{task.to}</b> במספר המהלכים הקטן ביותר. המינימום (מחושב בחיפוש מלא): <b className="text-white">{task.min}</b>.</p>
@@ -157,10 +157,10 @@ function Hanging() {
   for (const s of picked) hl[s] = 'rgba(56,189,248,0.55)';
   if (checked) { for (const s of q.answer) hl[s] = 'rgba(74,222,128,0.6)'; for (const s of picked) if (!q.answer.includes(s)) hl[s] = 'rgba(239,68,68,0.6)'; }
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="mx-auto w-full" style={boardWrap}>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <BoardArea>
         <Board id="hanging-board" fen={q.fen} orientation={q.side === 'w' ? 'white' : 'black'} allowMoves={false} sounds={false} fit={false} onSquareTap={tap} highlights={hl} />
-      </div>
+      </BoardArea>
       <Card className="space-y-3">
         <div className="font-display text-lg font-semibold text-white">אילו כלים של היריב אפשר לזכות בהם?</div>
         <p className="text-sm text-ink-300">אתם משחקים ב{q.side === 'w' ? 'לבן' : 'שחור'}. סמנו כל כלי של היריב שמותקף יותר פעמים ממה שהוא מוגן, או שמותקף על ידי כלי זול ממנו. אם אין כזה — לחצו "בדיקה" בלי לסמן.</p>
