@@ -13,6 +13,7 @@ import { getAnalysisEngine, type EngineLine } from '../lib/engine';
 import { uciToMove } from '../lib/chess-utils';
 import { playSound } from '../lib/sound';
 import type { PuzzleDef } from '../pages/Puzzles';
+import type { PuzzleMeta } from '../data/puzzles';
 
 type Status = 'playing' | 'checking' | 'wrong' | 'solved' | 'revealed';
 
@@ -48,7 +49,10 @@ export function PuzzleSolver({ puzzle, onNext, onResult, nextLabel = 'החידה
   const [ply, setPly] = useState(0);
   const [status, setStatus] = useState<Status>('playing');
   const [hint, setHint] = useState(0);
-  const [lastMove, setLastMove] = useState<[string, string] | null>(null);
+  const meta = puzzle as PuzzleDef & PuzzleMeta;
+  // Lichess puzzles start right after the opponent's move: show it, like on lichess / chess.com.
+  const setupMove: [string, string] | null = meta.lastMove ? [meta.lastMove.slice(0, 2), meta.lastMove.slice(2, 4)] : null;
+  const [lastMove, setLastMove] = useState<[string, string] | null>(setupMove);
   const [history, setHistory] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [delta, setDelta] = useState<number | null>(null);
@@ -144,7 +148,7 @@ export function PuzzleSolver({ puzzle, onNext, onResult, nextLabel = 'החידה
     return true;
   };
 
-  const reset = () => { setFen(puzzle.fen); setPly(0); setStatus('playing'); setLastMove(null); setMessage(null); setOffBook(false); setHistory([]); setRefutation(null); };
+  const reset = () => { setFen(puzzle.fen); setPly(0); setStatus('playing'); setLastMove(setupMove); setMessage(null); setOffBook(false); setHistory([]); setRefutation(null); };
   const reveal = async () => {
     finish(false);
     setStatus('revealed'); setOffBook(false); setHistory([]);
@@ -233,6 +237,7 @@ export function PuzzleSolver({ puzzle, onNext, onResult, nextLabel = 'החידה
               {history.map((san, i) => <span key={i} className={clsx('rounded-md px-1.5 py-0.5 font-mono pop-in', i % 2 === 0 ? 'bg-ink-700 text-white' : 'bg-ink-850 text-ink-300')}>{san}</span>)}
             </div>
           )}
+          {meta.source === 'lichess' && <div className="mt-2 text-[11px] text-ink-400">ממשחק אמיתי · <a href={meta.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-ink-200">Lichess</a>{meta.lichessRating ? ` (דירוג שם ${meta.lichessRating})` : ''} · נבדקה עם Stockfish</div>}
           <div className="mt-2 text-[11px] text-ink-400">מהלך {Math.min(Math.ceil(ply / 2) + (status === 'playing' ? 1 : 0), userMovesTotal)} מתוך {userMovesTotal}</div>
         </div>
 

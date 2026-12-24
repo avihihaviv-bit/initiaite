@@ -1,3 +1,4 @@
+import { Chess } from 'chess.js';
 // Browser wrapper around Stockfish 18 (lite, single-threaded WASM) running in a Web Worker.
 // All analysis shown in the app comes from this engine — nothing is simulated.
 
@@ -156,8 +157,20 @@ export class Engine {
    *   its tolerance of the best line, and with a level-dependent probability makes a mistake or blunder
    *   (a move that loses material by the engine's own evaluation). Not random moves.
    */
-  async botMove(fen: string, level: BotLevel, style: BotStyle = 'balanced'): Promise<string | null> {
+  /**
+   * A human-like move for a training bot. Stockfish evaluates the candidates (MultiPV); humanbot.ts
+   * chooses among them like a player of that level would (theory, recaptures, plausible mistakes).
+   * `ctx.history` (SAN from the start position) enables opening theory and recapture awareness.
+   */
+  async botMove(fen: string, level: BotLevel, style: BotStyle = 'balanced', ctx: { history?: string[]; startFen?: string } = {}): Promise<string | null> {
     const cfg = BOT_LEVELS[level];
+    const elo = cfg.approxElo + (style === 'defensive' ? 120 : 0);
+    if (ctx.history && !ctx.startFen) {
+      const { OPENINGS } = await import('../data/openings');
+      const lines = OPENINGS.flatMap((o) => [o.main.moves, ...o.variations.map((v) => v.moves), ...(elo <= 600 ? o.traps.map((t) => t.moves) : [])]);
+      const book = bookMove(ctx.history, lines, elo);
+      if (book) return book;
+    }
     if (cfg.elo) {
       const setup = ['setoption name Skill Level value 20', 'setoption name UCI_LimitStrength value true', `setoption name UCI_Elo value ${cfg.elo}`];
       const res = await this.search(fen, `go movetime ${cfg.movetime ?? 500}`, 1, setup);
@@ -167,31 +180,23 @@ export class Engine {
     const res = await this.search(fen, `go depth ${cfg.depth}`, cfg.multipv, setup);
     const lines = res.lines.filter((l) => l.move);
     if (lines.length < 2) return res.bestmove;
-    const val = (l: EngineLine) => (l.mate !== null ? (l.mate > 0 ? 10000 - l.mate : -10000 - l.mate) : l.cp ?? 0);
-    const best = val(lines[0]);
-    // Never miss a mate in 1 at 800+, and never miss capturing a free queen at 600+ (humans rarely do).
+    const val = (l: EngineLine) => (l.mate !== null ? (l.mate > 0 ? 10000 - l.mate * 50 : -10000 - l.mate * 50) : l.cp ?? 0);
+    // Never miss a mate in 1 at 800+ (humans at that level rarely do).
     if (lines[0].mate === 1 && cfg.approxElo >= 800) return lines[0].move;
     // Punisher: whenever the engine sees a clearly winning line (your mistake), it plays it.
     if (style === 'punisher' && val(lines[0]) >= 200 && val(lines[0]) - val(lines[1]) >= 120) return lines[0].move;
-    const r = Math.random() * (style === 'defensive' ? 1.6 : 1); // the defensive bot makes fewer mistakes
-    let pool: EngineLine[];
-    if (r < cfg.blunder) pool = lines.filter((l) => best - val(l) >= 250); // a real blunder
-    else if (r < cfg.blunder + cfg.mistake) pool = lines.filter((l) => best - val(l) >= 80 && best - val(l) < 250);
-    else pool = lines.filter((l) => best - val(l) <= cfg.tolerance);
-    if (!pool.length) pool = lines.filter((l) => best - val(l) <= cfg.tolerance);
-    if (!pool.length) return res.bestmove;
-    if (style !== 'balanced' && style !== 'punisher' && pool.length > 1) {
-      // Style changes which of the acceptable engine moves is chosen — never adds moves the engine didn't consider.
-      const score = (uci: string) => styleScore(fen, uci, style);
-      const top = Math.max(...pool.map((l) => score(l.move)));
-      pool = pool.filter((l) => score(l.move) === top);
+    let lastTo: string | undefined;
+    if (ctx.history?.length) {
+      try { const c = new Chess(ctx.startFen); for (const m of ctx.history) c.move(m); lastTo = c.history({ verbose: true }).pop()?.to; } catch { /* ignore */ }
     }
-    return pool[Math.floor(Math.random() * pool.length)].move;
+    const bias = style === 'aggressive' ? (u: string) => 1 + 0.35 * styleScore(fen, u, style) : style === 'defensive' ? (u: string) => Math.exp(0.3 * styleScore(fen, u, style)) : undefined;
+    return humanPick(fen, lines.map((l) => ({ move: l.move, val: val(l) })), elo, { lastTo, bias }) ?? res.bestmove;
   }
 }
 
 export { BOT_STYLES, styleScore, type BotStyle } from './botstyle';
 import { styleScore, type BotStyle } from './botstyle';
+import { bookMove, humanPick } from './humanbot';
 
 export type BotLevel = 'b200' | 'b400' | 'b600' | 'i800' | 'i1000' | 'a1200' | 'a1500';
 

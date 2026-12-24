@@ -110,3 +110,21 @@ If you use ChessMind commercially, switch the default piece set to Chessnut or C
 - The bot "thinks" for a natural time: fast / natural / slow, depending on how complex the position is and the time on the clock.
 - Softer, quieter sounds, with a volume control in settings.
 - Move animation: a single smooth glide instead of a jump with a ripple.
+
+## Update: human-like bot and 703 more puzzles
+
+- **Human-like bot** (`src/lib/humanbot.ts`). Stockfish still evaluates every candidate move; only the choice among them is "human":
+  - Plays real opening theory from the app's verified lines. How deep it knows theory depends on its level.
+  - Almost always recaptures, and prefers captures, checks and moving a piece that's under attack.
+  - Mistakes are the kind a person at that level makes: missing a backward move, or the opponent's quiet threat. It seldom hangs the piece it just moved, unless the level is very low.
+  - Strength comes from a temperature over the engine evaluations (softmax): the lower the level, the further it strays from the best move.
+  - Reply time is human too: quick recaptures and theory, longer thinks in complex positions.
+- **703 new puzzles from real games**, taken from the Lichess puzzle database (CC0).
+  - Every one was re-verified locally with Stockfish by `scripts/import-lichess.mjs`:
+    - the position is legal;
+    - every one of your moves is the engine's best at depth 16 (or an equally fast mate);
+    - a mate line ends in checkmate;
+    - any other line ends at least +2.0 for you.
+  - 15 candidates were rejected.
+  - The Hebrew text for these puzzles is composed from the verified solution and the app's theme explanation. Each puzzle links to the original game.
+  - Ratings are shifted down by 250 to match the app's scale; the original Lichess rating is shown.

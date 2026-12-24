@@ -1,7 +1,7 @@
 // Personal coach: turns the real training record into concrete feedback.
 // Every statement is backed by counted evidence from the user's own attempts, games and drills;
 // when there is not enough data for a claim, the claim is not made.
-import puzzlesData from '../data/puzzles.json';
+import { ALL_PUZZLES as puzzlesData } from '../data/puzzles';
 import type { PuzzleDef } from '../pages/Puzzles';
 import type { PuzzleAttempt, GameRecord, ThinkResult, SessionRecord } from '../store/progress';
 import type { GameReview } from './review';

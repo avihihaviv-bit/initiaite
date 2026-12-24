@@ -8,7 +8,7 @@ import { streamCoach, useAiStatus, type CoachMessage } from '../lib/api';
 import { useProgress, estimateElo, themeStats } from '../store/progress';
 import { detectWeaknesses, recommendedLessons, themeLabel, PUZZLE_CATEGORIES } from '../lib/insights';
 import { validateFen } from '../lib/chess-utils';
-import puzzles from '../data/puzzles.json';
+import { ALL_PUZZLES as puzzles } from '../data/puzzles';
 
 const SUGGESTIONS = [
   'איך אני מפסיק להשאיר כלים תלויים?',

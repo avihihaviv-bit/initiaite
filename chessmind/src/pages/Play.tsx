@@ -108,10 +108,14 @@ export default function Play() {
     const my = ++token.current;
     setThinking(true); setError(null);
     const t0 = performance.now();
-    const wait = thinkDelay(g.fen(), speed, tc.base ? clock.left[g.turn()] : undefined);
+    let wait = thinkDelay(g.fen(), speed, tc.base ? clock.left[g.turn()] : undefined);
     try {
-      const uci = await getPlayEngine().botMove(g.fen(), level, BOT_LEVELS[level].elo ? 'balanced' : style);
+      const uci = await getPlayEngine().botMove(g.fen(), level, BOT_LEVELS[level].elo ? 'balanced' : style, { history: g.history(), startFen });
       if (my !== token.current) return;
+      // Humans recapture and play theory quickly; they think longer about quiet decisions.
+      const lastTo = g.history({ verbose: true }).pop()?.to;
+      if (uci && lastTo && uci.slice(2, 4) === lastTo) wait *= 0.45;
+      else if (g.history().length < 8) wait *= 0.75;
       const rest = wait - (performance.now() - t0);
       if (rest > 0) await new Promise((r) => setTimeout(r, rest));
       if (my !== token.current) return;
@@ -257,7 +261,7 @@ export default function Play() {
                 </div>
               </div>
               <Button className="w-full" size="lg" onClick={start}>התחילו משחק</Button>
-              <p className="text-xs text-ink-400">הדירוגים משוערים. בוט 1500 משתמש במגביל ה־Elo הרשמי של Stockfish. הרמות 200–1200 מחפשות לעומק קטן ובוחרות לפעמים מהלך חלש יותר או טעות אמיתית, לפי מודל טעויות אנושי. הן לא בוחרות מהלכים אקראיים.</p>
+              <p className="text-xs text-ink-400">הדירוגים משוערים. בוט 1500 משתמש במגביל ה־Elo הרשמי של Stockfish. הרמות 200–1200 משחקות כמו בני אדם: פותחות בתאוריה אמיתית (לפי הרמה), מכות בחזרה כמעט תמיד, מעדיפות הכאות ושחים, ועושות את סוג הטעויות שאנשים ברמה הזאת עושים — מפספסות מהלך שקט של היריב או נסיגה, ולא סתם משאירות כלים באוויר. Stockfish מעריך כל מהלך מועמד, כך שאין מהלכים אקראיים.</p>
             </Card>
           )}
           {phase !== 'setup' && (

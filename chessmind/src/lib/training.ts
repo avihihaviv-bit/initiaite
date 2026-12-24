@@ -1,4 +1,4 @@
-import puzzlesData from '../data/puzzles.json';
+import { ALL_PUZZLES as puzzlesData } from '../data/puzzles';
 import type { PuzzleDef } from '../pages/Puzzles';
 import { CONCEPTS } from '../data/concepts';
 import { dayKey, themeStats, type SessionRecord, type PuzzleAttempt, type ConceptProgress } from '../store/progress';

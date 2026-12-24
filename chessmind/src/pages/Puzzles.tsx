@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { Flame, Zap, Timer, Heart, Trophy } from 'lucide-react';
 import { Button } from '../components/ui';
-import puzzlesData from '../data/puzzles.json';
+import { ALL_PUZZLES as puzzlesData } from '../data/puzzles';
 import { PuzzleSolver } from '../components/PuzzleSolver';
 import { Card, PageHeader, Tabs, Notice, Progress } from '../components/ui';
 import { useProgress, themeStats } from '../store/progress';
@@ -232,7 +232,7 @@ function ReviewNotebook({ deck, practiceAny, setPracticeAny, hasCurrent }: { dec
           <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
             {active.map((d) => (
               <li key={d.id} className="flex items-center justify-between rounded-lg bg-ink-850 px-3 py-2 text-xs">
-                <span className="truncate text-ink-100">{PUZZLES_HE[d.id]?.title ?? d.id} <span className="text-ink-400">· {themeLabel(d.themes[0])}</span></span>
+                <span className="truncate text-ink-100">{PUZZLES_HE[d.id]?.title ?? PUZZLES.find((q) => q.id === d.id)?.title ?? d.id} <span className="text-ink-400">· {themeLabel(d.themes[0])}</span></span>
                 <span className="flex shrink-0 items-center gap-2"><span className="flex gap-0.5">{Array.from({ length: 4 }, (_, i) => <span key={i} className={clsx('h-1.5 w-3 rounded-full', i < d.box ? 'bg-jade-400' : 'bg-ink-700')} />)}</span><span className={d.dueTs <= Date.now() ? 'text-red-300' : 'text-ink-400'}>{dueLabel(d)}</span></span>
               </li>
             ))}

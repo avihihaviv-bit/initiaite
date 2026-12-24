@@ -4,7 +4,7 @@ import { themeStats, type ThemeStat } from '../store/progress';
 import type { useProgress } from '../store/progress';
 import { LESSONS } from '../data/lessons';
 import { OPENINGS } from '../data/openings';
-import puzzles from '../data/puzzles.json';
+import { ALL_PUZZLES as puzzles } from '../data/puzzles';
 import { TACTICS } from '../data/tactics';
 
 type S = ReturnType<typeof useProgress.getState>;
