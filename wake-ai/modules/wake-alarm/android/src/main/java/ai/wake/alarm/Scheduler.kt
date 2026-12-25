@@ -24,7 +24,7 @@ object Scheduler {
     val store = AlarmStore(c)
     store.scheduled.keys.forEach { cancel(c, it) }
     val next = LinkedHashMap<String, Long>()
-    for (a in store.alarms) {
+    for (a in store.alarms.filter { it.enabled }) {
       val at = AlarmTime.next(a.hour, a.minute, a.days, a.onceDate, now) ?: continue
       set(c, a.id, at, at)
       next[a.id] = at

@@ -8,6 +8,7 @@ import java.util.UUID
 
 data class StoredAlarm(
   val id: String,
+  val enabled: Boolean,
   val label: String,
   val hour: Int,
   val minute: Int,
@@ -21,7 +22,7 @@ data class StoredAlarm(
   val snoozeMax: Int
 ) {
   fun json(): JSONObject = JSONObject()
-    .put("id", id).put("label", label).put("hour", hour).put("minute", minute)
+    .put("id", id).put("enabled", enabled).put("label", label).put("hour", hour).put("minute", minute)
     .put("days", JSONArray(days)).put("onceDate", onceDate ?: JSONObject.NULL).put("sound", sound)
     .put("gentle", gentle).put("vibrate", vibrate).put("hasChallenge", hasChallenge)
     .put("snoozeMinutes", snoozeMinutes).put("snoozeMax", snoozeMax)
@@ -30,7 +31,7 @@ data class StoredAlarm(
     fun from(o: JSONObject): StoredAlarm {
       val days = o.optJSONArray("days") ?: JSONArray()
       return StoredAlarm(
-        o.getString("id"), o.optString("label"), o.getInt("hour"), o.getInt("minute"),
+        o.getString("id"), o.optBoolean("enabled", true), o.optString("label"), o.getInt("hour"), o.getInt("minute"),
         (0 until days.length()).map { days.getInt(it) },
         if (o.isNull("onceDate")) null else o.optString("onceDate"),
         o.optString("sound", "aurora"), o.optBoolean("gentle", true), o.optBoolean("vibrate", true),

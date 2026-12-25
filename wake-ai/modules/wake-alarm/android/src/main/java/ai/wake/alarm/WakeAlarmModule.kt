@@ -27,16 +27,16 @@ class WakeAlarmModule : Module() {
 
     OnCreate { current = WeakReference(this@WakeAlarmModule) }
 
-    /** Replaces the full set of enabled alarms. Returns alarm id to next trigger time as JSON. */
+    /** Replaces the full set of alarms, enabled or not. Returns alarm id to next trigger time as JSON. */
     AsyncFunction("setAlarms") { json: String ->
       val a = JSONArray(json)
       val store = AlarmStore(context)
       store.alarms = (0 until a.length()).map { StoredAlarm.from(a.getJSONObject(it)) }
-      store.snoozed?.let { (ring, _) -> if (store.alarms.none { it.id == ring.alarmId } && ring.alarmId !in finishedOnce(store)) store.snoozed = null }
+      store.snoozed?.let { (ring, _) -> if (store.alarms.none { it.id == ring.alarmId }) store.snoozed = null }
       org.json.JSONObject(Scheduler.sync(context)).toString()
     }
     Function("getRinging") { AlarmStore(context).ringing?.json()?.toString() }
-    Function("getSnoozedUntil") { AlarmStore(context).snoozed?.second?.toDouble() }
+    Function("getSnoozed") { AlarmStore(context).snoozed?.let { (ring, until) -> ring.json().put("until", until).toString() } }
     AsyncFunction("finishRinging") { RingService.finish(context).also { LockScreen.update() } }
     AsyncFunction("snooze") { RingService.snooze(context).also { LockScreen.update() } }
     AsyncFunction("cancelSnooze") {
@@ -87,12 +87,6 @@ class WakeAlarmModule : Module() {
       }
       Unit
     }
-  }
-
-  /** A one-time alarm leaves the enabled set once it rings, but its snooze must survive that. */
-  private fun finishedOnce(store: AlarmStore): Set<String> {
-    val a = JSONArray(store.events())
-    return (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optString("type") == "snoozed" }.map { it.optString("alarmId") }.toSet()
   }
 
   companion object {

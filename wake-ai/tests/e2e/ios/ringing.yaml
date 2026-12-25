@@ -1,0 +1,6 @@
+appId: ai.wake.app
+---
+- takeScreenshot: ios-5-ringing-while-closed
+- launchApp: { stopApp: false }
+- extendedWaitUntil: { visible: { id: ring-start }, timeout: 30000 }
+- takeScreenshot: ios-6-challenge-required

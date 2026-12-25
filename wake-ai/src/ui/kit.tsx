@@ -1,0 +1,128 @@
+import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import { useRef, type ReactNode } from 'react';
+import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon, type IconName } from './Icon';
+import { radius, space, useT, useTheme } from './theme';
+
+const SIZE = {
+  hero: { fontSize: 84, lineHeight: 92, fontWeight: '200', letterSpacing: -2 }, big: { fontSize: 44, lineHeight: 50, fontWeight: '300', letterSpacing: -1 },
+  title: { fontSize: 28, lineHeight: 35, fontWeight: '700' }, heading: { fontSize: 19, lineHeight: 25, fontWeight: '600' },
+  body: { fontSize: 16, lineHeight: 23, fontWeight: '400' }, strong: { fontSize: 16, lineHeight: 22, fontWeight: '600' }, small: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
+} as const satisfies Record<string, TextStyle>;
+
+export function Txt({ v = 'body', color, center, style, children, ...rest }: { v?: keyof typeof SIZE; color?: string; center?: boolean; style?: StyleProp<TextStyle>; children: ReactNode; numberOfLines?: number; testID?: string; accessibilityLiveRegion?: 'polite'; adjustsFontSizeToFit?: boolean }) {
+  const c = useTheme(), t = useT();
+  return <Text {...rest} maxFontSizeMultiplier={v === 'hero' || v === 'big' ? 1.1 : 1.6} style={[SIZE[v], { color: color ?? c.text, writingDirection: t.rtl ? 'rtl' : 'ltr', fontVariant: ['tabular-nums'] }, center && { textAlign: 'center' }, style]}>{children}</Text>;
+}
+/** Times and codes read left to right in every language. */
+export const Ltr = ({ v, color, style, children, testID, start }: { /** Hug the reading-start edge of a card. */ start?: boolean; v?: keyof typeof SIZE; color?: string; style?: StyleProp<TextStyle>; children: ReactNode; testID?: string }) => (
+  <Txt v={v} color={color} testID={testID} style={[{ writingDirection: 'ltr' }, start && { alignSelf: 'flex-start' }, style]}>{children}</Txt>
+);
+
+export const tap = () => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {}); };
+export const buzz = (ok: boolean) => { if (Platform.OS !== 'web') void Haptics.notificationAsync(ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {}); };
+
+export function Touch({ onPress, children, style, label, disabled, testID, role = 'button', selected, onLongPress }: { onPress?: () => void; onLongPress?: () => void; children: ReactNode; style?: StyleProp<ViewStyle>; label?: string; disabled?: boolean; testID?: string; role?: 'button' | 'radio' | 'checkbox' | 'tab'; selected?: boolean }) {
+  const scale = useRef(new Animated.Value(1)).current;
+  // `flex` belongs to the outer pressable; on the inner view it would collapse an explicit height.
+  const { flex, ...inner } = StyleSheet.flatten(style) ?? {};
+  const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: Platform.OS !== 'web', speed: 60, bounciness: 0 }).start();
+  return (
+    <Pressable testID={testID} accessibilityRole={role} accessibilityLabel={label} accessibilityState={{ disabled: !!disabled, selected, checked: role === 'button' ? undefined : selected }} disabled={disabled}
+      onPressIn={() => to(0.97)} onPressOut={() => to(1)} onLongPress={onLongPress} onPress={() => { tap(); onPress?.(); }} style={flex ? { flex } : undefined}>
+      <Animated.View style={[inner, !!flex && { flexGrow: 1 }, { transform: [{ scale }], opacity: disabled ? 0.45 : 1 }]}>{children}</Animated.View>
+    </Pressable>
+  );
+}
+
+export function Screen({ title, back, right, children, scroll = true, glow, footer }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; scroll?: boolean; glow?: boolean; footer?: ReactNode }) {
+  const c = useTheme(), t = useT(), inset = useSafeAreaInsets(), router = useRouter();
+  const body = <View style={{ paddingHorizontal: space.l, paddingBottom: space.xxl, gap: space.l, flexGrow: 1, width: '100%', maxWidth: 620, alignSelf: 'center' }}>{children}</View>;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg, direction: t.rtl ? 'rtl' : 'ltr' }}>
+      {glow && <LinearGradient colors={[...c.glow]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 420 }} />}
+      <View style={{ paddingTop: inset.top + space.s, paddingHorizontal: space.l, paddingBottom: space.s, minHeight: 56 + inset.top, flexDirection: 'row', alignItems: 'center', gap: space.s, width: '100%', maxWidth: 620, alignSelf: 'center' }}>
+        {back && <IconButton name={t.rtl ? 'forward' : 'backward'} label={t.back} testID="back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}
+        <View style={{ flex: 1 }}>{title ? <Txt v={back ? 'heading' : 'title'}>{title}</Txt> : null}</View>
+        {right}
+      </View>
+      {scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>{body}</ScrollView> : <View style={{ flex: 1 }}>{body}</View>}
+      {footer && <View style={{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: Math.max(inset.bottom, space.l), borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.line, width: '100%', maxWidth: 620, alignSelf: 'center' }}>{footer}</View>}
+    </View>
+  );
+}
+
+export function Card({ children, style, onPress, label, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; label?: string; testID?: string }) {
+  const c = useTheme();
+  const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: radius.l, padding: space.l, gap: space.s }, !c.isDark && { borderWidth: 1, borderColor: c.line }, style];
+  return onPress ? <Touch onPress={onPress} style={s} label={label} testID={testID}>{children}</Touch> : <View style={s} testID={testID}>{children}</View>;
+}
+export const Row = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ flexDirection: 'row', alignItems: 'center', gap: space.m }, style]}>{children}</View>;
+
+export function Button({ title, onPress, kind = 'primary', icon, disabled, testID, style }: { title: string; onPress: () => void; kind?: 'primary' | 'soft' | 'danger' | 'plain'; icon?: IconName; disabled?: boolean; testID?: string; style?: StyleProp<ViewStyle> }) {
+  const c = useTheme();
+  const ink = kind === 'primary' ? c.onAccent : kind === 'danger' ? c.bad : kind === 'plain' ? c.dim : c.text;
+  return (
+    <Touch onPress={onPress} disabled={disabled} label={title} testID={testID} style={[{ minHeight: 54, borderRadius: radius.m, paddingHorizontal: space.l, paddingVertical: space.m, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, backgroundColor: kind === 'primary' ? c.button : kind === 'plain' ? 'transparent' : c.raised }, style]}>
+      {icon && <Icon name={icon} size={20} color={ink} />}
+      <Txt v="strong" color={ink} center style={{ flexShrink: 1 }}>{title}</Txt>
+    </Touch>
+  );
+}
+export function IconButton({ name, label, onPress, color, testID, filled }: { name: IconName; label: string; onPress: () => void; color?: string; testID?: string; filled?: boolean }) {
+  const c = useTheme();
+  return <Touch onPress={onPress} label={label} testID={testID} style={{ width: 46, height: 46, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: filled ? c.button : c.raised }}><Icon name={name} color={filled ? c.onAccent : color ?? c.text} size={21} /></Touch>;
+}
+export function Chip({ title, selected, onPress, icon, testID, role = 'radio' }: { title: string; selected?: boolean; onPress: () => void; icon?: IconName; testID?: string; role?: 'radio' | 'checkbox' | 'button' }) {
+  const c = useTheme();
+  return (
+    <Touch onPress={onPress} role={role} selected={selected} label={title} testID={testID} style={{ minHeight: 44, borderRadius: radius.full, paddingHorizontal: space.l, flexDirection: 'row', alignItems: 'center', gap: space.s, backgroundColor: selected ? c.button : c.raised }}>
+      {icon && <Icon name={icon} size={18} color={selected ? c.onAccent : c.dim} />}
+      <Txt v="small" color={selected ? c.onAccent : c.text} style={{ fontWeight: '600' }}>{title}</Txt>
+    </Touch>
+  );
+}
+export const Wrap = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{children}</View>;
+export function Toggle({ value, onChange, label, testID }: { value: boolean; onChange: (v: boolean) => void; label: string; testID?: string }) {
+  const c = useTheme();
+  return <Switch testID={testID} accessibilityLabel={label} value={value} onValueChange={v => { tap(); onChange(v); }} trackColor={{ true: c.button, false: c.line }} thumbColor="#FFFFFF" ios_backgroundColor={c.line} />;
+}
+export function Setting({ title, hint, children, onPress, testID }: { title: string; hint?: string; children?: ReactNode; onPress?: () => void; testID?: string }) {
+  const c = useTheme(), t = useT();
+  const inner = (
+    <Row style={{ minHeight: 48 }}>
+      <View style={{ flex: 1 }}><Txt v="strong">{title}</Txt>{hint ? <Txt v="small" color={c.dim}>{hint}</Txt> : null}</View>
+      {children ?? (onPress && <Icon name={t.rtl ? 'backward' : 'forward'} size={18} color={c.faint} />)}
+    </Row>
+  );
+  return onPress ? <Touch onPress={onPress} label={title} testID={testID}>{inner}</Touch> : inner;
+}
+export function Field({ label, style, ...p }: TextInputProps & { label: string }) {
+  const c = useTheme(), t = useT();
+  return <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={c.faint} {...p} style={[{ minHeight: 50, borderRadius: radius.m, paddingHorizontal: space.l, paddingVertical: space.m, backgroundColor: c.raised, color: c.text, fontSize: 16, textAlign: t.rtl ? 'right' : 'left' }, style]} />;
+}
+export function Progress({ value, color }: { value: number; color?: string }) {
+  const c = useTheme();
+  return <View style={{ height: 6, borderRadius: 3, backgroundColor: c.raised, overflow: 'hidden' }}><View style={{ height: 6, borderRadius: 3, width: `${Math.max(0, Math.min(1, value)) * 100}%`, backgroundColor: color ?? c.violet }} /></View>;
+}
+export function Dialog({ visible, title, body, confirm, danger, onConfirm, onCancel }: { visible: boolean; title: string; body?: string; confirm: string; danger?: boolean; onConfirm: () => void; onCancel: () => void }) {
+  const c = useTheme(), t = useT();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={{ flex: 1, backgroundColor: '#000A', justifyContent: 'center', padding: space.xl, direction: t.rtl ? 'rtl' : 'ltr' }}>
+        <View accessibilityViewIsModal style={{ backgroundColor: c.card, borderRadius: radius.l, padding: space.xl, gap: space.l, width: '100%', maxWidth: 420, alignSelf: 'center' }}>
+          <Txt v="heading">{title}</Txt>
+          {body ? <Txt color={c.dim}>{body}</Txt> : null}
+          <Row><Button title={t.cancel} kind="soft" onPress={onCancel} style={{ flex: 1 }} /><Button testID="dialog-confirm" title={confirm} kind={danger ? 'danger' : 'primary'} onPress={onConfirm} style={{ flex: 1 }} /></Row>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+export function Empty({ icon, title, body, children }: { icon: IconName; title: string; body: string; children?: ReactNode }) {
+  const c = useTheme();
+  return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.m, paddingVertical: 48 }}><Icon name={icon} size={44} color={c.faint} /><Txt v="heading" center>{title}</Txt><Txt color={c.dim} center style={{ maxWidth: 320 }}>{body}</Txt>{children}</View>;
+}

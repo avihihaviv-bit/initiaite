@@ -20,6 +20,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npx expo export --platform all --output-dir /tmp/export
 
   android:
     runs-on: ubuntu-latest
@@ -39,6 +40,34 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: wake-ai-android, path: wake-ai/android/app/build/outputs/apk/release/app-release.apk }
 
+  android-alarm-e2e:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { api: [31, 35] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: wake-ai-android, path: wake-ai }
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-front emulated -camera-back emulated
+          working-directory: wake-ai
+          script: python3 -u tests/e2e/android_alarm.py app-release.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "e2e-android-${{ matrix.api }}", path: wake-ai/e2e-output }
+
   ios:
     runs-on: macos-26
     timeout-minutes: 75
@@ -52,7 +81,30 @@ jobs:
       - name: Build for simulator
         run: |
           set -o pipefail
-          xcodebuild -workspace ios/WAKEAI.xcworkspace -scheme WAKEAI -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 2>&1 | tee build.log | grep -E "error:|warning: .*(wake|Wake)|BUILD|\*\*" 
+          xcodebuild -workspace ios/WAKEAI.xcworkspace -scheme WAKEAI -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 2>&1 | tee build.log | grep -E "error: |warning: .*[Ww]ake|\*\* BUILD"
       - run: ditto -c -k --keepParent build/Build/Products/Release-iphonesimulator/WAKEAI.app WAKEAI-simulator.zip
       - uses: actions/upload-artifact@v4
         with: { name: wake-ai-ios-simulator, path: wake-ai/WAKEAI-simulator.zip }
+      - name: Ring on the simulator with the app closed
+        timeout-minutes: 20
+        env: { MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000' }
+        run: |
+          curl -Ls https://get.maestro.mobile.dev | bash
+          export PATH="$PATH:$HOME/.maestro/bin"
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/WAKEAI.app
+          mkdir -p ios-e2e
+          T=$(python3 -c "import time; print(time.strftime('%H:%M', time.localtime(time.time()+300)))")
+          (cd ios-e2e && maestro --udid "$UDID" test -e TIME="$T" ../tests/e2e/ios/setup.yaml)
+          xcrun simctl terminate "$UDID" ai.wake.app
+          python3 - "$T" <<'PY'
+          import sys, time
+          h, m = map(int, sys.argv[1].split(':')); n = time.localtime()
+          time.sleep(max(0, (h - n.tm_hour) * 3600 + (m - n.tm_min) * 60 - n.tm_sec) + 12)
+          PY
+          xcrun simctl io "$UDID" screenshot ios-e2e/alarm-app-closed.png
+          (cd ios-e2e && maestro --udid "$UDID" test ../tests/e2e/ios/ringing.yaml)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: e2e-ios, path: wake-ai/ios-e2e }
