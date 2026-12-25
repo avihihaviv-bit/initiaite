@@ -1,0 +1,17 @@
+name: iOS simulator probe
+on:
+  push:
+    paths: ['.github/ios-probe/**', '.github/workflows/ios-probe.yml']
+permissions:
+  contents: read
+jobs:
+  ios-alarm-e2e:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - env: { MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000' }
+        run: |
+          curl -Ls https://get.maestro.mobile.dev | bash
+          export PATH="$PATH:$HOME/.maestro/bin"
+          bash .github/ios-probe/run.sh
