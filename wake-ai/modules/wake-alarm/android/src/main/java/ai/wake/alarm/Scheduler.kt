@@ -22,10 +22,11 @@ object Scheduler {
   @Synchronized
   fun sync(c: Context, now: Long = System.currentTimeMillis()): Map<String, Long> {
     val store = AlarmStore(c)
-    store.scheduled.keys.forEach { cancel(c, it) }
+    val before = store.scheduled
+    before.keys.forEach { cancel(c, it) }
     val next = LinkedHashMap<String, Long>()
     for (a in store.alarms.filter { it.enabled }) {
-      val at = AlarmTime.next(a.hour, a.minute, a.days, a.onceDate, now) ?: continue
+      val at = AlarmTime.owed(before[a.id], a.hour, a.minute, a.days, a.onceDate, now) ?: AlarmTime.next(a.hour, a.minute, a.days, a.onceDate, now) ?: continue
       set(c, a.id, at, at)
       next[a.id] = at
     }
@@ -62,6 +63,7 @@ object Scheduler {
   }
 
   private fun intent(c: Context, key: String) = Intent(c, AlarmReceiver::class.java).setData(Uri.parse("wakealarm://$key"))
+    .addFlags(Intent.FLAG_RECEIVER_FOREGROUND) // do not wait behind other apps' background broadcasts
 
   fun openApp(c: Context): PendingIntent {
     val i = (c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent())
@@ -74,6 +76,7 @@ object Scheduler {
   fun fire(c: Context, key: String, scheduledAt: Long): Ring? {
     val store = AlarmStore(c)
     val now = System.currentTimeMillis()
+    store.scheduled = store.scheduled - key // delivered, so sync() must not treat it as still owed
     val ring = if (key == SNOOZE_KEY) {
       val s = store.snoozed?.first
       store.snoozed = null
@@ -81,6 +84,7 @@ object Scheduler {
     } else {
       store.alarms.find { it.id == key }?.let { Ring(it.id, it.label, scheduledAt, now, 0, it.snoozeMax, it.hasChallenge) }
     }
+    if (ring != null && store.ringing?.let { it.alarmId == ring.alarmId && it.scheduledAt == ring.scheduledAt && it.snoozes == ring.snoozes } == true && RingService.running) return null // delivered twice
     if (ring != null) {
       // A different alarm replaces one still ringing or snoozed, which is then recorded as missed.
       listOfNotNull(store.ringing, store.snoozed?.first).filter { it.scheduledAt != ring.scheduledAt || it.alarmId != ring.alarmId }.forEach { store.log("missed", it) }

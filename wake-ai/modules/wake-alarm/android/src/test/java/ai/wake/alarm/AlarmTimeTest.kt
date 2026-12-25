@@ -2,6 +2,7 @@ package ai.wake.alarm
 
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.File
 import java.text.SimpleDateFormat
@@ -22,5 +23,18 @@ class AlarmTimeTest {
       val got = AlarmTime.next(v.getInt("hour"), v.getInt("minute"), days, once, iso.parse(v.getString("now"))!!.time, TimeZone.getTimeZone(v.getString("tz")))
       assertEquals(v.getString("name"), if (v.isNull("next")) null else v.getString("next"), got?.let { iso.format(it) })
     }
+  }
+
+  @Test
+  fun anAlarmThatJustPassedUndeliveredIsStillOwed() {
+    val utc = TimeZone.getTimeZone("UTC")
+    val due = iso.parse("2027-01-04T07:00:00Z")!!.time // a Monday
+    val owed = { registered: Long?, minute: Int, days: List<Int>, now: Long -> AlarmTime.owed(registered, 7, minute, days, null, now, utc) }
+    assertEquals(due, owed(due, 0, listOf(1), due + 5))
+    assertNull("not due yet", owed(due, 0, listOf(1), due - 1))
+    assertNull("too long ago", owed(due, 0, listOf(1), due + AlarmTime.OWED_MS))
+    assertNull("time was edited", owed(due, 30, listOf(1), due + 5))
+    assertNull("day was removed", owed(due, 0, listOf(2), due + 5))
+    assertNull("already delivered", owed(null, 0, listOf(1), due + 5))
   }
 }

@@ -74,7 +74,9 @@ def expect_ring(seconds=60):
     sh('logcat -c')
     wait('alarm audio', playing, seconds)
     late = re.search(r'fired \S+ (-?\d+)ms', sh('logcat -d -s WakeAlarm:I'))
-    return int(late.group(1)) if late else None
+    ms = int(late.group(1)) if late else None
+    assert ms is None or ms < 5000, f'rang, but {ms} ms late'
+    return ms
 
 def solve():
     """Stops the alarm the way a person does: three maths problems."""
@@ -218,6 +220,11 @@ def _():
         wait('silence', lambda: not playing(), 15); tap('awake-close')
     else: solve()
     return 'kept ringing'
+
+@scenario('11b-clock-jumps-over-the-alarm')
+def _():
+    home(); next_morning('065000'); sh('logcat -c'); set_clock('070100')
+    wait('alarm audio', playing, 30); open_app(); solve(); return 'clock moved from 06:50 to 07:01, rang at once'
 
 @scenario('12-reboot-locked-before-first-unlock')
 def _():

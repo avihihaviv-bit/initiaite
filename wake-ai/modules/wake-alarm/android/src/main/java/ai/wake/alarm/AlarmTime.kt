@@ -22,6 +22,14 @@ object AlarmTime {
     return null
   }
 
+  /**
+   * The registered time, if it has just passed without being delivered. Rescheduling in that gap
+   * (a clock sync at 07:00:00, a slow broadcast, a reboot across the alarm) must not skip to tomorrow.
+   */
+  fun owed(registered: Long?, hour: Int, minute: Int, days: List<Int>, onceDate: String?, now: Long, zone: TimeZone = TimeZone.getDefault()): Long? =
+    registered?.takeIf { it <= now && now - it < OWED_MS && next(hour, minute, days, onceDate, it - 1, zone) == it }
+  const val OWED_MS = 10 * 60_000L
+
   private fun wall(zone: TimeZone, year: Int, month: Int, day: Int, hour: Int, minute: Int): Long {
     val c = GregorianCalendar(zone).apply { clear(); set(year, month, day, hour, minute, 0) }
     val at = c.timeInMillis
