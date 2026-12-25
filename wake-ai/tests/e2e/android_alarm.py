@@ -46,8 +46,9 @@ def question():
 def diagnose():
     """Artifacts are not always reachable, so put what matters in the job log too."""
     print('screen:', [n.get('text') or n.get('resource-id') for n in nodes() if n.get('text') or n.get('resource-id')][:60], '| dump error:', dump_error)
-    keep = re.compile(r'FATAL|AndroidRuntime|ANR in|WakePose|WakeAlarm|ReactNativeJS|UnsatisfiedLink|mediapipe', re.I)
-    print('\n'.join([l[:240] for l in sh('logcat -d').splitlines() if keep.search(l)][-40:]), flush=True)
+    keep = re.compile(r'FATAL|AndroidRuntime|WakePose|WakeAlarm|ReactNativeJS|UnsatisfiedLink|mediapipe|CameraX|E AndroidRuntime')
+    print('\n'.join([l[:240] for l in sh('logcat -d').splitlines() if keep.search(l)][-40:]))
+    print('\n'.join([l[:200] for l in sh('logcat -d -b events').splitlines() if PKG in l and re.search(r'wm_(relaunch|destroy|create|finish|new_intent)|am_(proc|kill|crash|anr)', l)][-25:]), flush=True)
 def tap(ident, seconds=25):
     press(wait(f'element {ident}', lambda: find(ident), seconds, 0.4))
     time.sleep(0.5)
@@ -78,14 +79,18 @@ def expect_ring(seconds=60):
     assert ms is None or ms < 5000, f'rang, but {ms} ms late'
     return ms
 
-def solve():
+def answer_one():
+    """Answers the question on screen. Returns False if there is none, because the alarm has ended."""
+    q = wait('question', lambda: question() or (find('awake-close') is not None and 'done'), 25)
+    if q == 'done': return False
+    for ch in str(eval(re.sub(r'[^\d+\-*/ ()]', '', q.replace('−', '-').replace('×', '*').replace('÷', '/')))):
+        tap('key-minus' if ch == '-' else f'key-{ch}')
+    tap('math-submit')
+    return True
+def solve(left=3):
     """Stops the alarm the way a person does: three maths problems."""
-    tap('ring-start')
-    for _ in range(3):
-        q = wait('question', question, 20)
-        for ch in str(eval(re.sub(r'[^\d+\-*/ ()]', '', q.replace('−', '-').replace('×', '*').replace('÷', '/')))):
-            tap(f'key-{ch}')
-        tap('math-submit')
+    if question() is None: tap('ring-start')
+    for _ in range(left): assert answer_one()
     wait('silence', lambda: not playing(), 15)
     tap('awake-close')
     wait('home', lambda: find('home-clock') is not None, 20)
@@ -211,15 +216,19 @@ def _():
     assert playing(), 'went silent after pressing Home'
     sh('input keyevent KEYCODE_BACK'); time.sleep(1); assert playing(), 'went silent after pressing Back'
     open_app(); time.sleep(2)
-    q = find('ring-start')
-    if q is None:  # still on the challenge
-        for _ in range(3):
-            p = wait('question', question, 20)
-            for ch in str(eval(re.sub(r'[^\d+\- ]', '', p.replace('−', '-')))): tap(f'key-{ch}')
-            tap('math-submit')
-        wait('silence', lambda: not playing(), 15); tap('awake-close')
-    else: solve()
+    solve()
     return 'kept ringing'
+
+@scenario('11a-window-rebuilt-mid-challenge-keeps-progress')
+def _():
+    next_morning(); expect_ring(); open_app(); tap('ring-start'); answer_one()
+    sh('settings put system font_scale 1.15'); time.sleep(4)  # Android recreates the activity for this
+    try:
+        texts = [n.get('text') for n in nodes()]
+        assert any('2 of 3' in x for x in texts), f'progress lost: {texts}'
+        solve(left=2)
+    finally: sh('settings put system font_scale 1.0'); time.sleep(3)
+    return 'still on question 2 of 3'
 
 @scenario('11b-clock-jumps-over-the-alarm')
 def _():
@@ -250,6 +259,7 @@ def _():
         sh('input swipe 500 1500 500 700 300'); time.sleep(0.6)
     sh('logcat -c'); tap('practice-pushups'); tap('pose-start'); before = pid(); time.sleep(8)
     log = sh('logcat -d'); assert 'FATAL EXCEPTION' not in log and before and pid() == before, 'the app crashed'
+    print(sh('dumpsys media.camera | head -12'))
     wait('rep counter', lambda: find('reps') is not None, 40)
     assert 'WakePose' not in log and find('pose-failed') is None, 'pose detection did not start'
     return 'camera and MediaPipe started, no person in the emulator scene'

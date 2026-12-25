@@ -12,14 +12,16 @@ import { clockAt, dateText } from '../ui/format';
 import { space, useT, useTheme } from '../ui/theme';
 import { useNow } from '../ui/useNow';
 import { ChallengeRunner } from './challenges';
+import { bagFor, Kept } from './challenges/kept';
 
 /** Shown instead of the whole app while an alarm rings, so there is nothing to navigate away to. */
 export function RingScreen({ ring }: { ring: Ring }) {
   const t = useT(), c = useTheme(), inset = useSafeAreaInsets(), now = useNow(1000), { alarms, prefs } = useStore();
   const alarm = alarms.find(a => a.id === ring.alarmId);
   const config = alarm?.challenge ?? { kind: 'none' as const, difficulty: 'easy' as const, count: 0 };
-  const [playing, setPlaying] = useState(false);
-  const started = useRef(0), sent = useRef(0), busy = useRef(false);
+  const [bag] = useState(() => bagFor(`${wakeId(ring.alarmId, ring.scheduledAt)}#${ring.snoozes}`) as { playing?: boolean; started?: { current: number } });
+  const [playing, setPlaying] = useState(!!bag.playing), [started] = useState(() => (bag.started ??= { current: 0 }));
+  const sent = useRef(0), busy = useRef(false);
   useEffect(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', () => true);
     const app = AppState.addEventListener('change', s => { if (s !== 'active') { sent.current = 0; void Native?.setLevel(1).catch(() => {}); } });
@@ -39,7 +41,7 @@ export function RingScreen({ ring }: { ring: Ring }) {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingTop: inset.top + space.l, paddingBottom: inset.bottom + space.l, paddingHorizontal: space.xl, gap: space.l, maxWidth: 620, width: '100%', alignSelf: 'center' }}>
         {playing ? <>
           <Ltr v="heading" color={c.dim} style={{ textAlign: 'center' }}>{clockAt(now, prefs.clock24)}</Ltr>
-          <ChallengeRunner config={config} active={active} onGiveUp={k => { void recordAttempt(k, started.current, 0, false); started.current = Date.now(); }} onDone={r => void finish({ ...r, startedAt: started.current })} />
+          <Kept value={bag}><ChallengeRunner config={config} active={active} onGiveUp={k => { void recordAttempt(k, started.current, 0, false); started.current = Date.now(); }} onDone={r => void finish({ ...r, startedAt: started.current })} /></Kept>
         </> : <>
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.m }}>
             <Logo size={96} ring={c.violet} ink={c.text} />
@@ -49,7 +51,7 @@ export function RingScreen({ ring }: { ring: Ring }) {
           </View>
           {config.kind === 'none' ? <Button testID="ring-stop" title={t.stopAlarm} onPress={() => void finish(null)} /> : <>
             <View style={{ flexDirection: 'row', gap: space.s, justifyContent: 'center', alignItems: 'center' }}><Icon name={config.kind} color={c.cyan} /><Txt v="strong">{config.spec?.title ?? t.kinds[config.kind]}</Txt></View>
-            <Button testID="ring-start" title={t.startChallenge} onPress={() => { started.current = Date.now(); active(); setPlaying(true); }} />
+            <Button testID="ring-start" title={t.startChallenge} onPress={() => { started.current = Date.now(); active(); bag.playing = true; setPlaying(true); }} />
           </>}
           {left > 0 && <Button testID="ring-snooze" kind="soft" title={t.snoozeFor(alarm?.snoozeMinutes ?? 5, left)} onPress={() => void snoozeRing()} />}
         </>}

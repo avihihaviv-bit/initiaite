@@ -13,6 +13,7 @@ import { useStore } from '../../services/store';
 import { buzz, Button, Field, Ltr, Progress, Row, tap, Touch, Txt } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { radius, space, useT, useTheme } from '../../ui/theme';
+import { useKept } from './kept';
 import { CameraGate, PoseCamera } from './PoseCamera';
 
 export interface ChallengeProps {
@@ -49,8 +50,8 @@ const MathStep = ({ prompt, answer, onOk, onWrong, active }: { prompt: string; a
 
 function MathChallenge({ config, onDone, active }: ChallengeProps) {
   const t = useT(), c = useTheme();
-  const [i, setI] = useState(0), [q, setQ] = useState(() => mathQuestion(config.difficulty));
-  const mistakes = useRef(0);
+  const [i, setI] = useKept('math.i', () => 0), [q, setQ] = useKept('math.q', () => mathQuestion(config.difficulty));
+  const [mistakes] = useKept('math.mistakes', () => ({ current: 0 }));
   return (
     <View style={{ gap: space.l }}>
       <Txt v="small" color={c.dim} center>{t.question(i + 1, config.count)}</Txt>
@@ -127,8 +128,8 @@ function Pairs({ items, onOk, onWrong, active }: { items: string[]; onOk: () => 
 }
 function MemoryChallenge({ config, onDone, active }: ChallengeProps) {
   const t = useT(), c = useTheme();
-  const [i, setI] = useState(0), [round, setRound] = useState<MemoryRound>(() => memoryRound(config.difficulty, 0));
-  const mistakes = useRef(0);
+  const [i, setI] = useKept('memory.i', () => 0), [round, setRound] = useKept<MemoryRound>('memory.round', () => memoryRound(config.difficulty, 0));
+  const [mistakes] = useKept('memory.mistakes', () => ({ current: 0 }));
   const p = { onWrong: () => { mistakes.current++; }, active, onOk: () => { if (i + 1 >= config.count) onDone(mistakes.current); else { setI(i + 1); setRound(memoryRound(config.difficulty, i + 1)); } } };
   return (
     <View style={{ gap: space.l }}>
@@ -142,15 +143,16 @@ function MemoryChallenge({ config, onDone, active }: ChallengeProps) {
 function RepsChallenge({ config, onDone, active }: ChallengeProps) {
   const t = useT(), c = useTheme();
   const counter = useMemo(() => new RepCounter(config.kind === 'squats' ? 'squats' : 'pushups'), [config.kind]);
-  const [s, setS] = useState<PoseState>({ reps: 0, feedback: 'not_visible', confidence: 0, angle: null, progress: 0 });
-  const [ready, setReady] = useState(false), finished = useRef(false), reps = useRef(0);
+  const [done, setDone] = useKept('reps.done', () => 0), [before] = useState(done);
+  const [s, setS] = useState<PoseState>({ reps: before, feedback: 'not_visible', confidence: 0, angle: null, progress: 0 });
+  const [ready, setReady] = useKept('reps.ready', () => false), finished = useRef(false), reps = useRef(before);
   const frame = useCallback((lm: Parameters<RepCounter['push']>[0], at: number, aspect: number) => {
-    const next = counter.push(lm, at, aspect);
+    const pushed = counter.push(lm, at, aspect), next = { ...pushed, reps: pushed.reps + before };
     setS(next);
     if (next.progress > 0.25) active();
-    if (next.reps > reps.current) { reps.current = next.reps; buzz(true); }
+    if (next.reps > reps.current) { reps.current = next.reps; setDone(next.reps); buzz(true); }
     if (next.reps >= config.count && !finished.current) { finished.current = true; onDone(0); }
-  }, [counter, config.count, onDone, active]);
+  }, [counter, config.count, onDone, active, before, setDone]);
   if (!ready) return (
     <View style={{ flex: 1, justifyContent: 'center', gap: space.l }}>
       <View style={{ alignItems: 'center' }}><Icon name={config.kind === 'squats' ? 'squats' : 'pushups'} size={96} color={c.violet} /></View>
@@ -175,9 +177,9 @@ function RepsChallenge({ config, onDone, active }: ChallengeProps) {
 
 function HeadChallenge({ config, onDone, active }: ChallengeProps) {
   const t = useT();
-  const order = useMemo(() => Array.from({ length: config.count }, (_, i): HeadDirection => (i % 2 ? 'center' : Math.random() < 0.5 ? 'left' : 'right')), [config.count]);
-  const [i, setI] = useState(0), [visible, setVisible] = useState(false);
-  const at = useRef(0), held = useRef(0);
+  const [order] = useKept('head.order', () => Array.from({ length: config.count }, (_, i): HeadDirection => (i % 2 ? 'center' : Math.random() < 0.5 ? 'left' : 'right')));
+  const [i, setI] = useKept('head.i', () => 0), [visible, setVisible] = useState(false);
+  const at = useRef(i), held = useRef(0);
   const frame = useCallback((lm: Parameters<typeof headDirection>[0], time: number) => {
     const d = headDirection(lm);
     setVisible(!!d);
@@ -188,7 +190,7 @@ function HeadChallenge({ config, onDone, active }: ChallengeProps) {
       held.current = 0; at.current++; buzz(true); active(); setI(at.current);
       if (at.current >= order.length) onDone(0);
     }
-  }, [order, active, onDone]);
+  }, [order, active, onDone, setI]);
   return (
     <CameraGate>
       <PoseCamera onFrame={frame}>
@@ -203,19 +205,19 @@ function HeadChallenge({ config, onDone, active }: ChallengeProps) {
 
 function ShakeChallenge({ config, onDone, active }: ChallengeProps) {
   const t = useT(), c = useTheme();
-  const [n, setN] = useState(0);
+  const [n, setN] = useKept('shake.n', () => 0), [before] = useState(n);
   useEffect(() => {
     const counter = new ShakeCounter();
-    let last = 0;
+    let last = before;
     Accelerometer.setUpdateInterval(20);
     const sub = Accelerometer.addListener(({ x, y, z }) => {
-      const count = counter.push(x, y, z, Date.now());
+      const count = before + counter.push(x, y, z, Date.now());
       if (count === last) return;
       last = count; tap(); active(); setN(Math.min(count, config.count));
       if (count >= config.count) { sub.remove(); onDone(0); }
     });
     return () => sub.remove();
-  }, [config.count, onDone, active]);
+  }, [config.count, onDone, active, before, setN]);
   return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.l }}><Icon name="shake" size={110} color={c.violet} /><Txt v="title">{t.shakeNow}</Txt><Ltr v="hero">{`${n}/${config.count}`}</Ltr><View style={{ width: '100%' }}><Progress value={n / config.count} /></View></View>;
 }
 
@@ -278,7 +280,7 @@ function VoiceChallenge({ config, onDone, active }: ChallengeProps) {
 
 function CustomChallenge({ spec, onDone, active }: { spec: CustomSpec } & Omit<ChallengeProps, 'config'>) {
   const t = useT(), c = useTheme();
-  const [i, setI] = useState(0), [wrong, setWrong] = useState(false), mistakes = useRef(0);
+  const [i, setI] = useKept('custom.i', () => 0), [wrong, setWrong] = useState(false), [mistakes] = useKept('custom.mistakes', () => ({ current: 0 }));
   const step = spec.steps[i];
   const choices = useMemo(() => (step?.type === 'sequence' ? [...new Set(step.symbols)].sort() : []), [step]);
   if (!step) return null;
@@ -297,7 +299,7 @@ function CustomChallenge({ spec, onDone, active }: { spec: CustomSpec } & Omit<C
 /** Plays any challenge. A challenge that cannot work here always has a way out: maths. */
 export function ChallengeRunner({ config, onDone, onGiveUp, active }: Omit<ChallengeProps, 'onDone'> & { onGiveUp: (kind: ChallengeConfig['kind']) => void; onDone: (r: { kind: ChallengeConfig['kind']; mistakes: number }) => void }) {
   const t = useT(), c = useTheme(), { prefs } = useStore();
-  const [fallback, setFallback] = useState(config.kind === 'qr' && !prefs['device.qr']);
+  const [fallback, setFallback] = useKept('fallback', () => config.kind === 'qr' && !prefs['device.qr']);
   const cfg: ChallengeConfig = useMemo(() => (fallback ? { kind: 'math', difficulty: 'medium', count: 3 } : config), [fallback, config]);
   const finished = useRef(false);
   const latest = useRef({ onDone, active });
