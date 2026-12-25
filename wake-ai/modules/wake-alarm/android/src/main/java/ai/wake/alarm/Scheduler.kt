@@ -84,7 +84,10 @@ object Scheduler {
     } else {
       store.alarms.find { it.id == key }?.let { Ring(it.id, it.label, scheduledAt, now, 0, it.snoozeMax, it.hasChallenge) }
     }
-    if (ring != null && store.ringing?.let { it.alarmId == ring.alarmId && it.scheduledAt == ring.scheduledAt && it.snoozes == ring.snoozes } == true && RingService.running) return null // delivered twice
+    if (ring != null && store.ringing?.let { it.alarmId == ring.alarmId && it.scheduledAt == ring.scheduledAt && it.snoozes == ring.snoozes } == true && RingService.running) {
+      sync(c, now) // delivered twice: keep the next one registered, do not start again
+      return null
+    }
     if (ring != null) {
       // A different alarm replaces one still ringing or snoozed, which is then recorded as missed.
       listOfNotNull(store.ringing, store.snoozed?.first).filter { it.scheduledAt != ring.scheduledAt || it.alarmId != ring.alarmId }.forEach { store.log("missed", it) }
