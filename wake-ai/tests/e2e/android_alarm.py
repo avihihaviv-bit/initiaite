@@ -24,12 +24,15 @@ def wait(what, fn, seconds, every=1.0):
     end = time.time() + seconds
     while time.time() < end:
         v = fn()
-        if v: return v
+        if v is not None and v is not False and v != '': return v
         time.sleep(every)
     raise AssertionError(f'timed out: {what}')
 
+dump_error = ''
 def nodes():
-    if 'dumped' not in sh('uiautomator dump /sdcard/ui.xml 2>&1'): return []
+    global dump_error
+    said = sh('uiautomator dump /sdcard/ui.xml 2>&1')
+    if 'dumped' not in said: dump_error = said.strip(); return []
     try: return list(ET.fromstring(sh('cat /sdcard/ui.xml')).iter('node'))
     except ET.ParseError: return []
 def find(ident):
@@ -37,6 +40,14 @@ def find(ident):
 def press(n):
     x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
     sh(f'input tap {(x1 + x2) // 2} {(y1 + y2) // 2}')
+def question():
+    n = find('math-prompt')
+    return None if n is None else n.get('text')
+def diagnose():
+    """Artifacts are not always reachable, so put what matters in the job log too."""
+    print('screen:', [n.get('text') or n.get('resource-id') for n in nodes() if n.get('text') or n.get('resource-id')][:60], '| dump error:', dump_error)
+    keep = re.compile(r'FATAL|AndroidRuntime|ANR in|WakePose|WakeAlarm|ReactNativeJS|UnsatisfiedLink|mediapipe', re.I)
+    print('\n'.join([l[:240] for l in sh('logcat -d').splitlines() if keep.search(l)][-40:]), flush=True)
 def tap(ident, seconds=25):
     press(wait(f'element {ident}', lambda: find(ident), seconds, 0.4))
     time.sleep(0.5)
@@ -50,6 +61,7 @@ def playing():
 def registered(): return PKG in ''.join(l for l in sh('dumpsys alarm').splitlines() if 'RTC_WAKEUP' in l)
 
 DAY = dt.date(2027, 1, 3)  # a Sunday; alarms run Sunday to Thursday
+def set_clock(clock): sh(f'date {DAY:%m%d}{clock[:4]}{DAY:%Y}.{clock[4:]}')
 def next_morning(clock='065935'):
     """Moves to the next alarm day, shortly before 07:00. The system broadcasts the change and we reschedule."""
     global DAY
@@ -68,7 +80,7 @@ def solve():
     """Stops the alarm the way a person does: three maths problems."""
     tap('ring-start')
     for _ in range(3):
-        q = wait('question', lambda: (lambda n: n is not None and n.get('text'))(find('math-prompt')), 20)
+        q = wait('question', question, 20)
         for ch in str(eval(re.sub(r'[^\d+\-*/ ()]', '', q.replace('−', '-').replace('×', '*').replace('÷', '/')))):
             tap(f'key-{ch}')
         tap('math-submit')
@@ -96,6 +108,7 @@ def scenario(name):
         except Exception as e:
             traceback.print_exc()
             detail, ok = str(e), False
+            diagnose()
             open(f'{OUT}/{name}.log', 'w').write(sh('logcat -d -t 1500'))
         shot(name)
         results.append({'scenario': name, 'ok': ok, 'detail': detail, 'seconds': round(time.time() - started)})
@@ -122,6 +135,7 @@ sh('cmd alarm set-timezone UTC; settings put system screen_off_timeout 1800000; 
 adb('install', '-r', sys.argv[1], check=True, timeout=180)
 sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS')
 sh('date 010312002027.00')
+print(subprocess.run(f"unzip -l {sys.argv[1]} | grep -iE 'mediapipe|pose_landmarker'", shell=True, capture_output=True, text=True).stdout)
 
 @scenario('01-onboarding-creates-alarm')
 def _():
@@ -155,10 +169,12 @@ def _():
 
 @scenario('06-doze')
 def _():
-    kill(); next_morning('065925'); sh('input keyevent KEYCODE_SLEEP; dumpsys battery unplug; dumpsys deviceidle force-idle')
+    # Android refuses deep idle when an alarm clock is near, so fall asleep at 01:00 and let the night pass.
+    kill(); next_morning('010000'); kill(); sh('dumpsys battery unplug; input keyevent KEYCODE_SLEEP'); time.sleep(3)
+    print(sh('dumpsys deviceidle force-idle').strip())
     state = sh('dumpsys deviceidle get deep').strip()
     assert state == 'IDLE', state
-    ms = expect_ring(); sh('dumpsys deviceidle unforce'); open_app(); solve(); return f'{ms} ms after due, device was {state}'
+    set_clock('065925'); state = sh('dumpsys deviceidle get deep').strip(); ms = expect_ring(); sh('dumpsys deviceidle unforce'); open_app(); solve(); return f'{ms} ms after due, asleep since 01:00, deep idle state just before: {state}'
 
 @scenario('07-battery-saver')
 def _():
@@ -196,7 +212,7 @@ def _():
     q = find('ring-start')
     if q is None:  # still on the challenge
         for _ in range(3):
-            p = wait('question', lambda: (lambda n: n is not None and n.get('text'))(find('math-prompt')), 20)
+            p = wait('question', question, 20)
             for ch in str(eval(re.sub(r'[^\d+\- ]', '', p.replace('−', '-')))): tap(f'key-{ch}')
             tap('math-submit')
         wait('silence', lambda: not playing(), 15); tap('awake-close')
@@ -225,9 +241,10 @@ def _():
         n = find('practice-pushups')
         if n is not None: break
         sh('input swipe 500 1500 500 700 300'); time.sleep(0.6)
-    sh('logcat -c'); tap('practice-pushups'); tap('pose-start'); time.sleep(8)
-    assert find('reps') is not None, 'camera screen did not stay up'
-    log = sh('logcat -d'); assert 'FATAL EXCEPTION' not in log
+    sh('logcat -c'); tap('practice-pushups'); tap('pose-start'); before = pid(); time.sleep(8)
+    log = sh('logcat -d'); assert 'FATAL EXCEPTION' not in log and before and pid() == before, 'the app crashed'
+    wait('rep counter', lambda: find('reps') is not None, 40)
+    assert 'WakePose' not in log and find('pose-failed') is None, 'pose detection did not start'
     return 'camera and MediaPipe started, no person in the emulator scene'
 
 json.dump(results, open(f'{OUT}/results.json', 'w'), indent=2)

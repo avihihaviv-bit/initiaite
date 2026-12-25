@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.os.SystemClock
+import android.util.Log
 import android.view.ViewGroup
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -97,7 +98,7 @@ class PoseView(context: Context, appContext: AppContext) : ExpoView(context, app
       val points = body?.flatMap { listOf(it.x().toDouble(), it.y().toDouble(), it.visibility().orElse(0f).toDouble()) } ?: emptyList()
       val event = mapOf("points" to points, "aspect" to upright.width.toDouble() / upright.height, "t" to now.toDouble())
       post { if (attached) onPose(event) }
-    } catch (e: Exception) {
+    } catch (e: Throwable) { // a missing native library is an Error, not an Exception
       broken = true
       post { fail(e) }
     } finally {
@@ -114,7 +115,7 @@ class PoseView(context: Context, appContext: AppContext) : ExpoView(context, app
       .build()
   )
 
-  private fun fail(e: Throwable) { onFailure(mapOf("message" to (e.message ?: e.javaClass.simpleName))) }
+  private fun fail(e: Throwable) { Log.e("WakePose", "camera or pose detection failed", e); onFailure(mapOf("message" to (e.message ?: e.javaClass.simpleName))) }
 
   // React Native does not lay out children added natively.
   override fun requestLayout() {

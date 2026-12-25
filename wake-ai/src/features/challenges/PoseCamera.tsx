@@ -42,7 +42,7 @@ export function PoseCamera({ onFrame, children }: { onFrame: (lm: Landmark[] | n
     const w = scale * frame.aspect, dx = (size.w - w) / 2, dy = (size.h - scale) / 2;
     return (p: Landmark) => ({ x: dx + (facing === 'front' ? 1 - p.x : p.x) * w, y: dy + p.y * scale });
   }, [frame, size, facing]);
-  if (failed || !NativePose) return <Empty icon="camera" title={t.cameraFailed} body={t.cantDoHint} />;
+  if (failed || !NativePose) return <View testID="pose-failed"><Empty icon="camera" title={t.cameraFailed} body={t.cantDoHint} /></View>;
   const seen = (i: number) => { const p = frame?.lm[i]; return p && p.v >= MIN_CONFIDENCE && map ? map(p) : null; };
   return (
     <View style={{ flex: 1, minHeight: 320, borderRadius: radius.l, overflow: 'hidden', backgroundColor: '#000' }} onLayout={e => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>

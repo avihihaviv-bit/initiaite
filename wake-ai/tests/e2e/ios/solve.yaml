@@ -1,0 +1,19 @@
+appId: ai.wake.app
+---
+- tapOn: { id: ring-start }
+- repeat:
+    times: 3
+    commands:
+      - copyTextFrom: { id: math-prompt }
+      - evalScript: ${output.a = String(eval(maestro.copiedText.replace(/−|–/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/[^0-9+*\/() -]/g, '')))}
+      - evalScript: ${output.i = 0}
+      - repeat:
+          while: { true: "${output.i < output.a.length}" }
+          commands:
+            - tapOn: { id: "key-${output.a[output.i]}" }
+            - evalScript: ${output.i = output.i + 1}
+      - tapOn: { id: math-submit }
+      - waitForAnimationToEnd: { timeout: 1500 }
+- extendedWaitUntil: { visible: { id: awake-screen }, timeout: 15000 }
+- tapOn: { id: awake-close }
+- extendedWaitUntil: { visible: { id: home-clock }, timeout: 15000 }
