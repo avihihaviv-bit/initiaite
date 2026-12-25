@@ -46,7 +46,7 @@ def question():
 def diagnose():
     """Artifacts are not always reachable, so put what matters in the job log too."""
     print('screen:', [n.get('text') or n.get('resource-id') for n in nodes() if n.get('text') or n.get('resource-id')][:60], '| dump error:', dump_error)
-    keep = re.compile(r'FATAL|AndroidRuntime|WakePose|WakeAlarm|ReactNativeJS|UnsatisfiedLink|mediapipe|CameraX|E AndroidRuntime')
+    keep = re.compile(r' [EF] AndroidRuntime|WakePose|WakeAlarm|ReactNativeJS|UnsatisfiedLink|mediapipe|CameraX|tflite| native +:')
     print('\n'.join([l[:240] for l in sh('logcat -d').splitlines() if keep.search(l)][-40:]))
     print('\n'.join([l[:200] for l in sh('logcat -d -b events').splitlines() if PKG in l and re.search(r'wm_(relaunch|destroy|create|finish|new_intent)|am_(proc|kill|crash|anr)', l)][-25:]), flush=True)
 def tap(ident, seconds=25):
@@ -108,6 +108,8 @@ def kill():
 
 def scenario(name):
     def wrap(fn):
+        only = os.environ.get('E2E_ONLY')
+        if only and not re.match(only, name): return fn
         print(f'--- {name}', flush=True)
         started = time.time()
         try:
@@ -258,7 +260,8 @@ def _():
         if n is not None: break
         sh('input swipe 500 1500 500 700 300'); time.sleep(0.6)
     sh('logcat -c'); tap('practice-pushups'); tap('pose-start'); before = pid(); time.sleep(8)
-    log = sh('logcat -d'); assert 'FATAL EXCEPTION' not in log and before and pid() == before, 'the app crashed'
+    log = sh('logcat -d'); print('\n'.join([l[:300] for l in log.splitlines() if re.search(r'WakePose|mediapipe| native +:|CameraX', l)][-60:]), flush=True)
+    assert 'FATAL EXCEPTION' not in log and before and pid() == before, 'the app crashed'
     print(sh('dumpsys media.camera | head -12'))
     wait('rep counter', lambda: find('reps') is not None, 40)
     assert 'WakePose' not in log and find('pose-failed') is None, 'pose detection did not start'
