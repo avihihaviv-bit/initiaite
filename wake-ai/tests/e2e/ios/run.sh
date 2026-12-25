@@ -28,7 +28,9 @@ PY
 wait_until -15; read_screen before-alarm
 wait_until 8; read_screen alarm-while-closed
 xcrun simctl spawn "$UDID" log show --last 1m --style compact --predicate 'process CONTAINS[c] "alarm" OR subsystem CONTAINS[c] "alarm"' 2>/dev/null | grep -iE "wake|alert|fire|sound" | cut -c1-260 | tail -25 || true
-expect alarm-while-closed "Open WAKE AI|WAKE AI|Wake" "iOS shows the alarm while the app is closed"
+# The app icon is also labelled WAKE AI, so only text that was not there 15 seconds before the alarm counts.
+count() { grep -oE "WAKE AI|Open|Stop|Time to wake up" "/tmp/$1.txt" | wc -l; }
+if [ "$(count alarm-while-closed)" -gt "$(count before-alarm)" ]; then echo "PASS iOS shows the alarm while the app is closed"; else echo "FAIL nothing new appeared at the alarm time"; exit 1; fi
 xcrun simctl launch "$UDID" ai.wake.app; sleep 8; read_screen after-opening
 expect after-opening "[Cc]hallenge" "opening the app asks for the challenge"
 (cd ios-e2e && maestro --udid "$UDID" test "$HERE/solve.yaml")
