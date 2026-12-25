@@ -26,6 +26,10 @@ time.sleep(max(0, left))
 PY
 }
 wait_until -15; read_screen before-alarm
+# With DEBUG_SPRINGBOARD set, a debugger waits for iOS's own home screen to crash and prints where.
+if [ -n "$DEBUG_SPRINGBOARD" ]; then
+  lldb --batch -p "$(pgrep -x SpringBoard)" -o "process handle SIGPIPE SIGUSR1 -s false" -o continue -k "thread info" -k "bt 30" -k "thread backtrace all -c 4" </dev/null >/tmp/lldb.log 2>&1 &
+fi
 FAILED=0
 fail() { echo "FAIL $1"; FAILED=1; }
 count() { grep -oE "WAKE A[Il]|Open|Stop|Time to wake up" "/tmp/$1.txt" | wc -l; }
@@ -36,6 +40,7 @@ xcrun simctl spawn "$UDID" log show --last 90s --style compact --predicate 'proc
 echo "--- system log"; grep -E "Firing event|state alerting|fired alarmkit|type = alarm|_startPlayback|_didBeginPlaying|Failed to (begin|play)|rate" /tmp/system.log > /tmp/short.log || true
 cut -c1-420 /tmp/short.log | sed -n '1,30p'
 echo "--- SpringBoard processes seen"; grep -oE "SpringBoard\[[0-9]+" /tmp/system.log | sort | uniq -c || true
+[ -z "$DEBUG_SPRINGBOARD" ] || { echo "--- debugger"; cut -c1-300 /tmp/lldb.log | awk 'NR<=120'; }
 echo "--- crash reports"; python3 "$HERE/crashes.py" || true
 # The operating system's own record that it raised the alarm, with our process gone.
 xcrun simctl spawn "$UDID" launchctl list | grep "ai.wake.app" && echo "note: the app process exists" || echo "the app process is not running"

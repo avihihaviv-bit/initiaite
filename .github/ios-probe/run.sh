@@ -23,15 +23,18 @@ appId: test.probe
 - extendedWaitUntil: { visible: "scheduled", timeout: 20000 }
 Y
 maestro --udid $UDID test /tmp/allow.yaml
-for sound in default wake_aurora.wav; do
-  xcrun simctl terminate $UDID test.probe; xcrun simctl launch $UDID test.probe -sound $sound
-  sleep 12; screen "$sound-scheduled"; xcrun simctl terminate $UDID test.probe
-  before=$(pgrep -x SpringBoard); sleep 31; screen "$sound-alerting"; sleep 25; after=$(pgrep -x SpringBoard); screen "$sound-later"
-  [ "$before" = "$after" ] && echo "RESULT $sound: SpringBoard survived ($after)" || echo "RESULT $sound: SpringBoard restarted ($before -> $after)"
-done
-sleep 20
-echo "--- reports"; find ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports -name '*.ips' -mmin -20 2>/dev/null
-python3 "$HERE/../../wake-ai/tests/e2e/ios/crashes.py"
-echo "--- why it exited"; xcrun simctl spawn $UDID log show --last 4m --style compact --predicate 'eventMessage CONTAINS "SpringBoard" AND (eventMessage CONTAINS[c] "exited" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "abort")' 2>/dev/null | cut -c1-350 | awk 'NR<=25'
-xcrun simctl spawn $UDID log show --last 4m --style compact --predicate 'process == "SpringBoard" AND (messageType == fault OR eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS[c] "assert")' 2>/dev/null | cut -c1-400 | awk 'NR<=25'
+n=0
+while read -r name args; do
+  n=$((n+1)); xcrun simctl terminate $UDID test.probe 2>/dev/null; xcrun simctl launch $UDID test.probe $args </dev/null
+  sleep 12; screen "$n-scheduled"; xcrun simctl terminate $UDID test.probe
+  before=$(pgrep -x SpringBoard); sleep 31; screen "$n-alerting"; sleep 25; after=$(pgrep -x SpringBoard); screen "$n-later"
+  [ "$before" = "$after" ] && echo "RESULT $name: SpringBoard survived ($after)" || echo "RESULT $name: SpringBoard restarted ($before -> $after)"
+done <<V
+plain -sound wake_aurora.wav
+secondary -sound wake_aurora.wav -secondary YES
+intents -sound wake_aurora.wav -intents YES
+all -sound wake_aurora.wav -secondary YES -intents YES
+all-default-sound -sound default -secondary YES -intents YES
+plain-again -sound wake_aurora.wav
+V
 exit 0

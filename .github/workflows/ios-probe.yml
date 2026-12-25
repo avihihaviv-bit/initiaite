@@ -15,3 +15,18 @@ jobs:
           curl -Ls https://get.maestro.mobile.dev | bash
           export PATH="$PATH:$HOME/.maestro/bin"
           bash .github/ios-probe/run.sh
+  ios-debug:
+    runs-on: macos-26
+    timeout-minutes: 35
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: wake-ai-ios-simulator, path: wake-ai, run-id: 51853114961, github-token: '${{ github.token }}' }
+      - env: { MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000', DEBUG_SPRINGBOARD: '1' }
+        working-directory: wake-ai
+        run: |
+          curl -Ls https://get.maestro.mobile.dev | bash
+          export PATH="$PATH:$HOME/.maestro/bin"
+          ditto -x -k WAKEAI-simulator.zip app
+          bash tests/e2e/ios/run.sh app/WAKEAI.app
