@@ -1,0 +1,10 @@
+appId: ai.wake.app
+---
+- tapOn: { id: tab-assistant }
+- tapOn: { id: chat-input }
+- inputText: "Wake me at ${TIME}"
+- tapOn: { id: chat-send }
+- tapOn: { id: proposal-confirm }
+- waitForAnimationToEnd: { timeout: 2000 }
+- hideKeyboard: { optional: true }
+- takeScreenshot: ios-4-assistant

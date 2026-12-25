@@ -9,9 +9,12 @@ trap 'c=$?; [ $c = 0 ] || read_screen at-failure; exit $c' EXIT
 UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$APP"
-T=$(python3 -c "import time; print(time.strftime('%H:%M', time.localtime(time.time()+420)))")
-(cd ios-e2e && maestro --udid "$UDID" test -e TIME="$T" "$HERE/setup.yaml")
-for f in ios-e2e/ios-*.png; do echo "--- $f"; /tmp/ocr "$f"; done
+(cd ios-e2e && maestro --udid "$UDID" test "$HERE/setup.yaml")
+read_screen after-onboarding
+# Chosen only now: booting and onboarding take minutes on a shared Mac.
+T=$(python3 -c "import time; print(time.strftime('%H:%M', time.localtime(time.time()+300)))")
+(cd ios-e2e && maestro --udid "$UDID" test -e TIME="$T" "$HERE/alarm.yaml")
+read_screen alarm-created
 xcrun simctl terminate "$UDID" ai.wake.app
 echo "app closed at $(date +%T), alarm at $T"
 wait_until() { python3 - "$T" "$1" <<'PY'
