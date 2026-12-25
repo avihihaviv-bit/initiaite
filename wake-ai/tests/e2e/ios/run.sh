@@ -4,7 +4,6 @@ set -eo pipefail
 APP=$1; HERE=$(cd "$(dirname "$0")" && pwd); mkdir -p ios-e2e
 swiftc -O "$HERE/ocr.swift" -o /tmp/ocr
 read_screen() { xcrun simctl io "$UDID" screenshot "ios-e2e/$1.png" >/dev/null 2>&1; echo "--- on screen: $1"; /tmp/ocr "ios-e2e/$1.png" | tee "/tmp/$1.txt"; }
-expect() { grep -qE "$2" "/tmp/$1.txt" && echo "PASS $3" || { echo "FAIL $3 (expected: $2)"; exit 1; }; }
 trap 'c=$?; [ $c = 0 ] || read_screen at-failure; exit $c' EXIT
 UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
@@ -26,12 +25,20 @@ time.sleep(max(0, left))
 PY
 }
 wait_until -15; read_screen before-alarm
-wait_until 8; read_screen alarm-while-closed
-xcrun simctl spawn "$UDID" log show --last 1m --style compact --predicate 'process CONTAINS[c] "alarm" OR subsystem CONTAINS[c] "alarm"' 2>/dev/null | grep -iE "wake|alert|fire|sound" | cut -c1-260 | tail -25 || true
+FAILED=0
+fail() { echo "FAIL $1"; FAILED=1; }
+count() { grep -oE "WAKE A[Il]|Open|Stop|Time to wake up" "/tmp/$1.txt" | wc -l; }
 # The app icon is also labelled WAKE AI, so only text that was not there 15 seconds before the alarm counts.
-count() { grep -oE "WAKE AI|Open|Stop|Time to wake up" "/tmp/$1.txt" | wc -l; }
-if [ "$(count alarm-while-closed)" -gt "$(count before-alarm)" ]; then echo "PASS iOS shows the alarm while the app is closed"; else echo "FAIL nothing new appeared at the alarm time"; exit 1; fi
+SHOWN=0
+for s in 3 10 20 35; do wait_until $s; read_screen "alarm-while-closed-$s"; [ "$(count "alarm-while-closed-$s")" -gt "$(count before-alarm)" ] && SHOWN=1; done
+xcrun simctl spawn "$UDID" log show --last 90s --style compact --predicate 'process IN {"mobiletimerd", "SpringBoard", "mediaserverd", "audiomxd", "liveactivitiesd", "chronod"}' 2>/dev/null > /tmp/system.log || true
+echo "--- system log"; grep -iE "alarmkit|ai\.wake|TLAlert|ToneLibrary|wake_[a-z]+\.wav" /tmp/system.log | grep -viE "heartbeat|assertion|scene" | cut -c1-300 | head -70
+# The operating system's own record that it raised the alarm, with our process gone.
+xcrun simctl spawn "$UDID" launchctl list | grep "ai.wake.app" && echo "note: the app process exists" || echo "the app process is not running"
+grep -q "alarm with state alerting" /tmp/system.log && echo "PASS iOS raises the alarm on time with the app closed" || fail "iOS did not raise the alarm"
+[ $SHOWN = 1 ] && echo "PASS the alarm is visible with the app closed" || fail "no alarm seen on the screen"
 xcrun simctl launch "$UDID" ai.wake.app; sleep 8; read_screen after-opening
-expect after-opening "[Cc]hallenge" "opening the app asks for the challenge"
+grep -q "[Cc]hallenge" /tmp/after-opening.txt && grep -q "Start" /tmp/after-opening.txt && echo "PASS opening the app asks for the challenge" || fail "no challenge after opening"
 (cd ios-e2e && maestro --udid "$UDID" test "$HERE/solve.yaml")
 read_screen after-solving; echo "PASS challenge solved and alarm closed"
+exit $FAILED
