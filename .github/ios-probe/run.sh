@@ -23,18 +23,21 @@ appId: test.probe
 - extendedWaitUntil: { visible: "scheduled", timeout: 20000 }
 Y
 maestro --udid $UDID test /tmp/allow.yaml
+sed 's/^- launchApp$/- launchApp: { arguments: { notify: "YES" } }/' /tmp/allow.yaml > /tmp/notify.yaml
 n=0
 while read -r name args; do
+  [ "$name" != grant ] || { xcrun simctl terminate $UDID test.probe; maestro --udid $UDID test /tmp/notify.yaml </dev/null; continue; }
   n=$((n+1)); xcrun simctl terminate $UDID test.probe 2>/dev/null; xcrun simctl launch $UDID test.probe $args </dev/null
   sleep 12; screen "$n-scheduled"; xcrun simctl terminate $UDID test.probe
-  before=$(pgrep -x SpringBoard); sleep 31; screen "$n-alerting"; sleep 25; after=$(pgrep -x SpringBoard); screen "$n-later"
+  start=$(date '+%Y-%m-%d %H:%M:%S'); before=$(pgrep -x SpringBoard); sleep 31; screen "$n-alerting"; sleep 25; after=$(pgrep -x SpringBoard); screen "$n-later"
   [ "$before" = "$after" ] && echo "RESULT $name: SpringBoard survived ($after)" || echo "RESULT $name: SpringBoard restarted ($before -> $after)"
+  xcrun simctl spawn $UDID log show --start "$start" --style compact --predicate 'process == "SpringBoard" AND (subsystem == "com.apple.ToneLibrary" OR eventMessage CONTAINS "unrecognized selector")' </dev/null 2>/dev/null > /tmp/tone.log
+  echo "RESULT $name: alarm sound played by iOS: $(grep -c 'type = alarm' /tmp/tone.log) lines; $(grep -o -- '-\[[A-Za-z_]* [^]]*\]: unrecognized selector' /tmp/tone.log | sort -u | head -2)"
+  grep -E "Successfully|didBegin|Failed|unrecognized|volume" /tmp/tone.log | sed -E 's/<TLAlert[^>]*>//g' | cut -c1-260 | awk 'NR<=10'
 done <<V
-plain -sound wake_aurora.wav
-secondary -sound wake_aurora.wav -secondary YES
-intents -sound wake_aurora.wav -intents YES
-all -sound wake_aurora.wav -secondary YES -intents YES
-all-default-sound -sound default -secondary YES -intents YES
-plain-again -sound wake_aurora.wav
+no-notifications -sound wake_aurora.wav
+grant
+with-notifications -sound wake_aurora.wav
+with-notifications-default -sound default
 V
 exit 0

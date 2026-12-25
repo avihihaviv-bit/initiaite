@@ -2,6 +2,7 @@ import SwiftUI
 import AlarmKit
 import ActivityKit
 import AppIntents
+import UserNotifications
 
 // Control experiment: the smallest possible AlarmKit app, with none of WAKE AI's code.
 struct Meta: AlarmMetadata {}
@@ -19,6 +20,7 @@ struct OpenIntent: LiveActivityIntent {
         do {
           let state = try await AlarmManager.shared.requestAuthorization()
           guard state == .authorized else { status = "denied"; return }
+          if UserDefaults.standard.bool(forKey: "notify") { status = "asking"; _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
           for a in try AlarmManager.shared.alarms { try AlarmManager.shared.cancel(id: a.id) }
           let sound = UserDefaults.standard.string(forKey: "sound") ?? "default"
           let secondary = UserDefaults.standard.bool(forKey: "secondary"), intents = UserDefaults.standard.bool(forKey: "intents")
