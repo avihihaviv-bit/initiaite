@@ -1,9 +1,16 @@
 appId: ai.wake.app
 ---
 - tapOn: { id: tab-assistant }
-- tapOn: { id: chat-input }
-- inputText: "Wake me at ${TIME}"
-- tapOn: { id: chat-send }
+# On a loaded simulator the typing driver can lose letters, so the request is typed again when it was not understood.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: { id: chat-input }
+      - eraseText: 40
+      - inputText: "Wake me at ${TIME}"
+      - waitForAnimationToEnd: { timeout: 2000 }
+      - tapOn: { id: chat-send }
+      - extendedWaitUntil: { visible: { id: proposal-confirm }, timeout: 15000 }
 - tapOn: { id: proposal-confirm }
 - waitForAnimationToEnd: { timeout: 2000 }
 - hideKeyboard: { optional: true }

@@ -11,9 +11,10 @@ xcrun simctl install "$UDID" "$APP"
 (cd ios-e2e && maestro --udid "$UDID" test "$HERE/setup.yaml")
 read_screen after-onboarding
 # Chosen only now: booting and onboarding take minutes on a shared Mac.
-T=$(python3 -c "import time; print(time.strftime('%H:%M', time.localtime(time.time()+300)))")
+T=$(python3 -c "import time; print(time.strftime('%H:%M', time.localtime(time.time()+540)))")
 (cd ios-e2e && maestro --udid "$UDID" test -e TIME="$T" "$HERE/alarm.yaml")
 read_screen alarm-created
+grep -q "Once" /tmp/alarm-created.txt && grep -q "$T" /tmp/alarm-created.txt || { echo "FAIL the alarm was not created for $T"; exit 1; }
 xcrun simctl terminate "$UDID" ai.wake.app
 echo "app closed at $(date +%T), alarm at $T"
 wait_until() { python3 - "$T" "$1" <<'PY'
