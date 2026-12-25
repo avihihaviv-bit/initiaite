@@ -1,0 +1,26 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'ai.wake'
+version = '1.0.0'
+
+android {
+  namespace "ai.wake.pose"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  androidResources {
+    noCompress 'task'
+  }
+}
+
+dependencies {
+  def camerax = '1.6.0' // same as expo-camera
+  implementation "androidx.camera:camera-camera2:$camerax"
+  implementation "androidx.camera:camera-lifecycle:$camerax"
+  implementation "androidx.camera:camera-view:$camerax"
+  implementation 'com.google.mediapipe:tasks-vision:0.10.29'
+}

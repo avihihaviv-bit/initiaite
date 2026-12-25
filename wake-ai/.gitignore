@@ -1,0 +1,13 @@
+node_modules/
+.expo/
+/android
+/ios
+dist/
+.env
+.env.local
+expo-env.d.ts
+assets/*.png
+modules/wake-alarm/android/src/main/res/raw/*.wav
+modules/wake-alarm/ios/Sounds/
+modules/*/android/build/
+*.log

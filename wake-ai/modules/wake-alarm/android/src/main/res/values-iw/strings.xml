@@ -1,0 +1,7 @@
+<resources>
+  <string name="wake_alarm_title">הגיע הזמן לקום</string>
+  <string name="wake_alarm_challenge">פתחו כדי לבצע את האתגר ולעצור את השעון</string>
+  <string name="wake_alarm_open">פתחו כדי לעצור את השעון</string>
+  <string name="wake_alarm_snooze">נודניק</string>
+  <string name="wake_alarm_channel">שעונים מצלצלים</string>
+</resources>

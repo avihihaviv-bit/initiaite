@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["WakeAlarmModule"] },
+  "android": { "modules": ["ai.wake.alarm.WakeAlarmModule"] }
+}

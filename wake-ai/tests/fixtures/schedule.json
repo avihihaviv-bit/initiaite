@@ -1,0 +1,12 @@
+[
+  {"name":"later today","tz":"Asia/Jerusalem","now":"2026-12-25T04:00:00Z","hour":7,"minute":0,"days":[5],"onceDate":null,"next":"2026-12-25T05:00:00Z"},
+  {"name":"exactly now rolls a week","tz":"Asia/Jerusalem","now":"2026-12-25T05:00:00Z","hour":7,"minute":0,"days":[5],"onceDate":null,"next":"2027-01-01T05:00:00Z"},
+  {"name":"next listed weekday","tz":"Asia/Jerusalem","now":"2026-12-25T10:00:00Z","hour":6,"minute":30,"days":[0,1,2,3,4],"onceDate":null,"next":"2026-12-27T04:30:00Z"},
+  {"name":"one time future","tz":"Asia/Jerusalem","now":"2026-12-25T10:00:00Z","hour":6,"minute":30,"days":[],"onceDate":"2026-12-26","next":"2026-12-26T04:30:00Z"},
+  {"name":"one time past","tz":"Asia/Jerusalem","now":"2026-12-25T10:00:00Z","hour":6,"minute":30,"days":[],"onceDate":"2026-12-25","next":null},
+  {"name":"keeps wall time across DST start","tz":"America/New_York","now":"2026-03-07T13:00:00Z","hour":7,"minute":0,"days":[0,1,2,3,4,5,6],"onceDate":null,"next":"2026-03-08T11:00:00Z"},
+  {"name":"skipped hour moves forward","tz":"America/New_York","now":"2026-03-08T05:00:00Z","hour":2,"minute":30,"days":[0],"onceDate":null,"next":"2026-03-08T07:30:00Z"},
+  {"name":"repeated hour rings at the first pass","tz":"America/New_York","now":"2026-11-01T04:00:00Z","hour":1,"minute":30,"days":[0],"onceDate":null,"next":"2026-11-01T05:30:00Z"},
+  {"name":"repeated hour does not ring twice","tz":"America/New_York","now":"2026-11-01T05:30:00Z","hour":1,"minute":30,"days":[0],"onceDate":null,"next":"2026-11-08T06:30:00Z"},
+  {"name":"year boundary","tz":"UTC","now":"2026-12-31T23:59:00Z","hour":0,"minute":0,"days":[0,1,2,3,4,5,6],"onceDate":null,"next":"2027-01-01T00:00:00Z"}
+]

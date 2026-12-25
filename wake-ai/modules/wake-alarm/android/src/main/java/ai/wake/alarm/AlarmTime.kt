@@ -1,0 +1,33 @@
+package ai.wake.alarm
+
+import java.util.Calendar
+import java.util.GregorianCalendar
+import java.util.TimeZone
+
+/** Twin of src/domain/schedule.ts. Both are tested against tests/fixtures/schedule.json. */
+object AlarmTime {
+  /** `days` uses 0 = Sunday. An empty list means a one-time alarm on `onceDate` (YYYY-MM-DD). */
+  fun next(hour: Int, minute: Int, days: List<Int>, onceDate: String?, now: Long, zone: TimeZone = TimeZone.getDefault()): Long? {
+    if (days.isEmpty()) {
+      val parts = onceDate?.split("-")?.mapNotNull { it.toIntOrNull() }
+      if (parts?.size != 3) return null
+      return wall(zone, parts[0], parts[1] - 1, parts[2], hour, minute).takeIf { it > now }
+    }
+    val today = GregorianCalendar(zone).apply { timeInMillis = now }
+    for (offset in 0..7) {
+      val at = wall(zone, today.get(Calendar.YEAR), today.get(Calendar.MONTH), today.get(Calendar.DAY_OF_MONTH) + offset, hour, minute)
+      val weekday = GregorianCalendar(zone).apply { timeInMillis = at }.get(Calendar.DAY_OF_WEEK) - 1
+      if (at > now && weekday in days) return at
+    }
+    return null
+  }
+
+  private fun wall(zone: TimeZone, year: Int, month: Int, day: Int, hour: Int, minute: Int): Long {
+    val c = GregorianCalendar(zone).apply { clear(); set(year, month, day, hour, minute, 0) }
+    val at = c.timeInMillis
+    // When clocks go back an hour happens twice and Calendar picks the second. Ring at the first.
+    val earlier = GregorianCalendar(zone).apply { timeInMillis = at - 3_600_000 }
+    val same = earlier.get(Calendar.HOUR_OF_DAY) == c.get(Calendar.HOUR_OF_DAY) && earlier.get(Calendar.MINUTE) == c.get(Calendar.MINUTE)
+    return if (same) earlier.timeInMillis else at
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "WAKE AI",
+    "slug": "wake-ai",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "wakeai",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0A0D1A",
+    "ios": {
+      "bundleIdentifier": "ai.wake.app",
+      "supportsTablet": false,
+      "entitlements": { "com.apple.developer.usernotifications.time-sensitive": true },
+      "infoPlist": {
+        "NSAlarmKitUsageDescription": "WAKE AI schedules the alarms you create so they ring even in silent mode and Focus.",
+        "NSCameraUsageDescription": "The camera counts your push-ups and squats and scans your QR code. Images are analysed on this device and never stored.",
+        "NSMicrophoneUsageDescription": "The microphone is used only while you say your wake-up phrase or talk to the assistant.",
+        "NSSpeechRecognitionUsageDescription": "Speech is turned into text for the voice challenge and the assistant.",
+        "NSMotionUsageDescription": "Motion is used to count shakes in the shake challenge.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "ai.wake.app",
+      "allowBackup": false,
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-foreground.png", "monochromeImage": "./assets/monochrome.png", "backgroundColor": "#0E1226" },
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"]
+    },
+    "web": { "output": "single", "bundler": "metro" },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      ["expo-localization", { "supportsRTL": true }],
+      ["expo-camera", { "recordAudioAndroid": false }],
+      ["expo-splash-screen", { "backgroundColor": "#0A0D1A", "image": "./assets/splash.png", "imageWidth": 140 }]
+    ],
+    "experiments": { "typedRoutes": false, "reactCompiler": false }
+  }
+}

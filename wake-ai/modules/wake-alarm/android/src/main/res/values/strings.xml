@@ -1,0 +1,7 @@
+<resources>
+  <string name="wake_alarm_title">Time to wake up</string>
+  <string name="wake_alarm_challenge">Open to do your challenge and stop the alarm</string>
+  <string name="wake_alarm_open">Open to stop the alarm</string>
+  <string name="wake_alarm_snooze">Snooze</string>
+  <string name="wake_alarm_channel">Ringing alarms</string>
+</resources>
