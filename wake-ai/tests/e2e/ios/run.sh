@@ -32,10 +32,14 @@ count() { grep -oE "WAKE A[Il]|Open|Stop|Time to wake up" "/tmp/$1.txt" | wc -l;
 SHOWN=0
 for s in 3 10 20 35; do wait_until $s; read_screen "alarm-while-closed-$s"; [ "$(count "alarm-while-closed-$s")" -gt "$(count before-alarm)" ] && SHOWN=1; done
 xcrun simctl spawn "$UDID" log show --last 90s --style compact --predicate 'process IN {"mobiletimerd", "SpringBoard", "mediaserverd", "audiomxd", "liveactivitiesd", "chronod"}' 2>/dev/null > /tmp/system.log || true
-echo "--- system log"; grep -iE "alarmkit|ai\.wake|TLAlert|ToneLibrary|wake_[a-z]+\.wav" /tmp/system.log | grep -viE "heartbeat|assertion|scene" | cut -c1-300 | head -70
+echo "--- system log"; grep -E "Firing event|state alerting|fired alarmkit|type = alarm|_startPlayback|_didBeginPlaying|Failed to (begin|play)|rate" /tmp/system.log > /tmp/short.log || true
+cut -c1-420 /tmp/short.log | sed -n '1,30p'
+echo "--- SpringBoard processes seen"; grep -oE "SpringBoard\[[0-9]+" /tmp/system.log | sort | uniq -c || true
+echo "--- crash reports"; python3 "$HERE/crashes.py" || true
 # The operating system's own record that it raised the alarm, with our process gone.
 xcrun simctl spawn "$UDID" launchctl list | grep "ai.wake.app" && echo "note: the app process exists" || echo "the app process is not running"
 grep -q "alarm with state alerting" /tmp/system.log && echo "PASS iOS raises the alarm on time with the app closed" || fail "iOS did not raise the alarm"
+grep -qE "type = alarm; externalToneFileURL.*wake_" /tmp/system.log && echo "PASS iOS plays our alarm sound with the app closed" || fail "our sound was not played"
 [ $SHOWN = 1 ] && echo "PASS the alarm is visible with the app closed" || fail "no alarm seen on the screen"
 xcrun simctl launch "$UDID" ai.wake.app; sleep 8; read_screen after-opening
 grep -q "[Cc]hallenge" /tmp/after-opening.txt && grep -q "Start" /tmp/after-opening.txt && echo "PASS opening the app asks for the challenge" || fail "no challenge after opening"
