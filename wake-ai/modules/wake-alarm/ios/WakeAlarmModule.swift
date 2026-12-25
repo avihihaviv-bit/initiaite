@@ -81,7 +81,7 @@ public class WakeAlarmModule: Module {
       self.gentle = gentle
       self.level = 1
       p.volume = gentle ? 0.15 : 1
-      p.play()
+      guard p.play() else { throw SoundRefused() }
       if gentle { p.setVolume(1, fadeDuration: 25) }
       self.player = p
       UNUserNotificationCenter.current().removeAllDeliveredNotifications()
@@ -164,4 +164,8 @@ public class WakeAlarmModule: Module {
 
 final class SoundMissing: Exception {
   override var reason: String { "The alarm sound is missing from the app bundle" }
+}
+
+final class SoundRefused: Exception {
+  override var reason: String { "iOS did not let the app play sound right now" }
 }

@@ -147,7 +147,14 @@ async function checkIos() {
 async function startIosRing(ring: Ring) {
   const alarm = state.alarms.find(a => a.id === ring.alarmId);
   set({ ring, snoozed: null });
-  await Native?.startRinging(soundFor(alarm?.soundId ?? 'aurora'), alarm?.gentle ?? false);
+  await startSound(ring, soundFor(alarm?.soundId ?? 'aurora'), alarm?.gentle ?? false);
+}
+/** iOS can refuse the audio session, for example during a phone call. Rescheduling silences the system's own alarm, so it waits until ours is heard. */
+async function startSound(ring: Ring, sound: string, gentle: boolean): Promise<void> {
+  try { await Native?.startRinging(sound, gentle); } catch {
+    setTimeout(() => { if (state.ring === ring) void startSound(ring, sound, gentle); }, 3000);
+    return;
+  }
   await reschedule();
 }
 
