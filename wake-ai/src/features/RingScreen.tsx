@@ -7,7 +7,7 @@ import { wakeId, type Ring } from '../domain/ring';
 import { Native } from '../services/native';
 import { finishRing, recordAttempt, snoozeRing, useStore } from '../services/store';
 import { Icon, Logo } from '../ui/Icon';
-import { buzz, Button, Ltr, Txt } from '../ui/kit';
+import { Appear, buzz, Button, Ltr, Txt } from '../ui/kit';
 import { clockAt, dateText } from '../ui/format';
 import { space, useT, useTheme } from '../ui/theme';
 import { useNow } from '../ui/useNow';
@@ -65,10 +65,10 @@ export function AwakeScreen({ ring, onClose }: { ring: Ring; onClose: () => void
     <View testID="awake-screen" style={{ flex: 1, backgroundColor: c.bg, padding: space.xl, justifyContent: 'center', gap: space.l, direction: t.rtl ? 'rtl' : 'ltr' }}>
       <LinearGradient colors={[...c.glow]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       <View style={{ alignItems: 'center', gap: space.m }}>
-        <Icon name="check" size={88} color={c.good} />
+        <Appear pop><Icon name="check" size={88} color={c.good} /></Appear>
         <Txt v="title" center>{t.awake}</Txt>
         {w?.dismissedAt ? <Txt color={c.dim} center>{t.upAfter(Math.floor((w.dismissedAt - w.scheduledAt) / 60_000))}</Txt> : null}
-        {w ? <Ltr v="heading" color={c.cyan}>{t.xpGained(xpForWake(w))}</Ltr> : null}
+        {w ? <Appear delay={120}><Ltr v="heading" color={c.cyan}>{t.xpGained(xpForWake(w))}</Ltr></Appear> : null}
         {unlocked.map(id => <Txt key={id} v="strong" color={c.warn} center>{`${t.unlocked}: ${t.achievements[id as keyof typeof t.achievements]?.[0] ?? id}`}</Txt>)}
       </View>
       <Button title={t.done} onPress={onClose} testID="awake-close" />

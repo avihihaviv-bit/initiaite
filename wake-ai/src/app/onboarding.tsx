@@ -6,7 +6,7 @@ import { preparePermissions } from '../features/ChallengePicker';
 import { SoundPicker } from '../features/SoundPicker';
 import { requestAlarmPermission, blankAlarm, saveAlarm, setPref, useStore } from '../services/store';
 import { Icon, Logo } from '../ui/Icon';
-import { Button, Card, Chip, Ltr, Row, Screen, Txt, Wrap } from '../ui/kit';
+import { Appear, Button, Card, Chip, Ltr, Row, Screen, Txt, Wrap } from '../ui/kit';
 import { clock } from '../ui/format';
 import { space, useT, useTheme } from '../ui/theme';
 import { Wheel } from '../ui/Wheel';
@@ -38,6 +38,6 @@ export default function Onboarding() {
   const page = pages[step] as { body: React.ReactNode; disabled?: boolean; action?: { title: string; run: () => Promise<void> } };
   return (
     <Screen glow footer={<View>{Dots}<Button testID="onboard-next" title={page.action?.title ?? t.next} disabled={page.disabled || busy} onPress={() => (page.action ? void page.action.run() : next())} />
-      {step > 0 && <Row><Button kind="plain" title={t.back} style={{ flex: 1 }} onPress={() => setStep(step - 1)} />{step === 6 ? <Button kind="plain" title={t.skip} testID="onboard-skip" style={{ flex: 1 }} onPress={() => void finish(false)} /> : step === 5 && !asked ? <Button kind="plain" title={t.notNow} style={{ flex: 1 }} onPress={next} /> : null}</Row>}</View>}>{page.body}</Screen>
+      {step > 0 && <Row><Button kind="plain" title={t.back} style={{ flex: 1 }} onPress={() => setStep(step - 1)} />{step === 6 ? <Button kind="plain" title={t.skip} testID="onboard-skip" style={{ flex: 1 }} onPress={() => void finish(false)} /> : step === 5 && !asked ? <Button kind="plain" title={t.notNow} style={{ flex: 1 }} onPress={next} /> : null}</Row>}</View>}><Appear key={step} style={{ flex: 1 }}>{page.body}</Appear></Screen>
   );
 }

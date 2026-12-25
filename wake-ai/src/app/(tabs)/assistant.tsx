@@ -6,7 +6,7 @@ import type { Proposal } from '../../domain/assistant';
 import { ask, cloudReady, createChallenge } from '../../services/assistant';
 import { Speech } from '../../services/native';
 import { blankAlarm, getState, removeAlarm, saveAlarm, setPref, useStore } from '../../services/store';
-import { Button, Card, Chip, Field, IconButton, Ltr, Row, Screen, Txt, Wrap } from '../../ui/kit';
+import { Appear, Button, Card, Chip, Field, IconButton, Ltr, Row, Screen, Txt, Wrap } from '../../ui/kit';
 import { clock, repeatText } from '../../ui/format';
 import { radius, space, useT, useTheme } from '../../ui/theme';
 
@@ -72,11 +72,11 @@ export default function Assistant() {
         <ScrollView ref={list} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })} contentContainerStyle={{ gap: space.m, flexGrow: 1 }}>
           {!log.length && <View style={{ gap: space.l, paddingTop: space.xl }}><Txt v="title">{t.assistantHello}</Txt><Wrap>{t.assistantExamples.map(e => <Chip key={e} role="button" title={e} onPress={() => void send(e)} />)}</Wrap></View>}
           {log.map(m => (
-            <View key={m.id} style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'stretch', maxWidth: m.role === 'user' ? '85%' : '100%', gap: space.s }}>
+            <Appear key={m.id} style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'stretch', maxWidth: m.role === 'user' ? '85%' : '100%', gap: space.s }}>
               {m.note && <Txt v="small" color={c.warn}>{m.note}</Txt>}
               {m.text ? <View style={m.role === 'user' ? { backgroundColor: c.button, borderRadius: radius.m, padding: space.m } : undefined}><Txt color={m.role === 'user' ? c.onAccent : c.text}>{m.text}</Txt></View> : null}
               {m.proposal && <ProposalCard p={m.proposal} state={m.state} onAnswer={yes => void answer(m, yes)} />}
-            </View>
+            </Appear>
           ))}
           {busy && <Txt color={c.dim}>{t.thinking}</Txt>}
         </ScrollView>

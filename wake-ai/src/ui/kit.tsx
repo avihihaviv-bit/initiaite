@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useRef, type ReactNode } from 'react';
-import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { cubicBezier, FadeIn, FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
 import { radius, space, useT, useTheme } from './theme';
@@ -25,15 +26,22 @@ export const Ltr = ({ v, color, style, children, testID, start }: { /** Hug the 
 export const tap = () => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {}); };
 export const buzz = (ok: boolean) => { if (Platform.OS !== 'web') void Haptics.notificationAsync(ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {}); };
 
+const EASE = cubicBezier(0.23, 1, 0.32, 1);
+/** New content arriving: a step, a reply, a result. `pop` is for the rare moment worth celebrating. */
+export function Appear({ children, pop, delay = 0, style }: { children: ReactNode; pop?: boolean; delay?: number; style?: StyleProp<ViewStyle> }) {
+  const reduced = useReducedMotion();
+  const enter = reduced ? FadeIn.duration(150) : pop ? ZoomIn.springify().duration(400).dampingRatio(0.8).withInitialValues({ transform: [{ scale: 0.9 }] }) : FadeInDown.duration(220).withInitialValues({ opacity: 0, transform: [{ translateY: 10 }] });
+  return <Animated.View entering={enter.delay(delay)} style={style}>{children}</Animated.View>;
+}
+
 export function Touch({ onPress, children, style, label, disabled, testID, role = 'button', selected, onLongPress }: { onPress?: () => void; onLongPress?: () => void; children: ReactNode; style?: StyleProp<ViewStyle>; label?: string; disabled?: boolean; testID?: string; role?: 'button' | 'radio' | 'checkbox' | 'tab'; selected?: boolean }) {
-  const scale = useRef(new Animated.Value(1)).current;
+  const [down, setDown] = useState(false), reduced = useReducedMotion();
   // `flex` belongs to the outer pressable; on the inner view it would collapse an explicit height.
   const { flex, ...inner } = StyleSheet.flatten(style) ?? {};
-  const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: Platform.OS !== 'web', speed: 60, bounciness: 0 }).start();
   return (
     <Pressable testID={testID} accessibilityRole={role} accessibilityLabel={label} accessibilityState={{ disabled: !!disabled, selected, checked: role === 'button' ? undefined : selected }} disabled={disabled}
-      onPressIn={() => to(0.97)} onPressOut={() => to(1)} onLongPress={onLongPress} onPress={() => { tap(); onPress?.(); }} style={flex ? { flex } : undefined}>
-      <Animated.View style={[inner, !!flex && { flexGrow: 1 }, { transform: [{ scale }], opacity: disabled ? 0.45 : 1 }]}>{children}</Animated.View>
+      onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} onLongPress={onLongPress} onPress={() => { tap(); onPress?.(); }} style={flex ? { flex } : undefined}>
+      <Animated.View style={[inner, !!flex && { flexGrow: 1 }, { transform: [{ scale: down && !reduced ? 0.97 : 1 }], opacity: disabled ? 0.45 : down && reduced ? 0.8 : 1, transitionProperty: ['transform', 'opacity'], transitionDuration: 130, transitionTimingFunction: EASE }]}>{children}</Animated.View>
     </Pressable>
   );
 }
@@ -106,7 +114,7 @@ export function Field({ label, style, ...p }: TextInputProps & { label: string }
 }
 export function Progress({ value, color }: { value: number; color?: string }) {
   const c = useTheme();
-  return <View style={{ height: 6, borderRadius: 3, backgroundColor: c.raised, overflow: 'hidden' }}><View style={{ height: 6, borderRadius: 3, width: `${Math.max(0, Math.min(1, value)) * 100}%`, backgroundColor: color ?? c.violet }} /></View>;
+  return <View style={{ height: 6, borderRadius: 3, backgroundColor: c.raised, overflow: 'hidden' }}><Animated.View style={{ position: 'absolute', start: 0, transitionProperty: 'width', transitionDuration: 200, transitionTimingFunction: EASE, height: 6, borderRadius: 3, width: `${Math.max(0, Math.min(1, value)) * 100}%`, backgroundColor: color ?? c.violet }} /></View>;
 }
 export function Dialog({ visible, title, body, confirm, danger, onConfirm, onCancel }: { visible: boolean; title: string; body?: string; confirm: string; danger?: boolean; onConfirm: () => void; onCancel: () => void }) {
   const c = useTheme(), t = useT();
