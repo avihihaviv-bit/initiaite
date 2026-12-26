@@ -36,12 +36,12 @@ export function Appear({ children, pop, delay = 0, style }: { children: ReactNod
   return <Animated.View entering={enter.delay(delay)} style={style}>{children}</Animated.View>;
 }
 
-export function Touch({ onPress, children, style, label, disabled, testID, role = 'button', selected, onLongPress }: { onPress?: () => void; onLongPress?: () => void; children: ReactNode; style?: StyleProp<ViewStyle>; label?: string; disabled?: boolean; testID?: string; role?: 'button' | 'radio' | 'checkbox' | 'tab'; selected?: boolean }) {
+export function Touch({ onPress, children, style, label, disabled, testID, role = 'button', selected, expanded, onLongPress }: { expanded?: boolean; onPress?: () => void; onLongPress?: () => void; children: ReactNode; style?: StyleProp<ViewStyle>; label?: string; disabled?: boolean; testID?: string; role?: 'button' | 'radio' | 'checkbox' | 'tab'; selected?: boolean }) {
   const [down, setDown] = useState(false), reduced = useReducedMotion();
   // `flex` belongs to the outer pressable; on the inner view it would collapse an explicit height.
   const { flex, ...inner } = StyleSheet.flatten(style) ?? {};
   return (
-    <Pressable testID={testID} accessibilityRole={role} accessibilityLabel={label} accessibilityState={{ disabled: !!disabled, selected, checked: role === 'button' ? undefined : selected }} disabled={disabled}
+    <Pressable testID={testID} accessibilityRole={role} accessibilityLabel={label} accessibilityState={{ disabled: !!disabled, selected, expanded, checked: role === 'button' ? undefined : selected }} disabled={disabled}
       onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} onLongPress={onLongPress} onPress={() => { tap(); onPress?.(); }} style={flex ? { flex } : undefined}>
       <Animated.View style={[inner, !!flex && { flexGrow: 1 }, { transform: [{ scale: down && !reduced ? 0.97 : 1 }], opacity: disabled ? 0.45 : down && reduced ? 0.8 : 1, transitionProperty: ['transform', 'opacity'], transitionDuration: 130, transitionTimingFunction: EASE }]}>{children}</Animated.View>
     </Pressable>
@@ -116,9 +116,22 @@ export function Setting({ title, hint, children, onPress, testID }: { title: str
   );
   return onPress ? <Touch onPress={onPress} label={title} testID={testID}>{inner}</Touch> : inner;
 }
+/** One line that says the current choice and opens to change it, so a long form stays short. */
+export function Fold({ title, value, icon, children, testID, first }: { title: string; value: string; icon: IconName; children: ReactNode; testID: string; first?: boolean }) {
+  const c = useTheme(), [open, setOpen] = useState(false);
+  return (
+    <View style={!first && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.line }}>
+      <Touch testID={testID} label={`${title}: ${value}`} expanded={open} onPress={() => setOpen(!open)}>
+        <Row style={{ minHeight: 60 }}><Icon name={icon} size={20} color={open ? c.violet : c.dim} /><Txt v="strong">{title}</Txt><View style={{ flex: 1, alignItems: 'flex-end' }}><Txt v="small" color={c.dim} numberOfLines={1}>{value}</Txt></View>
+          <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="forward" size={16} color={c.faint} /></View></Row>
+      </Touch>
+      {open && <View style={{ gap: space.m, paddingBottom: space.l, paddingTop: space.s }}>{children}</View>}
+    </View>
+  );
+}
 export function Field({ label, style, ...p }: TextInputProps & { label: string }) {
   const c = useTheme(), t = useT();
-  return <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={c.faint} {...p} style={[{ minHeight: 50, borderRadius: radius.m, paddingHorizontal: space.l, paddingVertical: space.m, backgroundColor: c.raised, color: c.text, fontSize: 16, textAlign: t.rtl ? 'right' : 'left' }, style]} />;
+  return <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={c.faint} {...p} style={[{ minHeight: 50, borderRadius: radius.m, paddingHorizontal: space.l, paddingVertical: space.m, backgroundColor: c.raised, color: c.text, fontSize: 16, textAlign: t.rtl ? 'right' : 'left', writingDirection: t.rtl ? 'rtl' : 'ltr' }, style]} />;
 }
 export function Progress({ value, color }: { value: number; color?: string }) {
   const c = useTheme();

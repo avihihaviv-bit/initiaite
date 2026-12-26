@@ -10,6 +10,7 @@ import { syncRules } from '../services/focus';
 import { startCloud } from '../services/cloud';
 import { boot, clearFinished, useStore } from '../services/store';
 import { Button, Empty } from '../ui/kit';
+import { ToastHost } from '../ui/Toast';
 import { space, useT, useTheme } from '../ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -36,6 +37,7 @@ export default function Root() {
                   {['play/[kind]', 'history', 'settings', 'reliability', 'qr', 'save-photo', 'voice', 'focus', 'clock', 'sounds', 'wallpapers'].map(n => <Stack.Screen key={n} name={n} />)}
                 </Stack.Protected>
               </Stack>
+              <ToastHost />
               </View>
             </> : <View style={{ flex: 1, backgroundColor: c.bg }} />}
     </SafeAreaProvider>

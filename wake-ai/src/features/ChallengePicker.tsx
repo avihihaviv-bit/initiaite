@@ -55,18 +55,17 @@ export function ChallengePicker({ value, onChange, noNone }: { value: ChallengeC
 
 /** The ordered list of challenges of one alarm: the first plus any number of further ones. */
 export function MissionList({ first, more, onChange }: { first: ChallengeConfig; more: ChallengeConfig[]; onChange: (first: ChallengeConfig, more: ChallengeConfig[]) => void }) {
-  const t = useT(), c = useTheme(), [open, setOpen] = useState(0), all = [first, ...more];
+  const t = useT(), c = useTheme(), [open, setOpen] = useState(-1), all = [first, ...more];
   const put = (list: ChallengeConfig[]) => { const [a, ...rest] = list; onChange(a ?? { kind: 'none', difficulty: 'easy', count: 0 }, rest); };
-  if (first.kind === 'none' && !more.length) return <ChallengePicker value={first} onChange={x => put([x])} />;
   return (
     <View style={{ gap: space.m }}>
       {all.map((m, i) => (
         <View key={i} style={{ gap: space.m, borderRadius: radius.m, backgroundColor: open === i ? 'transparent' : c.raised, padding: open === i ? 0 : space.m }}>
-          <Touch label={`${t.mission(i + 1)}: ${amount(m, t)}`} testID={`mission-${i}`} onPress={() => setOpen(open === i ? -1 : i)}><Row><Icon name={m.kind} color={c.violet} /><Txt v="strong" style={{ flex: 1 }}>{amount(m, t)}</Txt>{all.length > 1 && <IconButton name="trash" color={c.bad} label={t.removeMission} onPress={() => { put(all.filter((_, k) => k !== i)); setOpen(0); }} />}</Row></Touch>
+          <Touch expanded={open === i} label={`${t.mission(i + 1)}: ${amount(m, t)}`} testID={`mission-${i}`} onPress={() => setOpen(open === i ? -1 : i)}><Row><Icon name={m.kind} color={c.violet} /><Txt v="strong" style={{ flex: 1 }}>{amount(m, t)}</Txt><View style={{ transform: [{ rotate: open === i ? '-90deg' : '90deg' }] }}><Icon name="forward" size={16} color={c.faint} /></View>{all.length > 1 && <IconButton name="trash" color={c.bad} label={t.removeMission} onPress={() => { put(all.filter((_, k) => k !== i)); setOpen(0); }} />}</Row></Touch>
           {open === i && <ChallengePicker noNone={all.length > 1} value={m} onChange={x => put(all.map((y, k) => (k === i ? x : y)))} />}
         </View>
       ))}
-      {all.length < 5 && <Button kind="soft" icon="plus" testID="add-mission" title={t.addMission} onPress={() => { put([...all, { kind: all.some(m => m.kind === 'math') ? 'memory' : 'math', difficulty: 'easy', count: 2 }]); setOpen(all.length); }} />}
+      {all.length < 5 && first.kind !== 'none' && <Button kind="soft" icon="plus" testID="add-mission" title={t.addMission} onPress={() => { put([...all, { kind: all.some(m => m.kind === 'math') ? 'memory' : 'math', difficulty: 'easy', count: 2 }]); setOpen(all.length); }} />}
       {all.length > 1 && <Txt v="small" color={c.dim}>{t.missionsHint}</Txt>}
     </View>
   );

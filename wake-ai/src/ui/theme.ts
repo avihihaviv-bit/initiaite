@@ -3,9 +3,9 @@ import { strings } from '../i18n';
 import { useStore } from '../services/store';
 
 const dark = {
-  bg: '#080B16', card: '#11162A', raised: '#1A2140', line: '#252D50', text: '#F1F3FF', dim: '#9CA6CB', faint: '#6C769E',
+  bg: '#000000', card: '#0F0F12', raised: '#1C1C21', line: '#2C2C33', text: '#F5F5F7', dim: '#A6A6B0', faint: '#85858F',
   violet: '#8F7DFF', blue: '#4C8DFF', cyan: '#45D3EA', good: '#4FDDA0', warn: '#FFB85C', bad: '#FF7285', onAccent: '#FFFFFF', button: '#6D5BF2',
-  glow: ['#2A2168', '#12204F', '#080B16'] as const, isDark: true,
+  glow: ['#000000', '#000000', '#000000'] as const, isDark: true,
 };
 export type Theme = Omit<typeof dark, 'glow'> & { glow: readonly [string, string, string] };
 const light: Theme = {

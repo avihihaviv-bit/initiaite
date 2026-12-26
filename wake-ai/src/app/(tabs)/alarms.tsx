@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
-import { nextOccurrence, skipping } from '../../domain/schedule';
+import { nextOccurrence, onceDateFor, skipping } from '../../domain/schedule';
 import { amount } from '../../services/drafts';
-import { duplicateAlarm, pauseAll, removeAlarm, saveAlarm, skipNext, unskip, useStore } from '../../services/store';
+import { pauseAll, removeAlarm, saveAlarm, skipNext, unskip, useStore } from '../../services/store';
 import { Icon } from '../../ui/Icon';
 import { Button, Card, Chip, Empty, Wrap, IconButton, Ltr, Row, Screen, Toggle, Touch, Txt } from '../../ui/kit';
 import { clock, clockAt, countdown, dateText, repeatText } from '../../ui/format';
+import { toast } from '../../ui/Toast';
 import { space, useT, useTheme } from '../../ui/theme';
 import { useNow } from '../../ui/useNow';
 
@@ -25,10 +26,9 @@ export default function Alarms() {
               <Touch style={{ flex: 1 }} label={`${t.edit} ${time} ${a.label}`} onPress={() => router.push(`/alarm/${a.id}`)}>
                 <View style={{ opacity: a.enabled ? 1 : 0.55, alignItems: 'flex-start' }}><Ltr v="big">{time}</Ltr>{a.label ? <Txt v="strong">{a.label}</Txt> : null}<Txt v="small" color={c.dim}>{repeatText(a, t, now)}</Txt></View>
               </Touch>
-              <Toggle testID="alarm-toggle" label={`${time} ${a.label}`} value={a.enabled} onChange={enabled => void saveAlarm({ ...a, enabled })} />
+              <Toggle testID="alarm-toggle" label={`${time} ${a.label}`} value={a.enabled} onChange={enabled => void saveAlarm({ ...a, enabled }).then(() => { const next = enabled && nextOccurrence({ ...a, enabled, onceDate: a.days.length ? null : onceDateFor(a.hour, a.minute, new Date()) }, new Date()); if (next) toast(t.ringsIn(countdown(next.getTime() - Date.now(), t))); })} />
             </Row>
-            <Row style={{ gap: space.s }}><Icon name={a.challenge.kind} size={18} color={c.violet} /><Txt v="small" color={c.dim} style={{ flex: 1 }}>{`${[a.challenge, ...a.options.more].map(m => amount(m, t)).join(' + ')}${at ? ` · ${countdown(at.getTime() - now.getTime(), t)}` : ''}`}</Txt>
-              <IconButton name="copy" label={`${t.duplicate} ${time}`} onPress={() => void duplicateAlarm(a)} /></Row>
+            <Row style={{ gap: space.s }}><Icon name={a.challenge.kind} size={18} color={c.violet} /><Txt v="small" color={c.dim} style={{ flex: 1 }}>{`${[a.challenge, ...a.options.more].map(m => amount(m, t)).join(' + ')}${at ? ` · ${countdown(at.getTime() - now.getTime(), t)}` : ''}`}</Txt></Row>
             {(a.options.pre || a.options.follow) && <Txt v="small" color={c.dim}>{[a.options.pre && t.preLine(a.options.pre.minutes), a.options.follow && t.followLine(a.options.follow.times, a.options.follow.every)].filter(Boolean).join(' · ')}</Txt>}
             {a.enabled && a.days.length > 0 && !paused && (skipping(a, now) && at ? <Row><Txt v="small" color={c.warn} style={{ flex: 1 }}>{t.skippedUntil(dateText(at, t))}</Txt><Chip role="button" title={t.unskip} onPress={() => void unskip(a)} /></Row> : <Wrap><Chip role="button" title={t.skipOnce} testID="skip-next" onPress={() => void skipNext(a)} /></Wrap>)}
           </Card>

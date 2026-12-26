@@ -9,7 +9,7 @@ import { amount } from '../../services/drafts';
 import { cancelFollowUps, cancelSnooze, saveAlarm, stopGentle, useStore } from '../../services/store';
 import { activeUntil } from '../../domain/focus';
 import { Icon, type IconName } from '../../ui/Icon';
-import { Button, Card, IconButton, Ltr, Progress, Row, Screen, Touch, Txt } from '../../ui/kit';
+import { Button, Card, IconButton, Ltr, Progress, Row, Screen, Toggle, Touch, Txt } from '../../ui/kit';
 import { clock, clockAt, countdown, dateText } from '../../ui/format';
 import type { Strings } from '../../i18n';
 import { radius, space, useT, useTheme } from '../../ui/theme';
@@ -24,11 +24,8 @@ export default function Home() {
   const list = alarms.filter(a => !a.options.temp), checks = alarms.filter(a => a.options.temp === 'follow'), next = soonest(list, now), blocking = Math.max(0, ...prefs['device.focus'].map(f => activeUntil(f, now) ?? 0)), last = wakes[wakes.length - 1], s = streak(wakes), lv = levelFor(totalXp(wakes, attempts));
   const h = now.getHours(), hello = h < 5 ? t.greeting.night : h < 12 ? t.greeting.morning : h < 18 ? t.greeting.day : t.greeting.evening;
   return (
-    <Screen glow right={<IconButton name="gear" label={t.settings} testID="open-settings" onPress={() => router.push('/settings')} />} title={prefs.name ? `${hello}, ${prefs.name}` : hello}>
-      <View style={{ alignItems: 'center', paddingVertical: space.l }}>
-        <Ltr v="hero" testID="home-clock">{clockAt(now, prefs.clock24)}</Ltr>
-        <Txt color={c.dim}>{dateText(now, t)}</Txt>
-      </View>
+    <Screen right={<IconButton name="gear" label={t.settings} testID="open-settings" onPress={() => router.push('/settings')} />} title={prefs.name ? `${hello}, ${prefs.name}` : hello}>
+      <Row style={{ gap: space.s }}><Ltr v="strong" testID="home-clock">{clockAt(now, prefs.clock24)}</Ltr><Txt color={c.dim}>{dateText(now, t)}</Txt></Row>
 
       {health && !health.ok && <Card onPress={() => router.push('/reliability')} label={t.needsAttention} testID="reliability-warning" style={{ borderWidth: 1, borderColor: c.warn }}><Row><Icon name="warning" color={c.warn} /><View style={{ flex: 1 }}><Txt v="strong">{t.needsAttention}</Txt><Txt v="small" color={c.dim}>{t.needsAttentionHint}</Txt></View></Row></Card>}
       {snoozed && <Card><Row><Txt v="strong" style={{ flex: 1 }}>{t.snoozedUntil(clockAt(snoozed.until, prefs.clock24))}</Txt><Button kind="soft" title={t.cancelSnooze} onPress={() => void cancelSnooze()} /></Row></Card>}
@@ -38,10 +35,12 @@ export default function Home() {
 
       <Card style={{ padding: space.xl, gap: space.m }} testID="next-alarm">
         {next ? <>
-          <Row><Txt v="small" color={c.dim} style={{ flex: 1 }}>{next.alarm.label || t.nextAlarm}</Txt><Txt v="small" color={c.cyan} testID="countdown">{countdown(next.at.getTime() - now.getTime(), t)}</Txt></Row>
-          <Ltr start v="hero" style={{ fontSize: 64, lineHeight: 72 }}>{clock(next.alarm.hour, next.alarm.minute, prefs.clock24)}</Ltr>
-          <Row style={{ gap: space.s }}><Icon name={next.alarm.challenge.kind} size={20} color={c.violet} /><Txt v="small" color={c.dim}>{`${t.wakeWith}: ${[next.alarm.challenge, ...next.alarm.options.more].map(m => amount(m, t)).join(' + ')}`}</Txt></Row>
-          <Row style={{ marginTop: space.s }}><Button kind="soft" title={t.turnOff} style={{ flex: 1 }} testID="home-toggle" onPress={() => void saveAlarm({ ...next.alarm, enabled: false })} /><Button title={t.edit} style={{ flex: 1 }} onPress={() => router.push(`/alarm/${next.alarm.id}`)} /></Row>
+          <Row><Txt v="small" color={c.dim} style={{ flex: 1 }}>{next.alarm.label || t.nextAlarm}</Txt><Toggle testID="home-toggle" label={t.turnOff} value onChange={() => void saveAlarm({ ...next.alarm, enabled: false })} /></Row>
+          <Touch testID="next-edit" label={`${t.edit} ${clock(next.alarm.hour, next.alarm.minute, prefs.clock24)}`} onPress={() => router.push(`/alarm/${next.alarm.id}`)}><View style={{ gap: space.m }}>
+            <Ltr start v="hero">{clock(next.alarm.hour, next.alarm.minute, prefs.clock24)}</Ltr>
+            <Txt v="strong" color={c.cyan} testID="countdown">{countdown(next.at.getTime() - now.getTime(), t)}</Txt>
+            <Row style={{ gap: space.s }}><Icon name={next.alarm.challenge.kind} size={20} color={c.violet} /><Txt v="small" color={c.dim} style={{ flex: 1 }}>{`${t.wakeWith}: ${[next.alarm.challenge, ...next.alarm.options.more].map(m => amount(m, t)).join(' + ')}`}</Txt><Icon name={t.rtl ? 'backward' : 'forward'} size={18} color={c.faint} /></Row>
+          </View></Touch>
         </> : <><Txt v="heading">{t.noNext}</Txt><Txt color={c.dim}>{t.noNextHint}</Txt>{list[0] && <Button kind="soft" testID="home-toggle" title={`${t.turnOn} ${clock(list[0].hour, list[0].minute, prefs.clock24)}`} onPress={() => list[0] && void saveAlarm({ ...list[0], enabled: true })} />}</>}
       </Card>
       <Row><Button icon="mic" title={t.byVoice} testID="voice-alarm" style={{ minWidth: 130 }} kind="soft" onPress={() => router.push('/voice')} /><View style={{ flex: 1 }}><Button icon="plus" title={t.newAlarm} testID="new-alarm" onPress={() => router.push('/alarm/new')} /></View></Row>

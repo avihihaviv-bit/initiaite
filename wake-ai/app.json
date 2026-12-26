@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "scheme": "wakeai",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#0A0D1A",
+    "backgroundColor": "#000000",
     "ios": {
       "bundleIdentifier": "ai.wake.app",
       "supportsTablet": false,
@@ -35,7 +35,7 @@
       "expo-secure-store",
       ["expo-localization", { "supportsRTL": true }],
       ["expo-camera", { "recordAudioAndroid": false }],
-      ["expo-splash-screen", { "backgroundColor": "#0A0D1A", "image": "./assets/splash.png", "imageWidth": 140 }]
+      ["expo-splash-screen", { "backgroundColor": "#000000", "image": "./assets/splash.png", "imageWidth": 140 }]
     ],
     "experiments": { "typedRoutes": false, "reactCompiler": false }
   }

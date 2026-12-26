@@ -4,6 +4,7 @@ export const moreEn = {
   countOf: (n: number, name: string) => `${n} × ${name}`,
   ago: 'ago', add: 'Add', remove: 'Remove', name: 'Name', stop: 'Stop', pause: 'Pause', resume: 'Resume', reset: 'Reset', custom: 'Custom', none: 'None', amount: 'Amount', less: 'Less', moreWord: 'More', all: 'All',
   // editor
+  ringsIn: (x: string) => `Alarm set: ${x}`, deletedNote: 'Alarm deleted', undo: 'Undo', soundAndTouch: 'Sound', snoozeRow: 'Snooze', styleRow: 'Alarm screen',
   missions: 'Challenges', mission: (n: number) => `Challenge ${n}`, addMission: 'Add another challenge', removeMission: 'Remove this challenge', missionsHint: 'They run one after the other. The alarm stops after the last.', groupMind: 'Think', groupGames: 'Games', groupBody: 'Move', groupHome: 'Get out of bed', groupOther: 'Other', tryIt: 'Try it now', sentence: 'Sentence to type',
   preview: 'Preview', previewRing: 'See the alarm screen', closePreview: 'Close preview', soundGroups: { gentle: 'Gentle', nature: 'Nature', loud: 'Loud', electronic: 'Electronic' } as Record<string, string>, ownSounds: 'Your files', stopSound: 'Stop',
   streaming: 'Songs from Spotify or Apple Music cannot be used: neither lets another app ring with them. An audio file you own works, offline too.',
@@ -55,6 +56,7 @@ export const moreHe: typeof moreEn = {
   apps: { instagram: 'אינסטגרם', tiktok: 'טיקטוק', youtube: 'יוטיוב', facebook: 'פייסבוק', whatsapp: 'וואטסאפ', twitter: 'X', snapchat: 'סנאפצ׳ט', telegram: 'טלגרם', reddit: 'רדיט', netflix: 'נטפליקס', discord: 'דיסקורד' },
   countOf: (n, name) => `${n} ${name}`,
   ago: 'לפני', add: 'הוספה', remove: 'הסרה', name: 'שם', stop: 'עצירה', pause: 'השהיה', resume: 'המשך', reset: 'איפוס', custom: 'אחר', none: 'ללא', amount: 'כמות', less: 'פחות', moreWord: 'יותר', all: 'הכול',
+  ringsIn: x => `השעון נקבע: ${x}`, deletedNote: 'השעון נמחק', undo: 'ביטול', soundAndTouch: 'צליל', snoozeRow: 'נודניק', styleRow: 'מסך הצלצול',
   missions: 'אתגרים', mission: n => `אתגר ${n}`, addMission: 'הוספת אתגר נוסף', removeMission: 'הסרת האתגר', missionsHint: 'מבצעים אותם אחד אחרי השני. השעון נעצר אחרי האחרון.', groupMind: 'לחשוב', groupGames: 'משחקים', groupBody: 'לזוז', groupHome: 'לצאת מהמיטה', groupOther: 'אחר', tryIt: 'לנסות עכשיו', sentence: 'המשפט להקלדה',
   preview: 'תצוגה מקדימה', previewRing: 'איך ייראה מסך הצלצול', closePreview: 'סגירת התצוגה', soundGroups: { gentle: 'עדינים', nature: 'טבע', loud: 'חזקים', electronic: 'אלקטרוניים' }, ownSounds: 'הקבצים שלך', stopSound: 'עצירה',
   streaming: 'אי אפשר להשתמש בשירים מ־Spotify או מ־Apple Music: הן לא מאפשרות לאפליקציה אחרת לצלצל איתם. קובץ שמע ששייך לך עובד, גם בלי אינטרנט.',

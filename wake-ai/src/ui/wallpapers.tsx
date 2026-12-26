@@ -46,7 +46,7 @@ const Scene = memo(function Scene({ name }: { name: string }) {
 export function Paper({ w, thumb }: { w: Wallpaper; thumb?: boolean }) {
   const { prefs } = useStore(), own = prefs['device.wallpapers'].find(x => `own:${x.id}` === w.image);
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: '#080B16' }]}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: '#000' }]}>
       {own ? <Image source={{ uri: own.uri }} blurRadius={thumb ? 0 : w.blur * 24} resizeMode="cover" style={{ position: 'absolute', width: `${w.zoom * 100}%`, height: `${w.zoom * 100}%`, left: `${-(w.zoom - 1) * w.x * 100}%`, top: `${-(w.zoom - 1) * w.y * 100}%` }} /> : <Scene name={w.image} />}
       {!thumb && <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: w.dim }]} />}
     </View>
