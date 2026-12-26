@@ -54,7 +54,7 @@ def question():
 def diagnose():
     """Artifacts are not always reachable, so put what matters in the job log too."""
     print('screen:', [n.get('text') or n.get('resource-id') for n in nodes() if n.get('text') or n.get('resource-id')][:60], '| dump error:', dump_error)
-    keep = re.compile(r' [EF] AndroidRuntime|WakePose|WakeAlarm|ReactNativeJS|UnsatisfiedLink|mediapipe|CameraX|tflite| native +:')
+    keep = re.compile(r' [EF] AndroidRuntime|WakePose|WakeAlarm|WakeFocus|ReactNativeJS|UnsatisfiedLink|mediapipe|CameraX|tflite| native +:')
     print('\n'.join([l[:240] for l in sh('logcat -d').splitlines() if keep.search(l)][-40:]))
     print('\n'.join([l[:200] for l in sh('logcat -d -b events').splitlines() if PKG in l and re.search(r'wm_(relaunch|destroy|create|finish|new_intent)|am_(proc|kill|crash|anr)', l)][-25:]), flush=True)
 def tap(ident, seconds=25):
@@ -286,6 +286,10 @@ def swipe_to(ident, tries=8):
 
 @scenario('14-alarm-made-from-a-sentence')
 def _():
+    # Once with animations on, as on most phones; everything else runs with them off.
+    sh('settings put global animator_duration_scale 1'); kill(); open_link('voice'); tap('voice-example-0')
+    wait('draft with animations on', lambda: find('draft-time') is not None, 15)
+    sh('settings put global animator_duration_scale 0'); kill()
     open_link('voice'); tap('voice-text')
     sh("input text 'every%sday%sat%s9%swith%sgentle%smusic%s2%sminutes%sbefore%sno%schallenge'"); time.sleep(1)
     sh('input keyevent KEYCODE_BACK'); tap('voice-send')  # Back closes the keyboard

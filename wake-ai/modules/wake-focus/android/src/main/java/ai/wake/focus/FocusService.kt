@@ -66,7 +66,8 @@ class FocusService : Service() {
   }
 
   private fun readFront(now: Long) {
-    val events = (getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager).queryEvents(readUntil, now + 1_000) ?: return
+    val events = (getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager).queryEvents(readUntil - 3_000, now + 1_000) // again the last seconds: events can arrive late
+      ?: return
     val e = UsageEvents.Event()
     while (events.hasNextEvent()) {
       events.getNextEvent(e)

@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { cubicBezier, FadeIn, FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
+import Animated, { cubicBezier, FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
 import { radius, space, useT, useTheme } from './theme';
@@ -30,9 +30,11 @@ const EASE = cubicBezier(0.23, 1, 0.32, 1);
 /** New content arriving: a step, a reply, a result. `pop` is for the rare moment worth celebrating. */
 export function Appear({ children, pop, delay = 0, style }: { children: ReactNode; pop?: boolean; delay?: number; style?: StyleProp<ViewStyle> }) {
   const reduced = useReducedMotion();
-  const enter = reduced ? FadeIn.duration(150) : pop ? ZoomIn.springify().duration(400).dampingRatio(0.8).withInitialValues({ transform: [{ scale: 0.9 }] }) : FadeInDown.duration(220).withInitialValues({ opacity: 0, transform: [{ translateY: 10 }] });
+  const enter = pop ? ZoomIn.springify().duration(400).dampingRatio(0.8).withInitialValues({ transform: [{ scale: 0.9 }] }) : FadeInDown.duration(220).withInitialValues({ opacity: 0, transform: [{ translateY: 10 }] });
   // On the web, entering animations take the element out of the layout and siblings overlap.
   if (Platform.OS === 'web') return <Animated.View style={[{ animationName: { from: { opacity: 0 }, to: { opacity: 1 } }, animationDuration: 200, animationDelay: delay, animationFillMode: 'backwards' }, style]}>{children}</Animated.View>;
+  // With animations switched off in the phone's settings the card must simply be there: an entering animation left it invisible.
+  if (reduced) return <View style={style}>{children}</View>;
   return <Animated.View entering={enter.delay(delay)} style={style}>{children}</Animated.View>;
 }
 
