@@ -19,7 +19,7 @@ export function DraftCard({ draft, state, onAnswer }: { draft: AlarmDraft; state
       {draftNotes(draft, t).map(n => <Txt key={n} v="small" color={c.warn}>{n}</Txt>)}
       {(state ?? 'open') === 'open' ? <>
         <Button testID="draft-save" title={t.yesSave} onPress={() => onAnswer(true)} />
-        <Row><Button kind="soft" testID="draft-edit" title={t.editDraft} style={{ flex: 1 }} onPress={() => { leaveDraft(a); router.push('/alarm/new'); }} /><Button kind="soft" testID="draft-cancel" title={t.cancel} style={{ flex: 1 }} onPress={() => onAnswer(false)} /></Row>
+        <Row><Button kind="soft" testID="draft-edit" title={t.editDraft} style={{ flex: 1 }} onPress={() => { leaveDraft(a); router.push('/alarm/new?draft=1'); }} /><Button kind="soft" testID="draft-cancel" title={t.cancel} style={{ flex: 1 }} onPress={() => onAnswer(false)} /></Row>
       </> : <Txt v="small" color={state === 'applied' ? c.good : c.dim}>{state === 'applied' ? t.applied : t.declined}</Txt>}
     </Card>
   );

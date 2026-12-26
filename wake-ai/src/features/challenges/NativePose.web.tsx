@@ -7,7 +7,7 @@ type Landmarker = { detectForVideo(v: HTMLVideoElement, t: number): { landmarks:
 const load = new Function('u', 'return import(u)') as (u: string) => Promise<{ FilesetResolver: { forVisionTasks(base: string): Promise<unknown> }; PoseLandmarker: { createFromOptions(files: unknown, o: object): Promise<Landmarker> } }>;
 let model: Promise<Landmarker> | null = null;
 async function create(): Promise<Landmarker> {
-  const { FilesetResolver, PoseLandmarker } = await load('/mediapipe/vision_bundle.mjs'), files = await FilesetResolver.forVisionTasks('/mediapipe');
+  const { FilesetResolver, PoseLandmarker } = await load('/mediapipe/vision_bundle.js'), files = await FilesetResolver.forVisionTasks('/mediapipe');
   const make = (delegate: 'GPU' | 'CPU') => PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: '/mediapipe/pose_landmarker_lite.task', delegate }, runningMode: 'VIDEO', numPoses: 1 });
   try { return await make('GPU'); } catch { return make('CPU'); }
 }

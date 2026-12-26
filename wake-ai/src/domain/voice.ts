@@ -84,7 +84,7 @@ export function parseTime(input: string, loose = false): { hour: number; minute:
   else {
     m = /(?:^|[^\d])(\d{1,2})[:.](\d{2})(?!\d)\s*(a\.?m|p\.?m)?/i.exec(s)
       ?? /(?:^|[^\d])(\d{1,2}) ([0-5]\d)(?!\d)\s*(a\.?m|p\.?m)?/i.exec(s)
-      ?? /(?:\bat\s+|\bfor\s+|\bto\s+|\buntil\s+|\baround\s+|בשעה\s+|השעה\s+|(?<![א-ת])ש?[בל]-?\s?|עד\s+|של\s+)(\d{1,2})()(?![\d:])\s*(a\.?m|p\.?m)?/i.exec(s)
+      ?? /(?:\bat\s+|\bset\s+|\bwake me(?: up)?\s+|\bfor\s+|\bto\s+|\buntil\s+|\baround\s+|בשעה\s+|השעה\s+|(?<![א-ת])ש?[בל]-?\s?|עד\s+|של\s+)(\d{1,2})()(?![\d:])\s*(a\.?m|p\.?m)?/i.exec(s)
       ?? /(?:^|[^\d])(\d{1,2})()\s*(a\.?m|p\.?m)/i.exec(s)
       ?? /(?:^|[^\d])(\d{1,2})()\s*(?=o'?clock|(?:וחצי|ורבע|בבוקר|בערב|בצהריים|אחרי הצהריים|לפנות בוקר|בלילה|in the (?:morning|evening|afternoon)|at night))/i.exec(s)
       ?? (loose ? /^\D*(\d{1,2})()\D*$/.exec(s) : null);

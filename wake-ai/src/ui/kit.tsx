@@ -31,6 +31,8 @@ const EASE = cubicBezier(0.23, 1, 0.32, 1);
 export function Appear({ children, pop, delay = 0, style }: { children: ReactNode; pop?: boolean; delay?: number; style?: StyleProp<ViewStyle> }) {
   const reduced = useReducedMotion();
   const enter = reduced ? FadeIn.duration(150) : pop ? ZoomIn.springify().duration(400).dampingRatio(0.8).withInitialValues({ transform: [{ scale: 0.9 }] }) : FadeInDown.duration(220).withInitialValues({ opacity: 0, transform: [{ translateY: 10 }] });
+  // On the web, entering animations take the element out of the layout and siblings overlap.
+  if (Platform.OS === 'web') return <Animated.View style={[{ animationName: { from: { opacity: 0 }, to: { opacity: 1 } }, animationDuration: 200, animationDelay: delay, animationFillMode: 'backwards' }, style]}>{children}</Animated.View>;
   return <Animated.View entering={enter.delay(delay)} style={style}>{children}</Animated.View>;
 }
 
@@ -96,8 +98,13 @@ export function Chip({ title, selected, onPress, icon, testID, role = 'radio' }:
 export const Wrap = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{children}</View>;
 export function Toggle({ value, onChange, label, testID }: { value: boolean; onChange: (v: boolean) => void; label: string; testID?: string }) {
   const c = useTheme();
-  const web = Platform.OS === 'web' ? { activeThumbColor: '#FFFFFF', style: { direction: 'ltr' as const } } : {};
-  return <Switch {...web} testID={testID} accessibilityLabel={label} value={value} onValueChange={v => { tap(); onChange(v); }} trackColor={{ true: c.button, false: c.line }} thumbColor="#FFFFFF" ios_backgroundColor={c.line} />;
+  // react-native-web's switch draws its thumb on the wrong side in right-to-left pages.
+  if (Platform.OS === 'web') return (
+    <Pressable testID={testID} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value }} aria-checked={value} hitSlop={8} onPress={() => { tap(); onChange(!value); }} style={{ width: 50, height: 30, borderRadius: 15, padding: 3, backgroundColor: value ? c.button : c.line, alignItems: value ? 'flex-end' : 'flex-start' }}>
+      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#fff' }} />
+    </Pressable>
+  );
+  return <Switch testID={testID} accessibilityLabel={label} value={value} onValueChange={v => { tap(); onChange(v); }} trackColor={{ true: c.button, false: c.line }} thumbColor="#FFFFFF" ios_backgroundColor={c.line} />;
 }
 export function Setting({ title, hint, children, onPress, testID }: { title: string; hint?: string; children?: ReactNode; onPress?: () => void; testID?: string }) {
   const c = useTheme(), t = useT();

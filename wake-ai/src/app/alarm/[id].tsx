@@ -8,7 +8,7 @@ import { PrePicker } from '../../features/PrePicker';
 import { WallpaperPicker } from '../../features/WallpaperPicker';
 import { SoundPicker } from '../../features/SoundPicker';
 import { isAndroid } from '../../services/native';
-import { blankAlarm, removeAlarm, saveAlarm, takeDraft, useStore } from '../../services/store';
+import { blankAlarm, removeAlarm, saveAlarm, getDraft, useStore } from '../../services/store';
 import { Button, Card, Chip, Dialog, Field, IconButton, Ltr, Row, Screen, Setting, tap, Toggle, Touch, Txt, Wrap } from '../../ui/kit';
 import { countdown, repeatText } from '../../ui/format';
 import { radius, space, useT, useTheme } from '../../ui/theme';
@@ -16,10 +16,10 @@ import { useNow } from '../../ui/useNow';
 import { Wheel } from '../../ui/Wheel';
 
 export default function EditAlarm() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, draft: fromDraft } = useLocalSearchParams<{ id: string; draft?: string }>();
   const t = useT(), c = useTheme(), router = useRouter(), now = useNow(30_000), { alarms, prefs } = useStore();
   const existing = alarms.find(x => x.id === id);
-  const [a, setA] = useState(() => existing ?? takeDraft() ?? blankAlarm()), [asking, setAsking] = useState(false), [saving, setSaving] = useState(false);
+  const [a, setA] = useState(() => existing ?? (fromDraft ? getDraft() : null) ?? blankAlarm()), [asking, setAsking] = useState(false), [saving, setSaving] = useState(false);
   const set = (p: Partial<typeof a>) => setA(x => ({ ...x, ...p })), options = (p: Partial<typeof a.options>) => setA(x => ({ ...x, options: { ...x.options, ...p } }));
   // Changing the time of a one-time alarm means its next occurrence, not the old date.
   const time = (p: { hour?: number; minute?: number }) => setA(x => { const n = { ...x, ...p }; return { ...n, onceDate: n.days.length ? null : onceDateFor(n.hour, n.minute, new Date()) }; });

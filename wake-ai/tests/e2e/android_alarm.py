@@ -275,6 +275,78 @@ def _():
     assert 'WakePose' not in log and find('pose-failed') is None, 'pose detection did not start'
     return 'camera and MediaPipe started, no person in the emulator scene'
 
+def open_link(path): open_app(); sh(f'am start -a android.intent.action.VIEW -d wakeai:///{path} {PKG}'); time.sleep(2)
+def gentle(): return 'ai.wake.alarm.PreService' in sh(f'dumpsys activity services {PKG}')
+def swipe_to(ident, tries=8):
+    for _ in range(tries):
+        n = find(ident)
+        if n is not None: return n
+        sh('input swipe 500 1500 500 800 300'); time.sleep(0.6)
+    raise AssertionError(f'{ident} not found')
+
+@scenario('14-alarm-made-from-a-sentence')
+def _():
+    open_link('voice'); tap('voice-text')
+    sh("input text 'every%sday%sat%s9%swith%sgentle%smusic%s2%sminutes%sbefore%sno%schallenge'"); time.sleep(1)
+    sh('input keyevent KEYCODE_BACK'); tap('voice-send')  # Back closes the keyboard
+    text = wait('draft', lambda: find('draft-time') is not None and find('draft-time').get('text'), 15)
+    assert text == '09:00', text
+    tap('draft-save'); time.sleep(3)
+    return f'read as {text}, saved only after confirmation'
+
+@scenario('15-gentle-sound-then-the-alarm')
+def _():
+    kill(); next_morning('085735'); sh('logcat -c')
+    wait('gentle sound', lambda: playing() and gentle(), 60)
+    set_clock('085940'); ms = expect_ring()
+    wait('main alarm took over', lambda: 'ai.wake.alarm.RingService' in sh(f'dumpsys activity services {PKG}') and not gentle(), 60)
+    open_app(); tap('ring-stop'); wait('silence', lambda: not playing(), 15); tap('awake-close')
+    return 'music from 08:58, alarm at 09:00'
+
+@scenario('16-alarm-rings-although-the-gentle-sound-was-killed')
+def _():
+    home(); next_morning('085735'); wait('gentle sound', lambda: playing() and gentle(), 60)
+    kill(); assert not playing(), 'still playing after being killed'
+    set_clock('085940'); wait('main alarm', lambda: playing() and 'ai.wake.alarm.RingService' in sh(f'dumpsys activity services {PKG}'), 60)
+    open_app(); tap('ring-stop'); wait('silence', lambda: not playing(), 15); tap('awake-close')
+    return 'process killed at 08:58, main alarm rang at 09:00'
+
+@scenario('17-timer-rings-with-the-app-closed')
+def _():
+    open_link('clock'); tap('timer-1'); time.sleep(1.5)
+    swipe_to('timer-start'); tap('timer-start'); time.sleep(2); started = time.time(); kill()
+    wait('timer', playing, 90); after = round(time.time() - started)
+    assert 40 <= after <= 75, f'after {after} s'
+    open_app(); tap('ring-stop'); wait('silence', lambda: not playing(), 15)
+    return f'one-minute timer, {after} s after closing the app'
+
+@scenario('18-skip-the-next-one')
+def _():
+    open_app(); set_clock('120000'); time.sleep(2); tap('tab-alarms'); swipe_to('skip-next'); tap('skip-next'); time.sleep(3)
+    next_morning(); time.sleep(50); quiet = not playing()
+    if not quiet: open_app(); solve()
+    assert quiet, 'rang although skipped'
+    home(); set_clock('120000'); time.sleep(2); next_morning(); ms = expect_ring(); open_app(); solve()
+    return 'silent on the skipped day, rang on the following one'
+
+@scenario('19-blocked-app-is-covered')
+def _():
+    sh(f'appops set {PKG} GET_USAGE_STATS allow; appops set {PKG} SYSTEM_ALERT_WINDOW allow')
+    installed = sh('pm list packages')
+    target = next(x for x in ('com.google.android.youtube', 'com.android.chrome', 'com.google.android.deskclock') if f'package:{x}\n' in installed)
+    open_link('focus')
+    tap('focus-choose'); n = swipe_to(f'app-{target}', 25)
+    if n.get('checked') != 'true' and target != 'com.google.android.youtube': press(n)
+    tap('focus-choose') if find('focus-choose') is not None else None
+    swipe_to('focus-start', 40); tap('focus-start')
+    wait('running', lambda: find('focus-running') is not None, 15)
+    sh('logcat -c'); home(); sh(f'monkey -p {target} -c android.intent.category.LAUNCHER 1')
+    wait('cover', lambda: f'covered {target}' in sh('logcat -d -s WakeFocus:I'), 20); shot('19-covered')
+    home(); wait('uncovered', lambda: f'uncovered {target}' in sh('logcat -d -s WakeFocus:I'), 20)
+    open_link('focus'); tap('focus-end'); time.sleep(2); sh('logcat -c'); home(); sh(f'monkey -p {target} -c android.intent.category.LAUNCHER 1'); time.sleep(5)
+    assert 'covered' not in sh('logcat -d -s WakeFocus:I'), 'covered after the block ended'
+    home(); return f'{target} covered while blocked, free afterwards'
+
 json.dump(results, open(f'{OUT}/results.json', 'w'), indent=2)
 table = '| Scenario | Result | Detail |\n|---|---|---|\n' + '\n'.join(f"| {r['scenario']} | {'pass' if r['ok'] else '**FAIL**'} | {r['detail']} |" for r in results)
 print(table)

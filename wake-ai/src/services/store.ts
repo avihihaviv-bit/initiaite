@@ -305,9 +305,9 @@ export async function pauseAll(until: number | null) {
   await reschedule();
 }
 let draft: Alarm | null = null;
-/** Hands an alarm prepared by voice to the editor. */
+/** Hands an alarm prepared by voice to the editor, which opens as /alarm/new?draft=1. */
 export const leaveDraft = (a: Alarm) => { draft = a; };
-export const takeDraft = () => { const a = draft; draft = null; return a; };
+export const getDraft = () => draft;
 
 export async function saveAlarm(input: Alarm) {
   const a = fillRefs(input, state.prefs['device.photos'], state.prefs['device.codes']);

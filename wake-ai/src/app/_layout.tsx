@@ -27,6 +27,7 @@ export default function Root() {
           : finished ? <AwakeScreen ring={finished} onClose={clearFinished} />
             : ready ? <>
               <NightBar />
+              <View style={{ flex: 1, minHeight: 0 }}>
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
                 <Stack.Protected guard={!prefs.onboarded}><Stack.Screen name="onboarding" options={{ animation: 'fade' }} /></Stack.Protected>
                 <Stack.Protected guard={prefs.onboarded}>
@@ -35,6 +36,7 @@ export default function Root() {
                   {['play/[kind]', 'history', 'settings', 'reliability', 'qr', 'save-photo', 'voice', 'focus', 'clock', 'sounds', 'wallpapers'].map(n => <Stack.Screen key={n} name={n} />)}
                 </Stack.Protected>
               </Stack>
+              </View>
             </> : <View style={{ flex: 1, backgroundColor: c.bg }} />}
     </SafeAreaProvider>
   );

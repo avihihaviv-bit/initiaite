@@ -114,7 +114,7 @@ save(img('splash.png'), () => png(512, (x, y) => mark(x, y, 0.95) ?? [0, 0, 0, 0
 const copy = (from, to) => { if (existsSync(from) && (!existsSync(to) || force)) { mkdirSync(dirname(to), { recursive: true }); copyFileSync(from, to); } };
 const mp = join(root, 'node_modules/@mediapipe/tasks-vision');
 for (const f of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) copy(join(mp, 'wasm', f), join(root, 'public/mediapipe', f));
-copy(join(mp, 'vision_bundle.mjs'), join(root, 'public/mediapipe/vision_bundle.mjs'));
+copy(join(mp, 'vision_bundle.mjs'), join(root, 'public/mediapipe/vision_bundle.js'));
 copy(join(root, 'modules/wake-pose/android/src/main/assets/pose_landmarker_lite.task'), join(root, 'public/mediapipe/pose_landmarker_lite.task'));
 copy(join(root, 'node_modules/zxing-wasm/dist/reader/zxing_reader.wasm'), join(root, 'public/zxing/zxing_reader.wasm'));
 save(join(root, 'public/icon-512.png'), () => png(512, (x, y) => mark(x, y, 0.95) ?? bg(x, y)));

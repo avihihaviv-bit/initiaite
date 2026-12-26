@@ -80,7 +80,7 @@ class FocusService : Service() {
     hide()
     val name = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
     val dp = { v: Int -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt() }
-    val text = { s: String, size: Float, color: String -> TextView(this).apply { text = s; textSize = size; setTextColor(Color.parseColor(color)); gravity = Gravity.CENTER } }
+    val line = { s: String, size: Float, color: String -> TextView(this).apply { text = s; textSize = size; setTextColor(Color.parseColor(color)); gravity = Gravity.CENTER } }
     val box = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER
@@ -88,8 +88,8 @@ class FocusService : Service() {
       background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#2A2168"), Color.parseColor("#12204F"), Color.parseColor("#080B16")))
       layoutDirection = View.LAYOUT_DIRECTION_LOCALE
       runCatching { addView(ImageView(this@FocusService).apply { setImageDrawable(packageManager.getApplicationIcon(pkg)); alpha = 0.6f }, LinearLayout.LayoutParams(dp(72), dp(72))) }
-      addView(text(getString(R.string.focus_blocked, name), 26f, "#F1F3FF").apply { setPadding(0, dp(24), 0, dp(8)) })
-      addView(text(getString(R.string.focus_until, DateFormat.getTimeFormat(context).format(Date(until))), 16f, "#9CA6CB"))
+      addView(line(getString(R.string.focus_blocked, name), 26f, "#F1F3FF").apply { setPadding(0, dp(24), 0, dp(8)) })
+      addView(line(getString(R.string.focus_until, DateFormat.getTimeFormat(context).format(Date(until))), 16f, "#9CA6CB"))
       addView(Button(this@FocusService).apply {
         text = getString(R.string.focus_home); isAllCaps = false; textSize = 16f; setTextColor(Color.WHITE)
         background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(Color.parseColor("#6D5BF2")) }

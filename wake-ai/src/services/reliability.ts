@@ -40,7 +40,10 @@ export function useReliability() {
   useEffect(() => {
     refresh();
     const s = AppState.addEventListener('change', a => { if (a === 'active') refresh(); });
-    return () => s.remove();
+    // In the browser any tap may be the one that allows sound.
+    const tapped = () => setTimeout(refresh, 500);
+    if (isWeb) document.addEventListener('pointerup', tapped);
+    return () => { s.remove(); if (isWeb) document.removeEventListener('pointerup', tapped); };
   }, [refresh]);
   return { value, refresh };
 }
