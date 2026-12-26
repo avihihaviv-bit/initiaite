@@ -1,0 +1,7 @@
+<resources>
+  <string name="focus_channel">Focus</string>
+  <string name="focus_running">Focus is on until %1$s</string>
+  <string name="focus_blocked">%1$s is blocked</string>
+  <string name="focus_until">You chose to block it until %1$s.</string>
+  <string name="focus_home">Go to the home screen</string>
+</resources>

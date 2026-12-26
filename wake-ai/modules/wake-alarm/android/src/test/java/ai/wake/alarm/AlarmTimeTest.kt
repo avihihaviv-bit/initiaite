@@ -37,4 +37,35 @@ class AlarmTimeTest {
     assertNull("day was removed", owed(due, 0, listOf(2), due + 5))
     assertNull("already delivered", owed(null, 0, listOf(1), due + 5))
   }
+
+  private val base = StoredAlarm("a", true, "", 7, 0, listOf(1), null, "aurora", true, true, false, 5, 2)
+
+  @Test
+  fun gentleSoundNeverMovesTheMainAlarm() {
+    val main = 1_000_000_000_000L
+    val ramp = PreAlarm(10, "dawn", 0.08f, false, 5)
+    assertEquals(listOf(main - 600_000), AlarmTime.preTimes(ramp, main))
+    assertEquals(listOf(main - 900_000, main - 600_000, main - 300_000), AlarmTime.preTimes(PreAlarm(15, "dawn", 0.08f, true, 5), main))
+    assertEquals(base.next(main), base.copy(pre = ramp).next(main))
+    assertEquals(0.08f, AlarmTime.preVolume(0.08f, 0, 10, 0), 0.001f)
+    assertEquals(0.8f, AlarmTime.preVolume(0.08f, 0, 10, 10), 0.001f)
+  }
+
+  @Test
+  fun exactTimesAndSkippedOccurrences() {
+    assertEquals(5_000L, base.copy(exactAt = 5_000).next(4_999))
+    assertNull(base.copy(exactAt = 5_000).next(5_000))
+    assertEquals(5_000L, base.copy(exactAt = 5_000).owed(5_000, 5_100))
+    val now = 1_800_000_000_000L
+    val first = base.next(now)!!
+    assertEquals(base.next(first), base.copy(skipUntil = first).next(now))
+    assertNull(base.copy(skipUntil = first).owed(first, first + 5))
+  }
+
+  @Test
+  fun storedAlarmSurvivesARoundTrip() {
+    val a = base.copy(exactAt = 7, skipUntil = 9, pre = PreAlarm(15, "rain", 0.25f, true, 3))
+    assertEquals(a, StoredAlarm.from(org.json.JSONObject(a.json().toString())))
+    assertEquals(base, StoredAlarm.from(org.json.JSONObject(base.json().toString())))
+  }
 }

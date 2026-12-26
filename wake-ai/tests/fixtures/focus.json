@@ -1,0 +1,8 @@
+[
+  {"name":"inside a night block that began yesterday","tz":"Asia/Jerusalem","now":"2026-12-25T03:00:00Z","days":[4],"from":1260,"to":420,"start":"2026-12-24T19:00:00Z","end":"2026-12-25T05:00:00Z"},
+  {"name":"just ended, next week","tz":"Asia/Jerusalem","now":"2026-12-25T05:00:00Z","days":[4],"from":1260,"to":420,"start":"2026-12-31T19:00:00Z","end":"2027-01-01T05:00:00Z"},
+  {"name":"later today","tz":"Asia/Jerusalem","now":"2026-12-25T05:00:00Z","days":[0,1,2,3,4,5,6],"from":960,"to":1080,"start":"2026-12-25T14:00:00Z","end":"2026-12-25T16:00:00Z"},
+  {"name":"same start and end means a whole day","tz":"UTC","now":"2026-12-25T12:00:00Z","days":[5],"from":600,"to":600,"start":"2026-12-25T10:00:00Z","end":"2026-12-26T10:00:00Z"},
+  {"name":"clocks go forward during the night","tz":"America/New_York","now":"2027-03-14T06:00:00Z","days":[6],"from":1320,"to":420,"start":"2027-03-14T03:00:00Z","end":"2027-03-14T11:00:00Z"},
+  {"name":"no days","tz":"UTC","now":"2026-12-25T12:00:00Z","days":[],"from":600,"to":700,"start":null,"end":null}
+]

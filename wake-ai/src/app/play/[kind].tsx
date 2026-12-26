@@ -5,6 +5,7 @@ import { DEFAULT_COUNT } from '../../domain/challenges';
 import { CHALLENGE_KINDS, type ChallengeConfig, type ChallengeKind } from '../../domain/types';
 import { ChallengeRunner } from '../../features/challenges';
 import { Kept } from '../../features/challenges/kept';
+import { hush } from '../../services/voice';
 import { recordAttempt, setPref, useStore } from '../../services/store';
 import { Icon } from '../../ui/Icon';
 import { Button, Ltr, Screen, Txt } from '../../ui/kit';
@@ -19,6 +20,7 @@ export default function Play() {
   const [bag] = useState({});
   const start = useRef(Date.now()), [result, setResult] = useState<{ seconds: number; mistakes: number } | null>(null);
   const settled = useRef(false), last = useRef(kind);
+  useEffect(() => hush, []);
   // Leaving after a real try counts as not passed, so the success rate means something.
   useEffect(() => { const from = start.current; return () => { if (!settled.current && Date.now() - from > 5000) void recordAttempt(last.current, from, 0, false); }; }, []);
   return (

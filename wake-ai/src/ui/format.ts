@@ -1,11 +1,9 @@
+import { clock } from './time';
 import type { Strings } from '../i18n';
 import { isoDate } from '../domain/schedule';
 import type { Alarm } from '../domain/types';
 
-export function clock(hour: number, minute: number, h24: boolean): string {
-  const m = String(minute).padStart(2, '0');
-  return h24 ? `${String(hour).padStart(2, '0')}:${m}` : `${hour % 12 || 12}:${m} ${hour < 12 ? 'AM' : 'PM'}`;
-}
+export { clock };
 export const clockAt = (t: number | Date, h24: boolean) => { const d = new Date(t); return clock(d.getHours(), d.getMinutes(), h24); };
 export const dateText = (d: Date, t: Strings, opts: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) => d.toLocaleDateString(t.locale, opts);
 

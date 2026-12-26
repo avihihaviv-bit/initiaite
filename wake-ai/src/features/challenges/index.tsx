@@ -1,27 +1,29 @@
 import { CameraView } from 'expo-camera';
-import { Accelerometer } from 'expo-sensors';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { isCorrect, mathQuestion, solve } from '../../domain/math';
 import { memoryRound, type MemoryRound } from '../../domain/memory';
-import { headDirection, RepCounter, type HeadDirection, type PoseState } from '../../domain/pose';
+import { headDirection, PlankTimer, RepCounter, type HeadDirection, type Exercise, type PoseState } from '../../domain/pose';
 import { ShakeCounter } from '../../domain/shake';
 import { phraseMatches } from '../../domain/speech';
-import type { ChallengeConfig, CustomSpec } from '../../domain/types';
-import { Speech } from '../../services/native';
+import type { ChallengeConfig, ChallengeKind, CustomSpec } from '../../domain/types';
+import { askMotion } from '../../services/motion';
+import { isWeb, Speech, speechOverNetwork } from '../../services/native';
 import { useStore } from '../../services/store';
 import { buzz, Button, Field, Ltr, Progress, Row, tap, Touch, Txt } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { radius, space, useT, useTheme } from '../../ui/theme';
-import { useKept } from './kept';
+import { say } from '../../services/voice';
+import { isBody, NO_EFFORT, lacksTarget } from '../../domain/challenges';
+import { COLOR, LogicChallenge, OperatorChallenge, ReactionChallenge, SeriesChallenge, SlideChallenge, StepsChallenge, StroopChallenge, TypingChallenge } from './games';
+import './codes';
+import { Kept, useKept } from './kept';
+import { useMotion } from './useMotion';
+import { PhotoChallenge } from './photo';
 import { CameraGate, PoseCamera } from './PoseCamera';
+import type { ChallengeProps } from './props';
 
-export interface ChallengeProps {
-  config: ChallengeConfig;
-  onDone: (mistakes: number) => void;
-  /** Called whenever the user makes a real effort; turns the alarm down for a while. 0 = silent, for the microphone. */
-  active: (level?: number) => void;
-}
+const REST_S = 20, RESTS = 3;
 
 const MathStep = ({ prompt, answer, onOk, onWrong, active }: { prompt: string; answer: number; onOk: () => void; onWrong: () => void; active: () => void }) => {
   const c = useTheme(), t = useT();
@@ -62,7 +64,6 @@ function MathChallenge({ config, onDone, active }: ChallengeProps) {
   );
 }
 
-const COLOR: Record<string, string> = { violet: '#8F7DFF', blue: '#3D7BFF', cyan: '#45D3EA', amber: '#FFB84C', rose: '#FF6F91', green: '#4FDDA0' };
 const Tile = ({ item, lit, onPress, size = 74, label, testID }: { item: string | null; lit?: boolean; onPress?: () => void; size?: number; label: string; testID?: string }) => {
   const c = useTheme(), color = item ? COLOR[item] : undefined;
   return (
@@ -140,37 +141,58 @@ function MemoryChallenge({ config, onDone, active }: ChallengeProps) {
   );
 }
 
+/** Repetitions, or seconds for the plank. The count survives a rebuilt window and a rest. */
 function RepsChallenge({ config, onDone, active }: ChallengeProps) {
-  const t = useT(), c = useTheme();
-  const counter = useMemo(() => new RepCounter(config.kind === 'squats' ? 'squats' : 'pushups'), [config.kind]);
+  const t = useT(), c = useTheme(), plank = config.kind === 'plank';
+  const counter = useMemo(() => (plank ? new PlankTimer() : new RepCounter(config.kind as Exercise)), [config.kind, plank]);
   const [done, setDone] = useKept('reps.done', () => 0), [before] = useState(done);
-  const [s, setS] = useState<PoseState>({ reps: before, feedback: 'not_visible', confidence: 0, angle: null, progress: 0 });
-  const [ready, setReady] = useKept('reps.ready', () => false), finished = useRef(false), reps = useRef(before);
+  const [s, setS] = useState<PoseState>({ reps: before, feedback: 'not_visible', confidence: 0, angle: null, progress: 0, quality: null });
+  const [ready, setReady] = useKept('reps.ready', () => false), [rests, setRests] = useKept('reps.rests', () => RESTS), [resting, setResting] = useState(0), [lost, setLost] = useState(false);
+  const finished = useRef(false), reps = useRef(before), paused = useRef(false), seenAt = useRef(0), spoken = useRef({ at: 0, what: '' });
+  const coach = useCallback((what: string, gap: number) => { const now = Date.now(); if (now - spoken.current.at < gap || (what === spoken.current.what && now - spoken.current.at < 6000)) return; spoken.current = { at: now, what }; void say(what); }, []);
   const frame = useCallback((lm: Parameters<RepCounter['push']>[0], at: number, aspect: number) => {
-    const pushed = counter.push(lm, at, aspect), next = { ...pushed, reps: pushed.reps + before };
+    if (finished.current || paused.current) return;
+    const pushed = counter.push(lm, at, aspect), next = { ...pushed, reps: Math.floor(pushed.reps) + before };
     setS(next);
-    if (next.progress > 0.25) active();
-    if (next.reps > reps.current) { reps.current = next.reps; setDone(next.reps); buzz(true); }
-    if (next.reps >= config.count && !finished.current) { finished.current = true; onDone(0); }
-  }, [counter, config.count, onDone, active, before, setDone]);
+    if (next.feedback !== 'not_visible' || !seenAt.current) seenAt.current = Date.now();
+    setLost(Date.now() - seenAt.current > 5000);
+    if (plank ? next.feedback === 'hold' || next.feedback === 'good' : next.progress > 0.25) active();
+    if (next.reps > reps.current) {
+      reps.current = next.reps; setDone(next.reps);
+      if (!plank || next.reps % 5 === 0) { buzz(true); coach(String(next.reps), 0); }
+    } else if (!['good', 'ready', 'hold', 'push_up'].includes(next.feedback)) coach(t.feedback[next.feedback], 3500);
+    if (next.reps >= config.count) { finished.current = true; onDone(0); }
+  }, [counter, config.count, onDone, active, before, setDone, plank, coach, t]);
+  useEffect(() => {
+    if (!resting) return;
+    active();
+    const id = setTimeout(() => { if (resting === 1) paused.current = false; setResting(resting - 1); }, 1000);
+    return () => clearTimeout(id);
+  }, [resting, active]);
+  const resume = () => { paused.current = false; seenAt.current = 0; setResting(0); };
   if (!ready) return (
     <View style={{ flex: 1, justifyContent: 'center', gap: space.l }}>
-      <View style={{ alignItems: 'center' }}><Icon name={config.kind === 'squats' ? 'squats' : 'pushups'} size={96} color={c.violet} /></View>
-      <Txt v="heading" center>{config.kind === 'squats' ? t.placeSquat : t.placePush}</Txt>
+      <View style={{ alignItems: 'center' }}><Icon name={config.kind} size={96} color={c.violet} /></View>
+      <Txt v="title" center>{plank ? `${t.kinds.plank}, ${t.seconds(config.count)}` : t.countOf(config.count, t.kinds[config.kind])}</Txt>
+      <Txt v="heading" center>{t.place[config.kind] as string}</Txt>
       <Txt v="small" color={c.dim} center>{t.cameraPrivacy}</Txt><Txt v="small" color={c.dim} center>{t.formNote}</Txt>
       <Button title={t.start} onPress={() => setReady(true)} testID="pose-start" />
     </View>
   );
-  const tone = s.feedback === 'good' ? c.good : s.feedback === 'not_visible' || s.feedback === 'get_in_position' ? c.warn : '#fff';
+  const tone = s.feedback === 'good' || s.feedback === 'hold' ? c.good : s.feedback === 'not_visible' || s.feedback === 'get_in_position' ? c.warn : '#fff';
   return (
     <CameraGate>
-      <PoseCamera onFrame={frame}>
-        <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: space.l, gap: space.s, backgroundColor: '#000B' }}>
-          <Row><Ltr v="hero" color="#fff" testID="reps">{s.reps}</Ltr><View style={{ flex: 1 }}><Ltr v="heading" color="#C9D0EE">{`/ ${config.count}`}</Ltr><Txt v="small" color="#C9D0EE">{t.reps}</Txt></View><Txt v="small" color="#C9D0EE">{`${t.confidence} ${Math.round(s.confidence * 100)}%`}</Txt></Row>
-          <Progress value={s.progress} color={c.cyan} />
-          <Txt v="heading" color={tone} accessibilityLiveRegion="polite">{t.feedback[s.feedback]}</Txt>
-        </View>
-      </PoseCamera>
+      <View style={{ flex: 1, gap: space.m }}>
+        <PoseCamera onFrame={frame}>
+          <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: space.l, gap: space.s, backgroundColor: '#000B' }}>
+            <Row><Ltr v="hero" color="#fff" testID="reps">{s.reps}</Ltr><View style={{ flex: 1 }}><Ltr v="heading" color="#C9D0EE">{`/ ${config.count}`}</Ltr><Txt v="small" color="#C9D0EE">{plank ? t.secondsWord : t.reps}</Txt></View><View style={{ alignItems: 'flex-end' }}><Txt v="small" color="#C9D0EE">{`${t.confidence} ${Math.round(s.confidence * 100)}%`}</Txt>{s.quality !== null && <Txt v="small" color="#C9D0EE" testID="quality">{`${t.technique} ${s.quality}%`}</Txt>}</View></Row>
+            <Progress value={plank ? s.reps / config.count : s.progress} color={c.cyan} />
+            <Txt v="heading" color={resting ? '#fff' : tone} accessibilityLiveRegion="polite">{resting ? t.resting(resting) : t.feedback[s.feedback]}</Txt>
+            {lost && !resting && <Txt v="small" color={c.warn}>{t.notSeen}</Txt>}
+          </View>
+        </PoseCamera>
+        {resting ? <Button kind="soft" icon="play" title={t.continueNow} onPress={resume} /> : <Button kind="soft" icon="pause" testID="rest" disabled={!rests} title={`${t.rest} · ${t.restsLeft(rests)}`} onPress={() => { paused.current = true; setRests(rests - 1); setResting(REST_S); }} />}
+      </View>
     </CameraGate>
   );
 }
@@ -204,21 +226,14 @@ function HeadChallenge({ config, onDone, active }: ChallengeProps) {
 }
 
 function ShakeChallenge({ config, onDone, active }: ChallengeProps) {
-  const t = useT(), c = useTheme();
-  const [n, setN] = useKept('shake.n', () => 0), [before] = useState(n);
-  useEffect(() => {
-    const counter = new ShakeCounter();
-    let last = before;
-    Accelerometer.setUpdateInterval(20);
-    const sub = Accelerometer.addListener(({ x, y, z }) => {
-      const count = before + counter.push(x, y, z, Date.now());
-      if (count === last) return;
-      last = count; tap(); active(); setN(Math.min(count, config.count));
-      if (count >= config.count) { sub.remove(); onDone(0); }
-    });
-    return () => sub.remove();
-  }, [config.count, onDone, active, before, setN]);
-  return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.l }}><Icon name="shake" size={110} color={c.violet} /><Txt v="title">{t.shakeNow}</Txt><Ltr v="hero">{`${n}/${config.count}`}</Ltr><View style={{ width: '100%' }}><Progress value={n / config.count} /></View></View>;
+  const t = useT(), c = useTheme(), [n, setN] = useKept('shake.n', () => 0), [before] = useState(n), [counter] = useState(() => new ShakeCounter()), last = useRef(n), done = useRef(false);
+  const missing = useMotion(({ x, y, z }) => {
+    const count = before + counter.push(x, y, z, Date.now());
+    if (count === last.current || done.current) return;
+    last.current = count; tap(); active(); setN(Math.min(count, config.count));
+    if (count >= config.count) { done.current = true; onDone(0); }
+  });
+  return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.l }}><Icon name="shake" size={110} color={c.violet} /><Txt v="title" center>{missing ? t.noMotion : t.shakeNow}</Txt>{missing && isWeb && <Button kind="soft" title={t.start} onPress={() => void askMotion()} />}<Ltr v="hero">{`${n}/${config.count}`}</Ltr><View style={{ width: '100%' }}><Progress value={n / config.count} /></View></View>;
 }
 
 export function QrScanner({ onCode, message, tone }: { onCode: (code: string) => void; message: string; tone?: string }) {
@@ -231,10 +246,10 @@ export function QrScanner({ onCode, message, tone }: { onCode: (code: string) =>
     </CameraGate>
   );
 }
-function QrChallenge({ onDone, active }: ChallengeProps) {
-  const t = useT(), c = useTheme(), saved = useStore().prefs['device.qr'];
+function QrChallenge({ config, onDone, active }: ChallengeProps) {
+  const t = useT(), c = useTheme(), { prefs } = useStore(), codes = prefs['device.codes'], target = codes.find(x => x.id === config.ref) ?? codes[codes.length - 1], saved = target?.code ?? prefs['device.qr'];
   const [wrong, setWrong] = useState(false), done = useRef(false);
-  return <QrScanner message={wrong ? t.wrongCode : t.scanSaved} tone={wrong ? c.bad : undefined} onCode={code => {
+  return <QrScanner message={wrong ? t.wrongCode : target ? `${t.scanSaved}: ${target.name}` : t.scanSaved} tone={wrong ? c.bad : undefined} onCode={code => {
     if (done.current) return;
     if (code === saved) { done.current = true; buzz(true); onDone(0); } else if (!wrong) { active(); setWrong(true); setTimeout(() => setWrong(false), 1500); }
   }} />;
@@ -244,7 +259,7 @@ function VoiceChallenge({ config, onDone, active }: ChallengeProps) {
   const t = useT(), c = useTheme(), { prefs } = useStore();
   const phrase = config.phrase || prefs.phrase || t.defaultPhrase;
   const [status, setStatus] = useState<'idle' | 'listening' | 'wrong' | 'network' | 'missing'>(Speech?.isAvailable() ? 'idle' : 'missing'), [heard, setHeard] = useState('');
-  const network = useRef(false), mistakes = useRef(0), done = useRef(false);
+  const network = useRef(speechOverNetwork.allowed), mistakes = useRef(0), done = useRef(false);
   useEffect(() => {
     if (!Speech) return;
     let last = '';
@@ -272,7 +287,7 @@ function VoiceChallenge({ config, onDone, active }: ChallengeProps) {
       <Txt color={c.dim} center>{t.sayThis}</Txt><Txt v="title" center>{`“${phrase}”`}</Txt>
       <Txt center color={c.dim} accessibilityLiveRegion="polite">{heard ? t.heard(heard) : ' '}</Txt>
       {status === 'missing' ? <Txt center color={c.warn}>{t.speechMissing}</Txt>
-        : status === 'network' ? <><Txt center color={c.warn}>{t.speechNetwork}</Txt><Button title={t.speechUseNetwork} kind="soft" onPress={() => { network.current = true; void listen(); }} /></>
+        : status === 'network' ? <><Txt center color={c.warn}>{t.speechNetwork}</Txt><Button title={t.speechUseNetwork} kind="soft" onPress={() => { network.current = speechOverNetwork.allowed = true; void listen(); }} /></>
           : <><Txt center color={status === 'wrong' ? c.bad : c.dim}>{status === 'listening' ? t.listening : status === 'wrong' ? t.notMatched : ' '}</Txt><Button icon="mic" title={status === 'listening' ? t.listening : t.tapToSpeak} disabled={status === 'listening'} onPress={() => void listen()} /></>}
     </View>
   );
@@ -296,26 +311,53 @@ function CustomChallenge({ spec, onDone, active }: { spec: CustomSpec } & Omit<C
   );
 }
 
+const VIEWS: Partial<Record<ChallengeKind, (p: ChallengeProps) => React.ReactNode>> = {
+  math: MathChallenge, operator: OperatorChallenge, series: SeriesChallenge, memory: MemoryChallenge, logic: LogicChallenge, typing: TypingChallenge, slide: SlideChallenge, reaction: ReactionChallenge, stroop: StroopChallenge,
+  steps: StepsChallenge, shake: ShakeChallenge, photo: PhotoChallenge, qr: QrChallenge, voice: VoiceChallenge, head: HeadChallenge,
+};
 /** Plays any challenge. A challenge that cannot work here always has a way out: maths. */
 export function ChallengeRunner({ config, onDone, onGiveUp, active }: Omit<ChallengeProps, 'onDone'> & { onGiveUp: (kind: ChallengeConfig['kind']) => void; onDone: (r: { kind: ChallengeConfig['kind']; mistakes: number }) => void }) {
   const t = useT(), c = useTheme(), { prefs } = useStore();
-  const [fallback, setFallback] = useKept('fallback', () => config.kind === 'qr' && !prefs['device.qr']);
+  const [fallback, setFallback] = useKept('fallback', () => lacksTarget(config, prefs['device.photos'], prefs['device.codes'], prefs['device.qr']));
   const cfg: ChallengeConfig = useMemo(() => (fallback ? { kind: 'math', difficulty: 'medium', count: 3 } : config), [fallback, config]);
   const finished = useRef(false);
   const latest = useRef({ onDone, active });
   useEffect(() => { latest.current = { onDone, active }; });
   const done = useCallback((mistakes: number) => { if (!finished.current) { finished.current = true; latest.current.onDone({ kind: cfg.kind, mistakes }); } }, [cfg.kind]);
   const act = useCallback((level?: number) => latest.current.active(level), []);
-  const p = { config: cfg, onDone: done, active: act };
+  const p = { config: cfg, onDone: done, active: act }, View_ = isBody(cfg.kind) ? RepsChallenge : VIEWS[cfg.kind];
+  const wayOut = !NO_EFFORT.includes(cfg.kind) || cfg.kind === 'head' || cfg.kind === 'voice' || cfg.kind === 'logic' || cfg.kind === 'typing' || (cfg.kind === 'custom' && !cfg.spec);
   return (
     <View style={{ flex: 1, gap: space.m }}>
-      <View style={{ flex: 1 }}>
-        {cfg.kind === 'math' && <MathChallenge {...p} />}{cfg.kind === 'memory' && <MemoryChallenge {...p} />}
-        {(cfg.kind === 'pushups' || cfg.kind === 'squats') && <RepsChallenge {...p} />}{cfg.kind === 'head' && <HeadChallenge {...p} />}
-        {cfg.kind === 'shake' && <ShakeChallenge {...p} />}{cfg.kind === 'qr' && <QrChallenge {...p} />}{cfg.kind === 'voice' && <VoiceChallenge {...p} />}
-        {cfg.kind === 'custom' && cfg.spec && <CustomChallenge spec={cfg.spec} onDone={done} active={act} />}
-      </View>
-      {['pushups', 'squats', 'head', 'shake', 'qr', 'voice'].includes(cfg.kind) && <Touch onPress={() => { onGiveUp(cfg.kind); setFallback(true); }} testID="cant-do" label={t.cantDo} style={{ alignItems: 'center', padding: space.m }}><Txt v="small" color={c.dim} style={{ textDecorationLine: 'underline' }}>{t.cantDo}</Txt><Txt v="small" color={c.faint}>{t.cantDoHint}</Txt></Touch>}
+      <View style={{ flex: 1 }}><Guard onError={() => { onGiveUp(cfg.kind); setFallback(true); }}>{cfg.kind === 'custom' ? cfg.spec && <CustomChallenge spec={cfg.spec} onDone={done} active={act} /> : View_ && <View_ {...p} />}</Guard></View>
+      {wayOut && <Touch onPress={() => { onGiveUp(cfg.kind); setFallback(true); }} testID="cant-do" label={t.cantDo} style={{ alignItems: 'center', padding: space.m }}><Txt v="small" color={c.dim} style={{ textDecorationLine: 'underline' }}>{t.cantDo}</Txt><Txt v="small" color={c.faint}>{t.cantDoHint}</Txt></Touch>}
+    </View>
+  );
+}
+/** A crash inside a challenge must not take the alarm screen with it. */
+class Guard extends Component<{ children: React.ReactNode; onError: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onError(); this.setState({ failed: false }); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+export interface Mission { kind: ChallengeKind; startedAt: number; finishedAt: number; mistakes: number }
+/** Several challenges in a row. What is already done stays done, even if Android rebuilds the window. */
+export function MissionRunner({ missions, onDone, onGiveUp, active }: { missions: ChallengeConfig[]; active: ChallengeProps['active']; onGiveUp: (kind: ChallengeKind, startedAt: number) => void; onDone: (r: Mission[]) => void }) {
+  const t = useT(), c = useTheme(), [results, setResults] = useKept<Mission[]>('run.results', () => []), [bags] = useKept<Record<string, unknown>[]>('run.bags', () => missions.map(() => ({}))), [started] = useKept('run.started', () => ({ current: Date.now() }));
+  const i = results.length, config = missions[i], bag = bags[i];
+  if (!config || !bag) return null;
+  return (
+    <View style={{ flex: 1, gap: space.m }}>
+      {missions.length > 1 && <View style={{ gap: space.s }} testID="mission-progress"><Txt v="strong" center color={c.cyan}>{`${t.step(i + 1, missions.length)}: ${t.kinds[config.kind]}`}</Txt><Progress value={i / missions.length} color={c.cyan} /></View>}
+      <Kept key={i} value={bag}>
+        <ChallengeRunner config={config} active={active} onGiveUp={k => { onGiveUp(k, started.current); started.current = Date.now(); }} onDone={r => {
+          const next = [...results, { ...r, startedAt: started.current, finishedAt: Date.now() }];
+          started.current = Date.now();
+          if (next.length >= missions.length) onDone(next); else setResults(next);
+        }} />
+      </Kept>
     </View>
   );
 }

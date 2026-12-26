@@ -42,7 +42,7 @@ jobs:
         if: steps.built.outputs.cache-hit != 'true'
       - name: Kotlin unit tests and release build
         if: steps.built.outputs.cache-hit != 'true'
-        run: cd android && ./gradlew :wake-alarm:testDebugUnitTest :app:assembleRelease -PreactNativeArchitectures=x86_64,arm64-v8a --console=plain && cp app/build/outputs/apk/release/app-release.apk ..
+        run: cd android && ./gradlew :wake-alarm:testDebugUnitTest :wake-focus:testDebugUnitTest :app:assembleRelease -PreactNativeArchitectures=x86_64,arm64-v8a --console=plain && cp app/build/outputs/apk/release/app-release.apk ..
       - uses: actions/upload-artifact@v4
         with: { name: wake-ai-android, path: wake-ai/app-release.apk }
 

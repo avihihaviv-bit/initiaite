@@ -1,0 +1,7 @@
+<resources>
+  <string name="focus_channel">מיקוד</string>
+  <string name="focus_running">מצב מיקוד פועל עד %1$s</string>
+  <string name="focus_blocked">האפליקציה %1$s חסומה</string>
+  <string name="focus_until">בחרתם לחסום אותה עד %1$s.</string>
+  <string name="focus_home">למסך הבית</string>
+</resources>

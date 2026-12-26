@@ -1,7 +1,10 @@
 import { describe, expect, it, afterEach } from 'vitest';
 import vectors from './fixtures/schedule.json';
 import { alarm, seeded, wake } from './helpers';
-import { backupAlarm, findDue, GUARD_MS, GUARD_RENEW_MS, nextOccurrence, onceDateFor, planIosNotifications } from '../src/domain/schedule';
+import { backupAlarm, findDue, GUARD_MS, GUARD_RENEW_MS, nextOccurrence, nextPre, onceDateFor, planIosNotifications, preVolume } from '../src/domain/schedule';
+import { DEFAULT_PRE, NO_OPTIONS, parseOptions } from '../src/domain/options';
+import { unconfirmed } from '../src/domain/ring';
+import type { Alarm } from '../src/domain/types';
 import { evaluate, isCorrect, mathQuestion, solve } from '../src/domain/math';
 import { memoryRound } from '../src/domain/memory';
 import { ShakeCounter } from '../src/domain/shake';
@@ -145,13 +148,14 @@ describe('assistant', () => {
     expect(parseTime('hello')).toBeNull();
   });
   it('maps requests to proposals', () => {
-    expect(understand('Wake me tomorrow at 7:30 with push-ups', [], now)).toMatchObject({ type: 'create_alarm', hour: 7, minute: 30, date: '2026-12-26', challenge: 'pushups' });
-    expect(understand('שעון מעורר בשעה 6:45 בימי חול', [], now)).toMatchObject({ type: 'create_alarm', days: [1, 2, 3, 4, 5] });
+    expect(understand('Wake me tomorrow at 7:30 with push-ups', [], now)).toMatchObject({ type: 'create_alarm', draft: { hour: 7, minute: 30, date: '2026-12-26', challenges: [{ kind: 'pushups', count: 10 }] } });
+    expect(understand('שעון מעורר בשעה 6:45 בימי חול', [], now)).toMatchObject({ type: 'create_alarm', draft: { hour: 6, minute: 45, days: [0, 1, 2, 3, 4] } });
     expect(understand('delete the 7:00 alarm', [alarm()], now)).toEqual({ type: 'delete_alarm', alarmId: 'a1' });
     expect(understand('delete the 8:00 alarm', [alarm()], now)).toEqual({ type: 'unknown' });
     expect(understand('כבה את השעון של 7:00', [alarm()], now)).toMatchObject({ type: 'update_alarm', enabled: false });
     expect(understand('give me a 1 minute math challenge', [], now).type).toBe('custom_challenge');
     expect(understand('נתח את ההרגלים שלי', [], now).type).toBe('habits');
+    for (const [q, type] of [['Why did I snooze three times this week?', 'snoozes'], ['כמה פעמים לחצתי נודניק', 'snoozes'], ['Create a different challenge for tomorrow', 'different'], ['Make my math challenges harder', 'harder'], ['Which days do I wake up latest?', 'latest_day'], ['Give me a simple morning routine', 'routine'], ['תן לי סיכום של הבוקר', 'morning']] as const) expect(understand(q, [], now).type, q).toBe(type);
   });
   it('rejects malformed or unknown-target proposals from the model', () => {
     const as = [alarm()];
@@ -159,8 +163,34 @@ describe('assistant', () => {
     expect(parseProposal({ type: 'create_alarm', hour: 25, minute: 0 }, as)).toBeNull();
     expect(parseProposal({ type: 'update_alarm', alarmId: 'a1' }, as)).toBeNull();
     expect(parseProposal({ type: 'create_alarm', hour: 7, minute: 0, days: [1, 1] }, as)).toBeNull();
-    expect(parseProposal({ type: 'create_alarm', hour: 7, minute: 0 }, as)).toMatchObject({ days: [], date: null });
+    expect(parseProposal({ type: 'create_alarm', hour: 7, minute: 0 }, as)).toMatchObject({ draft: { days: [], date: null } });
+    expect(parseProposal({ type: 'create_alarm', hour: 7, minute: 0, challenges: [{ kind: 'pushups', count: 900 }, { kind: 'nonsense' }], preMinutes: 10 }, as)).toMatchObject({ draft: { challenges: [{ kind: 'pushups', count: 50 }], pre: { minutes: 10 } } });
   });
+});
+
+describe('skipping, exact times and the gentle alarm', () => {
+  const now = new Date(2026, 11, 25, 22), at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m);
+  const every = (o: Partial<Alarm['options']>) => alarm({ days: [0, 1, 2, 3, 4, 5, 6], options: { ...NO_OPTIONS, ...o } });
+  it('skips once, then carries on, and a skipped morning is not reported as missed', () => {
+    const a = every({ skipUntil: at(26, 7).getTime() });
+    expect(nextOccurrence(a, now)).toEqual(at(27, 7));
+    expect(findDue([a], () => false, at(26, 7, 1))).toBeNull();
+    expect(unconfirmed([{ ...a, updatedAt: at(25, 20).getTime() }], () => false, at(26, 12), 1)).toEqual([]);
+    expect(planIosNotifications([a], now)[0]).toMatchObject({ weekday: null, day: 27 });
+  });
+  it('timers ring at the exact second', () => expect(nextOccurrence(every({ exactAt: now.getTime() + 90_500 }), now)!.getTime()).toBe(now.getTime() + 90_500));
+  it('gentle sound starts early and leaves the main alarm where it was', () => {
+    const a = every({ pre: { ...DEFAULT_PRE, minutes: 10 } });
+    expect(nextPre(a, now)).toEqual({ at: at(26, 6, 50).getTime(), main: at(26, 7).getTime() });
+    expect(nextOccurrence(a, now)).toEqual(at(26, 7));
+    expect(nextPre(a, at(26, 6, 55))).toEqual({ at: at(27, 6, 50).getTime(), main: at(27, 7).getTime() });
+    expect(nextPre(every({ pre: { ...DEFAULT_PRE, minutes: 15, mode: 'chimes', every: 5 } }), at(26, 6, 47))?.at).toBe(at(26, 6, 50).getTime());
+  });
+  it('gentle volume only ever rises', () => {
+    const v = Array.from({ length: 11 }, (_, i) => preVolume(0.08, 0, 10, i));
+    expect(v[0]).toBeCloseTo(0.08); expect(v[10]).toBeCloseTo(0.8); expect([...v].sort((a, b) => a - b)).toEqual(v);
+  });
+  it('damaged extras never stop an alarm from loading', () => { for (const x of [null, 'x', { pre: 5, more: [{}], wallpaper: { zoom: 'NaN' } }]) expect(() => parseOptions(x)).not.toThrow(); });
 });
 
 describe('back-up alarm while solving', () => {

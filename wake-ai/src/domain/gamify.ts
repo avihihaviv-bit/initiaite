@@ -1,4 +1,5 @@
 import { isoDate } from './schedule';
+import { ACTIVE } from './challenges';
 import type { ChallengeAttempt, ChallengeKind, WakeRecord } from './types';
 
 /** All progress is derived from recorded history, so it can never drift from it. Nothing is ever deducted. */
@@ -57,7 +58,7 @@ export function achievements(wakes: WakeRecord[], attempts: ChallengeAttempt[]):
   const value: Record<AchievementId, [number, number]> = {
     first_wake: [done.length, 1], streak_3: [best, 3], streak_7: [best, 7], streak_30: [best, 30],
     wakes_25: [done.length, 25], wakes_100: [done.length, 100],
-    moves_10: [kinds('pushups', 'squats', 'shake'), 10], minds_25: [kinds('math', 'memory', 'custom'), 25],
+    moves_10: [kinds(...ACTIVE), 10], minds_25: [kinds('math', 'operator', 'series', 'memory', 'logic', 'slide', 'custom'), 25],
     early_5: [done.filter(w => new Date(w.scheduledAt).getHours() < 6).length, 5],
     explorer: [new Set(won.map(a => a.kind)).size, 5],
   };
@@ -66,3 +67,13 @@ export function achievements(wakes: WakeRecord[], attempts: ChallengeAttempt[]):
 
 export const totalXp = (wakes: WakeRecord[], attempts: ChallengeAttempt[]) =>
   wakes.reduce((s, w) => s + xpForWake(w), 0) + attempts.reduce((s, a) => s + xpForPractice(a), 0);
+
+/** Best results, from passed challenges and finished alarms only. */
+export function records(wakes: WakeRecord[], attempts: ChallengeAttempt[]) {
+  const done = wakes.filter(w => w.outcome === 'completed' && w.dismissedAt !== null && w.rangAt !== null);
+  const fastest = done.reduce<WakeRecord | null>((b, w) => (!b || (w.dismissedAt as number) - w.scheduledAt < (b.dismissedAt as number) - b.scheduledAt ? w : b), null);
+  const earliest = done.reduce<number | null>((b, w) => { const d = new Date(w.dismissedAt as number), m = d.getHours() * 60 + d.getMinutes(); return b === null || m < b ? m : b; }, null);
+  const byKind = new Map<ChallengeKind, number>();
+  for (const a of attempts) if (a.success) byKind.set(a.kind, Math.min(byKind.get(a.kind) ?? Infinity, a.finishedAt - a.startedAt));
+  return { fastestMs: fastest ? Math.max(0, (fastest.dismissedAt as number) - fastest.scheduledAt) : null, earliestMinute: earliest, bestStreak: streak(wakes).best, byKind: [...byKind].sort((a, b) => a[1] - b[1]) };
+}

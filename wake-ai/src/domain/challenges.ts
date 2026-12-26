@@ -1,12 +1,28 @@
-import type { ChallengeConfig, ChallengeKind, CustomSpec, CustomStep, Difficulty } from './types';
+import type { Alarm, ChallengeConfig, ChallengeKind, CustomSpec, CustomStep, Difficulty } from './types';
 import { CHALLENGE_KINDS } from './types';
 import { solve, mathQuestion, type Rng } from './math';
 import { memoryRound } from './memory';
 
-export const DEFAULT_COUNT: Record<ChallengeKind, number> = { none: 0, math: 3, memory: 2, pushups: 10, squats: 10, shake: 30, qr: 1, voice: 1, head: 6, custom: 1 };
-export const COUNT_OPTIONS: Partial<Record<ChallengeKind, number[]>> = { math: [1, 3, 5, 10], memory: [1, 2, 3, 4], pushups: [5, 10, 15, 20], squats: [5, 10, 15, 20], shake: [20, 30, 50, 80], head: [4, 6, 10] };
-export const HAS_DIFFICULTY: ChallengeKind[] = ['math', 'memory'];
-export const NO_EFFORT: ChallengeKind[] = ['none', 'math', 'memory', 'voice', 'custom', 'head'];
+export const DEFAULT_COUNT: Record<ChallengeKind, number> = {
+  none: 0, math: 3, operator: 3, series: 3, memory: 2, logic: 3, typing: 1, slide: 1, reaction: 5, stroop: 8,
+  pushups: 10, pullups: 3, situps: 10, squats: 10, jacks: 15, plank: 20, steps: 30, shake: 30, photo: 1, qr: 1, voice: 1, head: 6, custom: 1,
+};
+export const COUNT_OPTIONS: Partial<Record<ChallengeKind, number[]>> = {
+  math: [1, 3, 5, 10], operator: [1, 3, 5, 10], series: [1, 3, 5], memory: [1, 2, 3, 4], logic: [1, 3, 5], typing: [1, 2, 3], reaction: [3, 5, 8], stroop: [5, 8, 12],
+  pushups: [5, 10, 15, 20], pullups: [1, 3, 5, 8], situps: [5, 10, 15, 20], squats: [5, 10, 15, 20], jacks: [10, 15, 25, 40], plank: [10, 20, 30, 60], steps: [15, 30, 60, 100], shake: [20, 30, 50, 80], head: [4, 6, 10],
+};
+/** Upper limits for typed or spoken amounts. Nobody should have to do 100 pull-ups to silence an alarm. */
+export const MAX_COUNT: Partial<Record<ChallengeKind, number>> = { pushups: 50, pullups: 15, situps: 50, squats: 50, jacks: 100, plank: 180, steps: 300, shake: 200, math: 20, operator: 20, series: 10, memory: 6, logic: 8, typing: 5, reaction: 15, stroop: 20, head: 20 };
+export const HAS_DIFFICULTY: ChallengeKind[] = ['math', 'operator', 'series', 'memory', 'logic', 'typing', 'slide', 'reaction', 'stroop'];
+export const NO_EFFORT: ChallengeKind[] = ['none', 'math', 'operator', 'series', 'logic', 'typing', 'voice', 'custom', 'head'];
+export const GAMES: ChallengeKind[] = ['memory', 'slide', 'reaction', 'stroop'];
+export const BODY = ['pushups', 'pullups', 'situps', 'squats', 'jacks', 'plank'] as const;
+export const ACTIVE: ChallengeKind[] = [...BODY, 'steps', 'shake', 'photo', 'qr'];
+/** Counted by the camera from body landmarks. */
+export type BodyKind = (typeof BODY)[number];
+export const isBody = (k: ChallengeKind): k is BodyKind => (BODY as readonly string[]).includes(k);
+export const NEEDS_CAMERA: ChallengeKind[] = [...BODY, 'head', 'qr', 'photo'];
+export const clampCount = (kind: ChallengeKind, n: number) => (kind === 'none' ? 0 : Math.max(1, Math.min(MAX_COUNT[kind] ?? 1, Math.round(n))));
 
 export const defaultChallenge = (kind: ChallengeKind = 'math'): ChallengeConfig => ({ kind, difficulty: 'easy', count: DEFAULT_COUNT[kind] });
 
@@ -47,8 +63,10 @@ export function parseChallenge(v: unknown): ChallengeConfig {
   if (!isObj(v) || !CHALLENGE_KINDS.includes(v.kind as ChallengeKind)) return defaultChallenge('math');
   const kind = v.kind as ChallengeKind;
   const difficulty: Difficulty = v.difficulty === 'medium' || v.difficulty === 'hard' ? v.difficulty : 'easy';
-  const count = typeof v.count === 'number' && v.count >= 0 ? Math.min(100, Math.round(v.count)) : DEFAULT_COUNT[kind];
-  const out: ChallengeConfig = { kind, difficulty, count: kind === 'none' ? 0 : Math.max(1, count) };
+  const count = typeof v.count === 'number' && v.count >= 0 ? clampCount(kind, v.count) : DEFAULT_COUNT[kind];
+  const out: ChallengeConfig = { kind, difficulty, count };
+  const ref = text(v.ref, 60);
+  if (ref) out.ref = ref;
   const phrase = text(v.phrase, 120);
   if (phrase) out.phrase = phrase;
   if (kind === 'custom') {
@@ -73,3 +91,18 @@ export function localCustomSpec(request: string, title: string, r: Rng = Math.ra
   });
   return { title, steps };
 }
+
+export interface SavedCode { id: string; name: string; code: string }
+export interface SavedPhoto { id: string; name: string; /** Small JPEG, base64. */ jpeg: string }
+/** A scan or photo challenge without a chosen target gets the one saved last. */
+export function fillRefs<T extends Pick<Alarm, 'challenge' | 'options'>>(a: T, photos: SavedPhoto[], codes: SavedCode[]): T {
+  const fill = (c: ChallengeConfig): ChallengeConfig => {
+    const list = c.kind === 'photo' ? photos : c.kind === 'qr' ? codes : null;
+    if (!list || (c.ref && list.some(x => x.id === c.ref))) return c;
+    const { ref: _, ...rest } = c, last = list[list.length - 1];
+    return last ? { ...rest, ref: last.id } : rest;
+  };
+  return { ...a, challenge: fill(a.challenge), options: { ...a.options, more: a.options.more.map(fill) } };
+}
+/** Scan and photo need something saved on this device first. */
+export const lacksTarget = (c: ChallengeConfig, photos: SavedPhoto[], codes: SavedCode[], oldCode: string | null) => (c.kind === 'photo' ? !photos.length : c.kind === 'qr' ? !codes.length && !oldCode : false);

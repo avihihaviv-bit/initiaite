@@ -12,6 +12,8 @@ const val TAG = "WakeAlarm"
 
 object Scheduler {
   private const val SNOOZE_KEY = "snooze"
+  const val PRE = "pre-"
+  const val BED = "bed"
 
   fun canScheduleExact(c: Context): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager(c).canScheduleExactAlarms()
@@ -26,10 +28,13 @@ object Scheduler {
     before.keys.forEach { cancel(c, it) }
     val next = LinkedHashMap<String, Long>()
     for (a in store.alarms.filter { it.enabled }) {
-      val at = AlarmTime.owed(before[a.id], a.hour, a.minute, a.days, a.onceDate, now) ?: AlarmTime.next(a.hour, a.minute, a.days, a.onceDate, now) ?: continue
+      val at = a.owed(before[a.id], now) ?: a.next(now) ?: continue
       set(c, a.id, at, at)
       next[a.id] = at
+      // After the main alarm is safely registered, and unable to affect it.
+      try { registerPre(c, a, at, now)?.let { next[PRE + a.id] = it } } catch (e: Exception) { Log.e(TAG, "gentle sound not scheduled", e) }
     }
+    try { registerBedtime(c, now)?.let { next[BED] = it } } catch (e: Exception) { Log.e(TAG, "bedtime reminder not scheduled", e) }
     store.snoozed?.let { (ring, until) ->
       val at = maxOf(until, now + 1000)
       set(c, SNOOZE_KEY, at, ring.scheduledAt)
@@ -38,6 +43,29 @@ object Scheduler {
     store.scheduled = next
     Log.i(TAG, "scheduled $next")
     return next
+  }
+
+  private fun registerBedtime(c: Context, now: Long): Long? {
+    val b = AlarmStore(c).bedtime ?: return null
+    val days = b.getJSONArray("days").let { d -> (0 until d.length()).map { d.getInt(it) } }.ifEmpty { return null }
+    val at = AlarmTime.next(b.getInt("hour"), b.getInt("minute"), days, null, now) ?: return null
+    val fire = PendingIntent.getBroadcast(c, 0, intent(c, BED), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    manager(c).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, fire) // a reminder may be a few minutes late
+    return at
+  }
+
+  private fun registerPre(c: Context, a: StoredAlarm, main: Long, now: Long): Long? {
+    val pre = a.pre ?: return null
+    var due = main
+    var at = AlarmTime.preTimes(pre, due).firstOrNull { it > now }
+    if (at == null) { // already inside the window: the next occurrence has its own
+      due = a.next(main) ?: return null
+      at = AlarmTime.preTimes(pre, due).first()
+    }
+    val fire = PendingIntent.getBroadcast(c, 0, intent(c, PRE + a.id).putExtra("scheduledAt", at).putExtra("mainAt", due), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    // Not setAlarmClock: the lock screen must keep showing the time of the main alarm.
+    if (canScheduleExact(c)) manager(c).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, fire) else manager(c).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, fire)
+    return at
   }
 
   /** setAlarmClock is exact, exempt from Doze, and shows the system's alarm icon. */

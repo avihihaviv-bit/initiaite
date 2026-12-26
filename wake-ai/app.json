@@ -14,10 +14,11 @@
       "entitlements": { "com.apple.developer.usernotifications.time-sensitive": true },
       "infoPlist": {
         "NSAlarmKitUsageDescription": "WAKE AI schedules the alarms you create so they ring even in silent mode and Focus.",
-        "NSCameraUsageDescription": "The camera counts your push-ups and squats and scans your QR code. Images are analysed on this device and never stored.",
+        "NSCameraUsageDescription": "The camera counts your exercises, scans your QR code and compares your photo challenge. Images are analysed on this device; only a reference photo you choose to save is kept, on this device.",
         "NSMicrophoneUsageDescription": "The microphone is used only while you say your wake-up phrase or talk to the assistant.",
         "NSSpeechRecognitionUsageDescription": "Speech is turned into text for the voice challenge and the assistant.",
-        "NSMotionUsageDescription": "Motion is used to count shakes in the shake challenge.",
+        "NSPhotoLibraryUsageDescription": "A picture you choose becomes the background of your alarm. It stays on this device.",
+        "NSMotionUsageDescription": "Motion is used to count shakes and steps in challenges.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -25,7 +26,7 @@
       "package": "ai.wake.app",
       "allowBackup": false,
       "adaptiveIcon": { "foregroundImage": "./assets/adaptive-foreground.png", "monochromeImage": "./assets/monochrome.png", "backgroundColor": "#0E1226" },
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"]
+      "blockedPermissions": ["android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"]
     },
     "web": { "output": "single", "bundler": "metro" },
     "plugins": [

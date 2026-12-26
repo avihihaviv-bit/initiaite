@@ -9,7 +9,8 @@ import { SoundPicker } from '../features/SoundPicker';
 import { deleteAccount, signIn, signOut, syncNow, useSession } from '../services/cloud';
 import { cloudConfigured } from '../services/config';
 import { eraseDevice, setPref, useStore } from '../services/store';
-import { isIos } from '../services/native';
+import { syncRules } from '../services/focus';
+import { isIos, isWeb } from '../services/native';
 import { Button, Card, Chip, Dialog, Field, Row, Screen, Setting, Toggle, Txt, Wrap } from '../ui/kit';
 import { useT, useTheme } from '../ui/theme';
 
@@ -20,6 +21,7 @@ export default function Settings() {
   const login = (create: boolean) => run(async () => { const r = await signIn(email.trim(), password, create); setPassword(''); return r === 'confirm' ? t.checkEmail : t.synced; });
   const exportData = () => run(async () => {
     const json = JSON.stringify(await exportAll(await openDb()), null, 2);
+    if (isWeb) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = 'wake-ai.json'; a.click(); return; }
     if (!isIos) { await Share.share({ message: json, title: 'wake-ai.json' }); return; }
     const f = new File(Paths.cache, 'wake-ai.json');
     if (f.exists) f.delete();
@@ -33,6 +35,7 @@ export default function Settings() {
         <Txt v="heading">{t.appearance}</Txt>
         <Wrap>{(['dark', 'light', 'system'] as const).map(m => <Chip key={m} title={t.themes[m]} testID={`theme-${m}`} selected={prefs.theme === m} onPress={() => void setPref('theme', m)} />)}</Wrap>
         <Txt v="strong">{t.language}</Txt><Wrap><Chip title="English" testID="lang-en" selected={prefs.language === 'en'} onPress={() => void setPref('language', 'en')} /><Chip title="עברית" testID="lang-he" selected={prefs.language === 'he'} onPress={() => void setPref('language', 'he')} /></Wrap>
+        <Setting title={t.speakReplies}><Toggle label={t.speakReplies} value={prefs.speak} onChange={v => void setPref('speak', v)} /></Setting>
         <Setting title={t.clock24}><Toggle label={t.clock24} value={prefs.clock24} onChange={v => void setPref('clock24', v)} /></Setting>
         <Field label={t.yourName} value={prefs.name} maxLength={40} onChangeText={v => void setPref('name', v)} />
       </Card>
@@ -50,7 +53,7 @@ export default function Settings() {
       </Card>
       <Card><Txt v="heading">{t.privacy}</Txt><Txt v="small" color={c.dim}>{t.cameraPrivacy}</Txt><Button kind="soft" title={t.exportData} onPress={() => void exportData()} /><Button kind="danger" title={t.eraseData} onPress={() => setAsk('erase')} />{session && <Button kind="danger" title={t.deleteAccount} onPress={() => setAsk('account')} />}</Card>
       <View />
-      <Dialog visible={ask !== null} danger title={ask === 'account' ? t.deleteAccountQ : t.eraseQ} confirm={t.delete} onCancel={() => setAsk(null)} onConfirm={() => { const which = ask; setAsk(null); void run(which === 'account' ? deleteAccount : async () => { if (session) await signOut(); await eraseDevice(); }); }} />
+      <Dialog visible={ask !== null} danger title={ask === 'account' ? t.deleteAccountQ : t.eraseQ} confirm={t.delete} onCancel={() => setAsk(null)} onConfirm={() => { const which = ask; setAsk(null); void run(which === 'account' ? deleteAccount : async () => { if (session) await signOut(); await eraseDevice(); await syncRules(); }); }} />
     </Screen>
   );
 }

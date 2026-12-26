@@ -8,6 +8,18 @@ import android.util.Log
 class AlarmReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val key = intent.data?.host ?: return
+    if (key == Scheduler.BED) {
+      runCatching { Bedtime.show(context) }.onFailure { Log.e(TAG, "bedtime reminder failed", it) }
+      Scheduler.sync(context)
+      return
+    }
+    if (key.startsWith(Scheduler.PRE)) {
+      val main = intent.getLongExtra("mainAt", 0)
+      Log.i(TAG, "gentle $key ${System.currentTimeMillis() - intent.getLongExtra("scheduledAt", 0)}ms after due")
+      runCatching { PreService.start(context, key.removePrefix(Scheduler.PRE), intent.getLongExtra("scheduledAt", 0), main) }.onFailure { Log.e(TAG, "gentle sound failed", it) }
+      Scheduler.sync(context)
+      return
+    }
     val ring = Scheduler.fire(context, key, intent.getLongExtra("scheduledAt", System.currentTimeMillis())) ?: return
     Log.i(TAG, "fired $key ${System.currentTimeMillis() - ring.scheduledAt}ms after due")
     RingService.start(context)

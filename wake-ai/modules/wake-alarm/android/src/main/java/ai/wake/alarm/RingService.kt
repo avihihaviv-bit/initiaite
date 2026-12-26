@@ -49,6 +49,7 @@ class RingService : Service() {
 
   private fun begin(ring: Ring, alarm: StoredAlarm?) {
     running = true
+    PreService.stop(this)
     handler.removeCallbacksAndMessages(null)
     if (wakeLock == null) {
       wakeLock = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wakeai:ring").apply { acquire(MAX_RING_MS + 60_000) }

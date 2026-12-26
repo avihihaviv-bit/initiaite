@@ -33,6 +33,7 @@ class WakeAlarmModule : Module() {
       val store = AlarmStore(context)
       store.alarms = (0 until a.length()).map { StoredAlarm.from(a.getJSONObject(it)) }
       store.snoozed?.let { (ring, _) -> if (store.alarms.none { it.id == ring.alarmId }) store.snoozed = null }
+      PreService.current?.let { p -> if (store.alarms.none { it.id == p.alarmId && it.enabled && it.pre != null }) PreService.stop(context) }
       org.json.JSONObject(Scheduler.sync(context)).toString()
     }
     Function("getRinging") { AlarmStore(context).ringing?.json()?.toString() }
@@ -50,7 +51,15 @@ class WakeAlarmModule : Module() {
     AsyncFunction("getEvents") { AlarmStore(context).events() }
     AsyncFunction("acknowledgeEvents") { ids: List<String> -> AlarmStore(context).acknowledge(ids.toSet()) }
 
+    AsyncFunction("setBedtime") { json: String? ->
+      AlarmStore(context).bedtime = json?.let { org.json.JSONObject(it) }
+      Scheduler.sync(context)
+      Unit
+    }
+    Function("getPre") { PreService.current?.let { org.json.JSONObject().put("alarmId", it.alarmId).put("mainAt", it.mainAt).toString() } }
+    AsyncFunction("stopPre") { PreService.stop(context) }
     AsyncFunction("preview") { sound: String -> Preview.play(context, sound) }
+    AsyncFunction("previewLevel") { level: Double -> Preview.level(level.toFloat()) }
     AsyncFunction("stopPreview") { Preview.stop() }
 
     AsyncFunction("getReliability") {
@@ -65,7 +74,7 @@ class WakeAlarmModule : Module() {
         "batteryUnrestricted" to (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(context.packageName),
         "alarmVolume" to audio.getStreamVolume(AudioManager.STREAM_ALARM).toDouble() / audio.getStreamMaxVolume(AudioManager.STREAM_ALARM),
         "manufacturer" to Build.MANUFACTURER.lowercase(),
-        "scheduled" to AlarmStore(context).scheduled.size
+        "scheduled" to AlarmStore(context).scheduled.keys.count { !it.startsWith(Scheduler.PRE) && it != Scheduler.BED }
       )
     }
     AsyncFunction("requestPermission") { promise: Promise ->

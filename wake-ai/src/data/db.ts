@@ -10,9 +10,9 @@ export interface Db {
 
 /** Synced tables. Column lists are the contract with supabase/migrations. */
 export const TABLES = {
-  alarms: ['label', 'enabled', 'sound_id', 'gentle', 'vibrate', 'snooze_minutes', 'snooze_max', 'created_at'],
+  alarms: ['label', 'enabled', 'sound_id', 'gentle', 'vibrate', 'snooze_minutes', 'snooze_max', 'created_at', 'options'],
   alarm_schedules: ['hour', 'minute', 'days', 'once_date'],
-  challenges: ['kind', 'difficulty', 'count', 'phrase', 'spec'],
+  challenges: ['kind', 'difficulty', 'count', 'phrase', 'spec', 'ref'],
   wake_history: ['alarm_id', 'label', 'scheduled_at', 'rang_at', 'dismissed_at', 'snoozes', 'outcome', 'challenge_kind', 'challenge_ms'],
   challenge_attempts: ['wake_id', 'kind', 'started_at', 'finished_at', 'success', 'mistakes'],
   user_statistics: ['xp', 'level', 'streak', 'best_streak'],
@@ -21,18 +21,21 @@ export const TABLES = {
 } as const;
 export type Table = keyof typeof TABLES;
 
-const TEXT = new Set(['label', 'sound_id', 'days', 'once_date', 'kind', 'difficulty', 'phrase', 'spec', 'alarm_id', 'outcome', 'challenge_kind', 'wake_id', 'value']);
+const TEXT = new Set(['label', 'sound_id', 'days', 'once_date', 'kind', 'difficulty', 'phrase', 'spec', 'alarm_id', 'outcome', 'challenge_kind', 'wake_id', 'value', 'options', 'ref']);
+/** Columns that arrived after the first release, added by a later migration. */
+const LATER = new Set(['options', 'ref']);
 
 const MIGRATIONS = [
   [
     ...(Object.entries(TABLES) as [Table, readonly string[]][]).map(([name, cols]) =>
-      `CREATE TABLE ${name} (id TEXT PRIMARY KEY NOT NULL, ${cols.map(c => `${c} ${TEXT.has(c) ? 'TEXT' : 'INTEGER'}`).join(', ')}, updated_at INTEGER NOT NULL, deleted_at INTEGER, dirty INTEGER NOT NULL DEFAULT 1)`),
+      `CREATE TABLE ${name} (id TEXT PRIMARY KEY NOT NULL, ${cols.filter(c => !LATER.has(c)).map(c => `${c} ${TEXT.has(c) ? 'TEXT' : 'INTEGER'}`).join(', ')}, updated_at INTEGER NOT NULL, deleted_at INTEGER, dirty INTEGER NOT NULL DEFAULT 1)`),
     'CREATE INDEX wake_by_time ON wake_history (scheduled_at)',
     // Device-only: files and account details never leave through sync.
     'CREATE TABLE alarm_sounds (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, uri TEXT NOT NULL, notification_name TEXT, created_at INTEGER NOT NULL)',
     'CREATE TABLE users (id TEXT PRIMARY KEY NOT NULL, email TEXT, signed_in_at INTEGER NOT NULL)',
     'CREATE TABLE sync_state (id TEXT PRIMARY KEY NOT NULL, cursor TEXT)',
   ].join(';'),
+  'ALTER TABLE alarms ADD COLUMN options TEXT; ALTER TABLE challenges ADD COLUMN ref TEXT',
 ];
 
 export async function migrate(db: Db) {

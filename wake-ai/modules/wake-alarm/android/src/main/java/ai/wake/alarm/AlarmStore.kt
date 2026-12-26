@@ -6,6 +6,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
+/** Gentle sound before the main alarm. Its schedule never touches the main one. */
+data class PreAlarm(val minutes: Int, val sound: String, val from: Float, val chimes: Boolean, val every: Int) {
+  fun json(): JSONObject = JSONObject().put("minutes", minutes).put("sound", sound).put("from", from.toDouble()).put("mode", if (chimes) "chimes" else "ramp").put("every", every)
+  companion object {
+    fun from(o: JSONObject?) = o?.let { PreAlarm(it.optInt("minutes", 10).coerceIn(1, 60), it.optString("sound", "dawn"), it.optDouble("from", 0.08).toFloat().coerceIn(0.02f, 0.5f), it.optString("mode") == "chimes", it.optInt("every", 5).coerceIn(1, 30)) }
+  }
+}
+
 data class StoredAlarm(
   val id: String,
   val enabled: Boolean,
@@ -19,13 +27,25 @@ data class StoredAlarm(
   val vibrate: Boolean,
   val hasChallenge: Boolean,
   val snoozeMinutes: Int,
-  val snoozeMax: Int
+  val snoozeMax: Int,
+  /** Exact moment for timers, naps and follow-ups; replaces the wall-clock fields. */
+  val exactAt: Long? = null,
+  /** Occurrences up to this moment are skipped. */
+  val skipUntil: Long = 0,
+  val pre: PreAlarm? = null
 ) {
+  fun next(now: Long): Long? = if (exactAt != null) exactAt.takeIf { it > now } else AlarmTime.next(hour, minute, days, onceDate, maxOf(now, skipUntil))
+  /** See AlarmTime.owed. */
+  fun owed(registered: Long?, now: Long): Long? =
+    if (exactAt != null) registered?.takeIf { it == exactAt && it <= now && now - it < AlarmTime.OWED_MS }
+    else AlarmTime.owed(registered, hour, minute, days, onceDate, now)?.takeIf { it > skipUntil }
+
   fun json(): JSONObject = JSONObject()
     .put("id", id).put("enabled", enabled).put("label", label).put("hour", hour).put("minute", minute)
     .put("days", JSONArray(days)).put("onceDate", onceDate ?: JSONObject.NULL).put("sound", sound)
     .put("gentle", gentle).put("vibrate", vibrate).put("hasChallenge", hasChallenge)
     .put("snoozeMinutes", snoozeMinutes).put("snoozeMax", snoozeMax)
+    .put("exactAt", exactAt ?: JSONObject.NULL).put("skipUntil", skipUntil).put("pre", pre?.json() ?: JSONObject.NULL)
 
   companion object {
     fun from(o: JSONObject): StoredAlarm {
@@ -35,7 +55,8 @@ data class StoredAlarm(
         (0 until days.length()).map { days.getInt(it) },
         if (o.isNull("onceDate")) null else o.optString("onceDate"),
         o.optString("sound", "aurora"), o.optBoolean("gentle", true), o.optBoolean("vibrate", true),
-        o.optBoolean("hasChallenge", false), o.optInt("snoozeMinutes", 5), o.optInt("snoozeMax", 0)
+        o.optBoolean("hasChallenge", false), o.optInt("snoozeMinutes", 5), o.optInt("snoozeMax", 0),
+        if (o.isNull("exactAt")) null else o.getLong("exactAt"), if (o.isNull("skipUntil")) 0 else o.getLong("skipUntil"), PreAlarm.from(o.optJSONObject("pre"))
       )
     }
   }
@@ -88,6 +109,10 @@ class AlarmStore(context: Context) {
     while (a.length() > 500) a.remove(0)
     put("events", a.toString())
   }
+  /** Bedtime reminder: {hour, minute, days, title, body}, or nothing. */
+  var bedtime: JSONObject?
+    get() = prefs.getString("bedtime", null)?.let(::JSONObject)
+    set(v) = put("bedtime", v?.toString())
   fun events(): String = prefs.getString("events", "[]") ?: "[]"
   @Synchronized
   fun acknowledge(ids: Set<String>) {

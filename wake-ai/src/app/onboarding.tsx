@@ -12,7 +12,7 @@ import { space, useT, useTheme } from '../ui/theme';
 import { Wheel } from '../ui/Wheel';
 import { ReliabilityList } from './reliability';
 
-const CHOICES: ChallengeKind[] = ['math', 'memory', 'pushups', 'squats', 'shake', 'voice', 'head', 'none'];
+const CHOICES: ChallengeKind[] = ['math', 'memory', 'slide', 'reaction', 'pushups', 'situps', 'squats', 'pullups', 'jacks', 'plank', 'steps', 'shake', 'voice', 'typing', 'none'];
 export default function Onboarding() {
   const t = useT(), c = useTheme(), { prefs } = useStore();
   const [step, setStep] = useState(0), [hour, setHour] = useState(7), [minute, setMinute] = useState(0), [kinds, setKinds] = useState<ChallengeKind[]>(['math']), [asked, setAsked] = useState(false), [busy, setBusy] = useState(false);

@@ -17,7 +17,7 @@ beforeAll(async () => {
   await pg.exec(`create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     grant usage on schema public, auth to anon, authenticated, service_role; alter default privileges in schema public grant all on tables to anon, authenticated;`);
-  await pg.exec(readFileSync(new URL('../supabase/migrations/20261225000000_init.sql', import.meta.url), 'utf8'));
+  for (const f of ['20261225000000_init.sql', '20261226000000_options.sql']) await pg.exec(readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), 'utf8'));
   await pg.query('insert into auth.users values ($1), ($2)', [A, B]);
 }, 60_000);
 

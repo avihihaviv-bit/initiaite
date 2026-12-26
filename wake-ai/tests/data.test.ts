@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { alarm, wake } from './helpers';
 import { migrate, type Db, type Row, type Table } from '../src/data/db';
+import { DEFAULT_PRE, DEFAULT_WALLPAPER, NO_OPTIONS } from '../src/domain/options';
 import * as repo from '../src/data/repo';
 import { sync, type Remote } from '../src/data/sync';
 import { applyEvent, unconfirmed, type RingEvent } from '../src/domain/ring';
@@ -38,6 +39,16 @@ describe('repository', () => {
     expect(await repo.listAlarms(db)).toEqual([{ ...a, updatedAt: 5 }]);
     await repo.deleteAlarm(db, a.id, 6);
     expect(await repo.listAlarms(db)).toEqual([]);
+  });
+  it('keeps gentle alarm, wallpaper, extra challenges and the saved photo', async () => {
+    const a = alarm({ challenge: { kind: 'photo', difficulty: 'easy', count: 1, ref: 'p1' }, options: { ...NO_OPTIONS, pre: { ...DEFAULT_PRE, minutes: 15 }, wallpaper: { ...DEFAULT_WALLPAPER, zoom: 2 }, follow: { every: 5, times: 2 }, more: [{ kind: 'pushups', difficulty: 'easy', count: 10 }] } });
+    await repo.saveAlarm(db, a, 5);
+    expect(await repo.listAlarms(db)).toEqual([{ ...a, updatedAt: 5 }]);
+  });
+  it('an alarm saved by the first version still loads', async () => {
+    await repo.saveAlarm(db, alarm(), 5);
+    await db.run('UPDATE alarms SET options = NULL');
+    expect((await repo.listAlarms(db))[0]?.options).toEqual(NO_OPTIONS);
   });
   it('migrating twice is harmless; a failed save leaves nothing half-written', async () => {
     await migrate(db);

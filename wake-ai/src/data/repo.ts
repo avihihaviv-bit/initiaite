@@ -1,28 +1,30 @@
 import { parseChallenge } from '../domain/challenges';
+import { parseOptions } from '../domain/options';
 import type { Alarm, ChallengeAttempt, ChallengeKind, WakeOutcome, WakeRecord } from '../domain/types';
 import { put, TABLES, type Db, type Row, type Table } from './db';
 
 const json = (s: unknown): unknown => { try { return typeof s === 'string' ? JSON.parse(s) : null; } catch { return null; } };
 
 export async function listAlarms(db: Db): Promise<Alarm[]> {
-  const rows = await db.all(`SELECT a.*, s.hour, s.minute, s.days, s.once_date, c.kind, c.difficulty, c.count, c.phrase, c.spec
+  const rows = await db.all(`SELECT a.*, s.hour, s.minute, s.days, s.once_date, c.kind, c.difficulty, c.count, c.phrase, c.spec, c.ref
     FROM alarms a JOIN alarm_schedules s ON s.id = a.id LEFT JOIN challenges c ON c.id = a.id
     WHERE a.deleted_at IS NULL ORDER BY s.hour, s.minute, a.created_at`);
   return rows.map(r => ({
     id: r.id as string, label: (r.label as string) ?? '', hour: r.hour as number, minute: r.minute as number,
     days: ((json(r.days) as number[] | null) ?? []).filter(d => Number.isInteger(d) && d >= 0 && d <= 6), onceDate: r.once_date as string | null,
     enabled: r.enabled === 1, soundId: (r.sound_id as string) ?? 'aurora', gentle: r.gentle === 1, vibrate: r.vibrate === 1,
-    challenge: parseChallenge({ kind: r.kind, difficulty: r.difficulty, count: r.count, phrase: r.phrase, spec: json(r.spec) }),
+    challenge: parseChallenge({ kind: r.kind, difficulty: r.difficulty, count: r.count, phrase: r.phrase, spec: json(r.spec), ref: r.ref }),
+    options: parseOptions(json(r.options)),
     snoozeMinutes: r.snooze_minutes as number, snoozeMax: r.snooze_max as number, createdAt: r.created_at as number, updatedAt: r.updated_at as number,
   }));
 }
 
 export async function saveAlarm(db: Db, a: Alarm, now: number) {
   await db.transaction(async () => {
-    await put(db, 'alarms', a.id, { label: a.label, enabled: a.enabled ? 1 : 0, sound_id: a.soundId, gentle: a.gentle ? 1 : 0, vibrate: a.vibrate ? 1 : 0, snooze_minutes: a.snoozeMinutes, snooze_max: a.snoozeMax, created_at: a.createdAt }, now);
+    await put(db, 'alarms', a.id, { label: a.label, enabled: a.enabled ? 1 : 0, sound_id: a.soundId, gentle: a.gentle ? 1 : 0, vibrate: a.vibrate ? 1 : 0, snooze_minutes: a.snoozeMinutes, snooze_max: a.snoozeMax, created_at: a.createdAt, options: JSON.stringify(a.options) }, now);
     await put(db, 'alarm_schedules', a.id, { hour: a.hour, minute: a.minute, days: JSON.stringify(a.days), once_date: a.onceDate }, now);
     const c = a.challenge;
-    await put(db, 'challenges', a.id, { kind: c.kind, difficulty: c.difficulty, count: c.count, phrase: c.phrase ?? null, spec: c.spec ? JSON.stringify(c.spec) : null }, now);
+    await put(db, 'challenges', a.id, { kind: c.kind, difficulty: c.difficulty, count: c.count, phrase: c.phrase ?? null, spec: c.spec ? JSON.stringify(c.spec) : null, ref: c.ref ?? null }, now);
   });
 }
 export async function deleteAlarm(db: Db, id: string, now: number) {

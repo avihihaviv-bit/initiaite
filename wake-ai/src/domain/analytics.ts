@@ -34,4 +34,16 @@ export function summarize(wakes: WakeRecord[], attempts: ChallengeAttempt[], day
     }),
   };
 }
+/** This period against the one before it, in points of "on time". Null without at least three alarms in each. */
+export function trend(wakes: WakeRecord[], days: number, now: Date): number | null {
+  const start = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - n + 1).getTime(), rung = wakes.filter(w => w.outcome !== 'skipped');
+  const pct = (w: WakeRecord[]) => w.filter(isOnTime).length / w.length * 100;
+  const cur = rung.filter(w => w.scheduledAt >= start(days)), old = rung.filter(w => w.scheduledAt >= start(days * 2) && w.scheduledAt < start(days));
+  return cur.length < 3 || old.length < 3 ? null : Math.round(pct(cur) - pct(old));
+}
+/** How far getting up strays from the average time, in minutes. Weekends count: that is the point. */
+export function spread(wakes: WakeRecord[], days: number, now: Date): number | null {
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1).getTime(), ups = wakes.filter(w => w.scheduledAt >= from && w.outcome === 'completed' && w.dismissedAt !== null).map(w => minutesOfDay(w.dismissedAt as number)), m = mean(ups);
+  return m === null || ups.length < 3 ? null : Math.round(Math.sqrt(mean(ups.map(x => (x - m) ** 2)) as number));
+}
 export type Summary = ReturnType<typeof summarize>;

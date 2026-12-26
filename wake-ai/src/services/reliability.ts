@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { isAndroid, Native } from './native';
+import { isAndroid, isWeb, Native } from './native';
 
 export interface Check { id: string; ok: boolean; /** Without it the alarm may not ring at all. */ critical: boolean; settings: string }
-export interface Reliability { checks: Check[]; ok: boolean; scheduled: number; engine: 'android' | 'alarmkit' | 'notifications' }
+export interface Reliability { checks: Check[]; ok: boolean; scheduled: number; engine: 'android' | 'alarmkit' | 'notifications' | 'web' }
 
 export async function readReliability(): Promise<Reliability | null> {
   if (!Native) return null;
   const r = await Native.getReliability();
   const is = (k: string) => r[k] === true;
   let checks: Check[], engine: Reliability['engine'];
-  if (isAndroid) {
+  if (isWeb) {
+    engine = 'web';
+    checks = [{ id: 'sound', ok: is('sound'), critical: true, settings: 'sound' }, { id: 'awake', ok: is('awake'), critical: false, settings: 'awake' }];
+  } else if (isAndroid) {
     engine = 'android';
     checks = [
       { id: 'notifications', ok: is('notifications'), critical: true, settings: 'notifications' },

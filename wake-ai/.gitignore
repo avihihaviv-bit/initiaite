@@ -11,3 +11,7 @@ modules/wake-alarm/android/src/main/res/raw/*.wav
 modules/wake-alarm/ios/Sounds/
 modules/*/android/build/
 *.log
+public/sounds/
+public/mediapipe/
+public/*.png
+public/zxing/

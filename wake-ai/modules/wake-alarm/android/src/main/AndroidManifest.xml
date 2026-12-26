@@ -16,6 +16,11 @@
       android:directBootAware="true"
       android:exported="false"
       android:foregroundServiceType="systemExempted" />
+    <service
+      android:name=".PreService"
+      android:directBootAware="true"
+      android:exported="false"
+      android:foregroundServiceType="systemExempted" />
     <receiver
       android:name=".AlarmReceiver"
       android:directBootAware="true"

@@ -96,7 +96,8 @@ export function Chip({ title, selected, onPress, icon, testID, role = 'radio' }:
 export const Wrap = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{children}</View>;
 export function Toggle({ value, onChange, label, testID }: { value: boolean; onChange: (v: boolean) => void; label: string; testID?: string }) {
   const c = useTheme();
-  return <Switch testID={testID} accessibilityLabel={label} value={value} onValueChange={v => { tap(); onChange(v); }} trackColor={{ true: c.button, false: c.line }} thumbColor="#FFFFFF" ios_backgroundColor={c.line} />;
+  const web = Platform.OS === 'web' ? { activeThumbColor: '#FFFFFF', style: { direction: 'ltr' as const } } : {};
+  return <Switch {...web} testID={testID} accessibilityLabel={label} value={value} onValueChange={v => { tap(); onChange(v); }} trackColor={{ true: c.button, false: c.line }} thumbColor="#FFFFFF" ios_backgroundColor={c.line} />;
 }
 export function Setting({ title, hint, children, onPress, testID }: { title: string; hint?: string; children?: ReactNode; onPress?: () => void; testID?: string }) {
   const c = useTheme(), t = useT();

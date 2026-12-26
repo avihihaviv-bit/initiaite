@@ -30,6 +30,17 @@ object AlarmTime {
     registered?.takeIf { it <= now && now - it < OWED_MS && next(hour, minute, days, onceDate, it - 1, zone) == it }
   const val OWED_MS = 10 * 60_000L
 
+  /** Starts of the gentle sound for a main alarm at `main`. */
+  fun preTimes(pre: PreAlarm, main: Long): List<Long> {
+    val start = main - pre.minutes * 60_000L
+    return if (pre.chimes) generateSequence(start) { it + pre.every * 60_000L }.takeWhile { it < main }.toList() else listOf(start)
+  }
+  /** Twin of preVolume in schedule.ts. */
+  fun preVolume(from: Float, start: Long, main: Long, now: Long): Float {
+    val k = ((now - start).toDouble() / maxOf(1, main - start)).coerceIn(0.0, 1.0)
+    return (from + (0.8 - from) * Math.pow(k, 1.5)).toFloat()
+  }
+
   private fun wall(zone: TimeZone, year: Int, month: Int, day: Int, hour: Int, minute: Int): Long {
     val c = GregorianCalendar(zone).apply { clear(); set(year, month, day, hour, minute, 0) }
     val at = c.timeInMillis

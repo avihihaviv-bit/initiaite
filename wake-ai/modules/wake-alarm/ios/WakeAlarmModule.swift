@@ -30,6 +30,8 @@ public class WakeAlarmModule: Module {
   private var player: AVAudioPlayer?
   private var preview: AVAudioPlayer?
   private var gentle = false
+  private var pre: AVAudioPlayer?
+  private var preTimer: Timer?
   private var level: Float = 1
   private var restore: DispatchWorkItem?
 
@@ -72,6 +74,29 @@ public class WakeAlarmModule: Module {
       if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
     }.runOnQueue(.main)
 
+    /// The gentle sound before the main alarm, while the app is open. Times are milliseconds since 1970; `every` minutes for chimes, 0 for continuous.
+    AsyncFunction("startPre") { (sound: String, from: Double, start: Double, main: Double, every: Double) throws in
+      self.endPre()
+      try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+      try AVAudioSession.sharedInstance().setActive(true)
+      let p = try Self.makePlayer(sound)
+      p.numberOfLoops = -1
+      p.volume = 0
+      guard p.play() else { throw SoundRefused() }
+      self.pre = p
+      let update = { [weak self, weak p] in
+        let now = Date().timeIntervalSince1970 * 1000
+        guard now < main + 3000 else { self?.endPre(); return }
+        let k = max(0, min(1, (now - start) / max(1, main - start)))
+        let resting = every > 0 && (now - start).truncatingRemainder(dividingBy: every * 60_000) > 20_000
+        p?.volume = resting ? 0 : Float(from + (0.8 - from) * pow(k, 1.5))
+      }
+      update()
+      self.preTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in update() }
+      UIApplication.shared.isIdleTimerDisabled = true
+    }.runOnQueue(.main)
+    AsyncFunction("stopPre") { self.endPre() }.runOnQueue(.main)
+
     /// Rings while the app is open. The playback category is audible with the silent switch on.
     AsyncFunction("startRinging") { (sound: String, gentle: Bool) throws in
       let p: AVAudioPlayer
@@ -84,6 +109,7 @@ public class WakeAlarmModule: Module {
         self.level = 1
         p.volume = gentle ? 0.15 : 1
         guard p.play() else { throw SoundRefused() }
+        self.endPre()
         NSLog("WakeAlarm: app sound started")
       } catch {
         NSLog("WakeAlarm: app sound refused: \(error)")
@@ -118,8 +144,10 @@ public class WakeAlarmModule: Module {
       try AVAudioSession.sharedInstance().setCategory(.playback)
       try AVAudioSession.sharedInstance().setActive(true)
       self.preview = try Self.makePlayer(sound)
+      self.preview?.numberOfLoops = -1
       self.preview?.play()
     }.runOnQueue(.main)
+    AsyncFunction("previewLevel") { (value: Double) in self.preview?.volume = Float(value) }.runOnQueue(.main)
     AsyncFunction("stopPreview") {
       self.preview?.stop()
       self.preview = nil
@@ -136,6 +164,14 @@ public class WakeAlarmModule: Module {
       try FileManager.default.copyItem(at: uri, to: target)
       return true
     }
+  }
+
+  private func endPre() {
+    preTimer?.invalidate()
+    preTimer = nil
+    pre?.stop()
+    pre = nil
+    if player == nil { UIApplication.shared.isIdleTimerDisabled = false }
   }
 
   private static func makePlayer(_ sound: String) throws -> AVAudioPlayer {

@@ -4,4 +4,7 @@
   <string name="wake_alarm_open">פתחו כדי לעצור את השעון</string>
   <string name="wake_alarm_snooze">נודניק</string>
   <string name="wake_alarm_channel">שעונים מצלצלים</string>
+  <string name="wake_pre_channel">התעוררות עדינה</string>
+  <string name="wake_pre_title">התעוררות עדינה. השעון הראשי ב־%1$s</string>
+  <string name="wake_pre_stop">קמתי, לעצור את המוזיקה</string>
 </resources>

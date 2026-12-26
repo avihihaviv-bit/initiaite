@@ -1,15 +1,11 @@
 import { useCameraPermissions } from 'expo-camera';
-import { requireNativeView } from 'expo';
-import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
-import { Linking, Platform, View, type NativeSyntheticEvent, type ViewProps } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Linking, View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { MIN_CONFIDENCE, type Landmark } from '../../domain/pose';
 import { Button, Empty, IconButton } from '../../ui/kit';
 import { radius, space, useT, useTheme } from '../../ui/theme';
-
-interface PoseEvent { points: number[]; aspect: number; t: number }
-type NativeProps = ViewProps & { facing: 'front' | 'back'; onPose: (e: NativeSyntheticEvent<PoseEvent>) => void; onFailure: (e: NativeSyntheticEvent<{ message: string }>) => void };
-const NativePose: ComponentType<NativeProps> | null = Platform.OS === 'web' ? null : requireNativeView<NativeProps>('WakePose');
+import { NativePose } from './NativePose';
 
 const BONES: [number, number][] = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
 export const toLandmarks = (p: number[]): Landmark[] | null =>
@@ -34,7 +30,7 @@ export function PoseCamera({ onFrame, children }: { onFrame: (lm: Landmark[] | n
   const [facing, setFacing] = useState<'front' | 'back'>('front');
   const [size, setSize] = useState({ w: 1, h: 1 });
   const [frame, setFrame] = useState<{ lm: Landmark[]; aspect: number } | null>(null);
-  const [failed, setFailed] = useState(!NativePose);
+  const [failed, setFailed] = useState(false);
   const map = useMemo(() => {
     if (!frame) return null;
     // Same "cover" crop as the preview.
@@ -42,7 +38,7 @@ export function PoseCamera({ onFrame, children }: { onFrame: (lm: Landmark[] | n
     const w = scale * frame.aspect, dx = (size.w - w) / 2, dy = (size.h - scale) / 2;
     return (p: Landmark) => ({ x: dx + (facing === 'front' ? 1 - p.x : p.x) * w, y: dy + p.y * scale });
   }, [frame, size, facing]);
-  if (failed || !NativePose) return <View testID="pose-failed"><Empty icon="camera" title={t.cameraFailed} body={t.cantDoHint} /></View>;
+  if (failed) return <View testID="pose-failed"><Empty icon="camera" title={t.cameraFailed} body={t.cantDoHint} /></View>;
   const seen = (i: number) => { const p = frame?.lm[i]; return p && p.v >= MIN_CONFIDENCE && map ? map(p) : null; };
   return (
     <View style={{ flex: 1, minHeight: 320, borderRadius: radius.l, overflow: 'hidden', backgroundColor: '#000' }} onLayout={e => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
