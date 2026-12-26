@@ -36,7 +36,15 @@ def nodes():
     try: return list(ET.fromstring(sh('cat /sdcard/ui.xml')).iter('node'))
     except ET.ParseError: return []
 def find(ident):
-    return next((n for n in nodes() if n.get('resource-id', '').split('/')[-1] == ident), None)
+    seen = nodes()
+    # A slow emulator's own apps can hang and cover the screen. The same dialog about our app must fail the test.
+    hung = next((n.get('text') for n in seen if "isn't responding" in n.get('text', '')), None)
+    if hung and 'WAKE' not in hung:
+        print('dismissed:', hung, flush=True)
+        for n in seen:
+            if n.get('text') == 'Wait': press(n)
+        return None
+    return next((n for n in seen if n.get('resource-id', '').split('/')[-1] == ident), None)
 def press(n):
     x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
     sh(f'input tap {(x1 + x2) // 2} {(y1 + y2) // 2}')
