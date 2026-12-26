@@ -173,6 +173,7 @@ export function parseRequest(text: string, now: Date, opts: { looseTime?: boolea
     if (until && apps.length) out.block = { apps, untilHour: until.hour, untilMinute: until.minute };
   }
 
+  s = s.replace(/(?:\ba|1) minute (?:before|earlier)|דקה (?:1 |אחת )?לפני|1 דקה לפני/i, '1 minutes before');
   const pre = cut(/(?:pre-?\s?alarm|gentle (?:music|sound|wake[- ]?up)|soft music|פרה[- ]?אלארם|מוזיקה (?:עדינה|שקטה|רגועה)|השכמה (?:עדינה|הדרגתית)|התעוררות (?:עדינה|הדרגתית)|צליל עדין)[^\d]{0,24}(\d{1,2})\s*(?:-\s*)?(?:minutes?|min|דקות|דק׳)(?:\s*(?:before|earlier|לפני))?/i)
     ?? cut(/(\d{1,2})\s*(?:-\s*)?(?:minutes?|min|דקות|דק׳)\s*(?:of\s+|של\s+)?(?:pre-?\s?alarm|gentle (?:music|sound)|מוזיקה (?:עדינה|שקטה))/i)
     ?? cut(/pre-?\s?alarm|פרה[- ]?אלארם|השכמה (?:עדינה|הדרגתית)|gentle (?:music|wake[- ]?up)|מוזיקה (?:עדינה|שקטה)/i);

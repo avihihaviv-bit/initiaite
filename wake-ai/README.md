@@ -15,6 +15,13 @@ npm test && npm run typecheck
 Without a Mac: `npx eas-cli build --profile preview --platform ios` (needs an Expo and an Apple Developer account).
 Every push also builds both apps in GitHub Actions; the APK and the simulator app are attached to the run.
 
+## Put it on the web
+
+The browser version rings only while its page is open. In Vercel, import the repository, set **Root Directory** to `wake-ai` and deploy;
+`vercel.json` holds the rest. Or build it yourself: `npm run build:web` writes a static site to `dist`.
+
+What works on which platform, how it was tested and what is missing: [docs/STATUS.md](docs/STATUS.md).
+
 ## How it fits together
 
 | Part | Where | Notes |
@@ -23,7 +30,8 @@ Every push also builds both apps in GitHub Actions; the APK and the simulator ap
 | Local database | `src/data` | SQLite is the source of truth. `sync.ts` is optional, last edit wins |
 | App state | `src/services/store.ts` | The only place that schedules, rings or records |
 | Alarm engine | `modules/wake-alarm` | Kotlin and Swift, deliberately different (below) |
-| Body pose | `modules/wake-pose` | MediaPipe on Android, Apple Vision on iOS, one shared landmark format |
+| App blocker | `modules/wake-focus` | Android only: usage access and a cover drawn over chosen apps |
+| Body pose | `modules/wake-pose` | MediaPipe on Android, Apple Vision on iOS, MediaPipe in the browser, one shared landmark format |
 | Speech | `modules/wake-speech` | On-device first; online recognition only after the user allows it |
 | Screens | `src/app`, `src/features`, `src/ui` | Expo Router. English and Hebrew, dark and light |
 | Server | `supabase` | Schema with row-level security, Gemini proxy, account deletion |
@@ -33,6 +41,8 @@ Every push also builds both apps in GitHub Actions; the APK and the simulator ap
 `AlarmManager.setAlarmClock` → `AlarmReceiver` → `RingService`, a foreground service that owns the sound. No JavaScript
 is needed for any of it. Alarms are kept in device-protected storage and rebuilt after a reboot (even before first
 unlock), app update, clock change or time zone change. Every event is written to a journal that the app later moves into SQLite.
+
+The gentle sound before the alarm has its own registration, service and player. If it fails or is killed, the alarm still rings.
 
 ### iOS alarm
 

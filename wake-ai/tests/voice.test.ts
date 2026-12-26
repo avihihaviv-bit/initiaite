@@ -93,6 +93,7 @@ describe('corrections and mixed durations', () => {
     expect(parseRequest('בעוד שעתיים וחצי', now)).toMatchObject({ hour: 0, minute: 30 });
     expect(parseRequest('in 8 and a half hours', now)).toMatchObject({ hour: 6, minute: 30 });
   });
+  it('one minute of gentle music', () => { for (const x of ['at 7 with gentle music a minute before', 'שעון ל-7 עם מוזיקה עדינה דקה לפני']) expect(parseRequest(x, now)).toMatchObject({ hour: 7, pre: { minutes: 1 } }); });
   it('understands wake-up checks', () => {
     expect(parseRequest('שעון ל-7 ותבדוק אותי כל 5 דקות פעמיים', now)).toMatchObject({ hour: 7, minute: 0, follow: { every: 5, times: 2 } });
     expect(parseRequest('at 7 and check that I am up every 10 minutes 3 times', now)).toMatchObject({ hour: 7, follow: { every: 10, times: 3 } });
