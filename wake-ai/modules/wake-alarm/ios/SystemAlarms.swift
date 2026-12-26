@@ -70,7 +70,14 @@ enum SystemAlarms {
   static func cancelAll() {
     #if canImport(AlarmKit)
     if #available(iOS 26.0, *) {
-      for alarm in (try? AlarmManager.shared.alarms) ?? [] { try? AlarmManager.shared.cancel(id: alarm.id) }
+      for alarm in (try? AlarmManager.shared.alarms) ?? [] {
+        // Cancelling alone leaves an alarm that is already ringing on the screen.
+        if alarm.state == .alerting {
+          do { try AlarmManager.shared.stop(id: alarm.id); NSLog("WakeAlarm: system alarm stopped") }
+          catch { NSLog("WakeAlarm: could not stop the system alarm: \(error)") }
+        }
+        try? AlarmManager.shared.cancel(id: alarm.id)
+      }
     }
     #endif
   }

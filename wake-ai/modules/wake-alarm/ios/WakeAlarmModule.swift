@@ -74,14 +74,21 @@ public class WakeAlarmModule: Module {
 
     /// Rings while the app is open. The playback category is audible with the silent switch on.
     AsyncFunction("startRinging") { (sound: String, gentle: Bool) throws in
-      try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-      try AVAudioSession.sharedInstance().setActive(true)
-      let p = try Self.makePlayer(sound)
-      p.numberOfLoops = -1
-      self.gentle = gentle
-      self.level = 1
-      p.volume = gentle ? 0.15 : 1
-      guard p.play() else { throw SoundRefused() }
+      let p: AVAudioPlayer
+      do {
+        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        try AVAudioSession.sharedInstance().setActive(true)
+        p = try Self.makePlayer(sound)
+        p.numberOfLoops = -1
+        self.gentle = gentle
+        self.level = 1
+        p.volume = gentle ? 0.15 : 1
+        guard p.play() else { throw SoundRefused() }
+        NSLog("WakeAlarm: app sound started")
+      } catch {
+        NSLog("WakeAlarm: app sound refused: \(error)")
+        throw error
+      }
       if gentle { p.setVolume(1, fadeDuration: 25) }
       self.player = p
       UNUserNotificationCenter.current().removeAllDeliveredNotifications()

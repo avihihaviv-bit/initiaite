@@ -4,7 +4,7 @@ set -eo pipefail
 APP=$1; HERE=$(cd "$(dirname "$0")" && pwd); mkdir -p ios-e2e
 swiftc -O "$HERE/ocr.swift" -o /tmp/ocr
 read_screen() { xcrun simctl io "$UDID" screenshot "ios-e2e/$1.png" >/dev/null 2>&1; echo "--- on screen: $1"; /tmp/ocr "ios-e2e/$1.png" | tee "/tmp/$1.txt"; }
-trap 'c=$?; [ $c = 0 ] || read_screen at-failure; exit $c' EXIT
+trap 'c=$?; [ $c = 0 ] || { read_screen at-failure; type app_log >/dev/null 2>&1 && app_log; }; exit $c' EXIT
 UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$APP"
@@ -43,6 +43,8 @@ grep -q "alarm with state alerting" /tmp/system.log && echo "PASS iOS raises the
 echo "NOT TESTED: the sound of the system alert, the simulator cannot play it (see SystemAlarms.swift)"
 [ $SHOWN = 1 ] && echo "PASS the alarm is visible with the app closed" || fail "no alarm seen on the screen"
 xcrun simctl launch "$UDID" ai.wake.app; sleep 8; read_screen after-opening
+app_log() { xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate 'eventMessage CONTAINS "WakeAlarm:"' 2>/dev/null | cut -c1-300 | sed -n '1,20p' || true; }
+echo "--- app log"; app_log
 [ "$(count after-opening)" -le 1 ] && echo "PASS opening the app replaces the system alarm" || fail "the system alarm is still showing over the app"
 grep -q "[Cc]hallenge" /tmp/after-opening.txt && grep -q "Start" /tmp/after-opening.txt && echo "PASS opening the app asks for the challenge" || fail "no challenge after opening"
 (cd ios-e2e && maestro --udid "$UDID" test "$HERE/solve.yaml")

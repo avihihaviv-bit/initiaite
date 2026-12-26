@@ -1,6 +1,10 @@
 appId: ai.wake.app
 ---
-- tapOn: { id: ring-start }
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: { id: ring-start }
+      - extendedWaitUntil: { visible: { id: math-prompt }, timeout: 10000 }
 - repeat:
     times: 3
     commands:
