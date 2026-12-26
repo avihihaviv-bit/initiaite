@@ -66,7 +66,9 @@ Maths answers are never taken from the model; the app computes them. Alarm chang
 - `npm test`: scheduling including DST, challenges, rep counting on synthetic motion, history, sync, row-level security (in-process Postgres), the AI proxy.
 - `:wake-alarm:testDebugUnitTest`: Kotlin scheduling against the same vectors as TypeScript.
 - `tests/e2e/android_alarm.py`: installs the release build and checks that the alarm is audible with the app open, in the background, killed, screen off, in Doze, in battery saver, after a reboot, and so on.
-- `tests/e2e/ios`: schedules an alarm in the simulator, closes the app and waits for it.
+- `tests/e2e/ios`: schedules an alarm in the simulator, closes the app and waits for it. The iOS 26.5 simulator's home screen crashes when any app's
+  system alarm plays a sound file, so simulator builds use a silent default there. **The sound of the system alarm has
+  therefore only been checked on paper: hear it on a real iPhone, for more than 30 seconds, before trusting it.**
 
 Simulators cannot prove everything. Before a release, test on real phones: overnight ringing, manufacturer battery managers
 (Samsung, Xiaomi), iOS silent mode and Focus, speech in both languages, and push-up and squat counting with real people.

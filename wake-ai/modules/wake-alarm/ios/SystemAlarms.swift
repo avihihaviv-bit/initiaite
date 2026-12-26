@@ -75,6 +75,19 @@ enum SystemAlarms {
     #endif
   }
 
+  #if canImport(AlarmKit)
+  /// The iOS 26.5 simulator's home screen crashes when a system alarm plays any sound file, from any app
+  /// (-[AVAudioSession reporterID]: unrecognized selector), which also removes the alarm. Phones get the chosen sound.
+  @available(iOS 26.0, *)
+  private static func alertSound(_ name: String) -> AlertConfiguration.AlertSound {
+    #if targetEnvironment(simulator)
+    return .default
+    #else
+    return .named(name)
+    #endif
+  }
+  #endif
+
   /// Schedules everything or throws, so the caller can fall back to notifications.
   static func replace(with inputs: [AlarmInput]) async throws {
     cancelAll()
@@ -107,7 +120,7 @@ enum SystemAlarms {
         attributes: attributes,
         stopIntent: OpenWakeIntent(),
         secondaryIntent: OpenWakeIntent(),
-        sound: .named(input.sound)
+        sound: alertSound(input.sound)
       )
       _ = try await AlarmManager.shared.schedule(id: id, configuration: configuration)
     }
