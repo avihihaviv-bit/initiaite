@@ -1,7 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest';
 import vectors from './fixtures/schedule.json';
 import { alarm, seeded, wake } from './helpers';
-import { findDue, nextOccurrence, onceDateFor, planIosNotifications } from '../src/domain/schedule';
+import { backupAlarm, findDue, GUARD_MS, GUARD_RENEW_MS, nextOccurrence, onceDateFor, planIosNotifications } from '../src/domain/schedule';
 import { evaluate, isCorrect, mathQuestion, solve } from '../src/domain/math';
 import { memoryRound } from '../src/domain/memory';
 import { ShakeCounter } from '../src/domain/shake';
@@ -161,4 +161,15 @@ describe('assistant', () => {
     expect(parseProposal({ type: 'create_alarm', hour: 7, minute: 0, days: [1, 1] }, as)).toBeNull();
     expect(parseProposal({ type: 'create_alarm', hour: 7, minute: 0 }, as)).toMatchObject({ days: [], date: null });
   });
+});
+
+describe('back-up alarm while solving', () => {
+  it('never rings before the requested time, also just before midnight', () => {
+    for (const start of [new Date(2026, 11, 26, 2, 35, 55), new Date(2026, 11, 26, 2, 35, 0), new Date(2026, 11, 26, 23, 59, 10)]) {
+      const until = start.getTime() + GUARD_MS, at = nextOccurrence(backupAlarm(alarm({ days: [1, 3] }), 'x', until), start)!.getTime();
+      expect(at).toBeGreaterThanOrEqual(until);
+      expect(at - until).toBeLessThan(60_000);
+    }
+  });
+  it('is renewed well before it is due', () => expect(GUARD_RENEW_MS * 2).toBeLessThan(GUARD_MS));
 });

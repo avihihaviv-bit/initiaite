@@ -45,6 +45,14 @@ export function onceDateFor(hour: number, minute: number, now: Date): string {
   return isoDate(today > now ? today : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
 }
 
+/** How far ahead the back-up alarm is kept while a ring is being solved, and how often it is pushed ahead. */
+export const GUARD_MS = 90_000, GUARD_RENEW_MS = 30_000;
+/** The one-time alarm that rings again at `until`. Rounded up to a whole minute: rounding down made it ring over the challenge. */
+export function backupAlarm(source: Alarm, id: string, until: number): Alarm {
+  const at = new Date(Math.ceil(until / 60_000) * 60_000);
+  return { ...source, id, enabled: true, days: [], hour: at.getHours(), minute: at.getMinutes(), onceDate: isoDate(at) };
+}
+
 export function soonest(alarms: Alarm[], now: Date): { alarm: Alarm; at: Date } | null {
   let best: { alarm: Alarm; at: Date } | null = null;
   for (const alarm of alarms) {

@@ -7,7 +7,7 @@ import * as repo from '../data/repo';
 import { defaultChallenge } from '../domain/challenges';
 import { achievements, levelFor, streak, totalXp } from '../domain/gamify';
 import { applyEvent, unconfirmed, wakeId, type Ring, type RingEvent } from '../domain/ring';
-import { DUE_WINDOW_MS, findDue, nextOccurrence, onceDateFor, planIosNotifications, type PlannedNotification } from '../domain/schedule';
+import { backupAlarm, DUE_WINDOW_MS, findDue, GUARD_MS, GUARD_RENEW_MS, nextOccurrence, onceDateFor, planIosNotifications, type PlannedNotification } from '../domain/schedule';
 import type { Alarm, ChallengeAttempt, ChallengeConfig, ChallengeKind, WakeRecord } from '../domain/types';
 import { strings, type Lang } from '../i18n';
 import { Native, isAndroid } from './native';
@@ -82,13 +82,10 @@ async function scheduleIos() {
   if (!Native) return;
   const now = new Date(), t = strings(state.prefs.language);
   // An alarm that is ringing or snoozed is re-armed too, so quitting the app mid-challenge is not a way out.
-  const pending = state.ring ? { ring: state.ring, until: now.getTime() + 60_000 } : state.snoozed ? { ring: state.snoozed, until: Math.max(state.snoozed.until, now.getTime() + 2_000) } : null;
+  const pending = state.ring ? { ring: state.ring, until: now.getTime() + GUARD_MS } : state.snoozed ? { ring: state.snoozed, until: Math.max(state.snoozed.until, now.getTime() + 2_000) } : null;
   const source = pending && state.alarms.find(a => a.id === pending.ring.alarmId);
   const extra: Alarm[] = [];
-  if (pending && source) {
-    const d = new Date(pending.until);
-    extra.push({ ...source, id: randomUUID(), enabled: true, days: [], onceDate: onceDateFor(d.getHours(), d.getMinutes(), new Date(pending.until - 60_000)), hour: d.getHours(), minute: d.getMinutes() });
-  }
+  if (pending && source) extra.push(backupAlarm(source, randomUUID(), pending.until));
   const all = [...state.alarms.filter(a => a.enabled), ...extra];
   const decorate = (ps: PlannedNotification[]) => ps.map(p => {
     const a = all.find(x => x.id === p.alarmId) as Alarm;
@@ -96,7 +93,7 @@ async function scheduleIos() {
   });
   const plan = planIosNotifications(all, now);
   const engine = await Native.schedule(JSON.stringify({
-    alarms: all.map(a => ({ id: a.id, label: a.label, hour: a.hour, minute: a.minute, days: a.days, nextAt: nextOccurrence(a, now)?.getTime() ?? null, sound: notificationSound(a.soundId) })),
+    alarms: all.map(a => ({ id: a.id, label: a.label, hour: a.hour, minute: a.minute, days: a.days, nextAt: pending && extra.includes(a) ? pending.until : nextOccurrence(a, now)?.getTime() ?? null, sound: notificationSound(a.soundId) })),
     // The system alarm rings first; reminders start after two minutes and only matter if it was silenced without the challenge.
     followUps: decorate(plan.filter(p => { const a = all.find(x => x.id === p.alarmId); return a?.challenge.kind !== 'none' && /:c(\d+)$/.test(p.id) && Number(p.id.split(':c')[1]) >= 4; })),
     notifications: decorate(plan),
@@ -263,5 +260,9 @@ export async function boot() {
   Native?.addListener('onChange', () => void check());
   AppState.addEventListener('change', s => { if (s === 'active') void check().then(reschedule); });
   // iOS gives no callback while the app is open, so look at the clock.
-  if (!isAndroid) setInterval(() => void check(), 5_000);
+  if (!isAndroid) {
+    setInterval(() => void check(), 5_000);
+    // The back-up alarm only rings when the app is left or killed, so it is pushed ahead while the challenge is on screen.
+    setInterval(() => { if (state.ring && AppState.currentState === 'active') void reschedule(); }, GUARD_RENEW_MS);
+  }
 }

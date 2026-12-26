@@ -43,10 +43,12 @@ grep -q "alarm with state alerting" /tmp/system.log && echo "PASS iOS raises the
 echo "NOT TESTED: the sound of the system alert, the simulator cannot play it (see SystemAlarms.swift)"
 [ $SHOWN = 1 ] && echo "PASS the alarm is visible with the app closed" || fail "no alarm seen on the screen"
 xcrun simctl launch "$UDID" ai.wake.app; sleep 8; read_screen after-opening
-app_log() { xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate 'eventMessage CONTAINS "WakeAlarm:"' 2>/dev/null | cut -c1-300 | sed -n '1,20p' || true; }
+app_log() { xcrun simctl spawn "$UDID" log show --last 8m --style compact --predicate 'eventMessage CONTAINS "WakeAlarm:"' 2>/dev/null | cut -c1-300 | sed -n '1,20p' || true; }
 echo "--- app log"; app_log
 [ "$(count after-opening)" -le 1 ] && echo "PASS opening the app replaces the system alarm" || fail "the system alarm is still showing over the app"
 grep -q "[Cc]hallenge" /tmp/after-opening.txt && grep -q "Start" /tmp/after-opening.txt && echo "PASS opening the app asks for the challenge" || fail "no challenge after opening"
 (cd ios-e2e && maestro --udid "$UDID" test "$HERE/solve.yaml")
-read_screen after-solving; echo "PASS challenge solved and alarm closed"
+read_screen after-solving; app_log | tee /tmp/app.log
+[ "$(grep -c "system alarm stopped" /tmp/app.log)" -le 1 ] && echo "PASS nothing rang over the challenge" || fail "the back-up alarm rang while the challenge was being solved"
+echo "PASS challenge solved and alarm closed"
 exit $FAILED
