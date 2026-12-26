@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: wake-ai-ios-simulator, path: wake-ai, run-id: 51853114961, github-token: '${{ github.token }}' }
+        with: { name: wake-ai-ios-simulator, path: wake-ai, run-id: 51867098336, github-token: '${{ github.token }}' }
       - env: { MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000' }
         working-directory: wake-ai
         run: |

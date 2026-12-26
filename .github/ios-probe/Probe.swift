@@ -39,8 +39,7 @@ struct OpenIntent: LiveActivityIntent {
             sound: sound == "default" ? .default : .named(sound))
           _ = try await AlarmManager.shared.schedule(id: UUID(), configuration: configuration)
           let file = Bundle.main.url(forResource: "wake_aurora", withExtension: "wav") != nil
-          print("PROBE sound=\(sound) inBundle=\(file) args=\(CommandLine.arguments)")
-          status = "scheduled"
+          status = "scheduled \(sound) \(file)"
         } catch { status = "error \(error)" }
       }
     }
