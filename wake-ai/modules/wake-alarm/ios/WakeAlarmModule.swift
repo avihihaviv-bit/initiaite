@@ -84,7 +84,7 @@ public class WakeAlarmModule: Module {
       p.volume = 0
       guard p.play() else { throw SoundRefused() }
       self.pre = p
-      let update = { [weak self, weak p] in
+      let update: () -> Void = { [weak self, weak p] in
         let now = Date().timeIntervalSince1970 * 1000
         guard now < main + 3000 else { self?.endPre(); return }
         let k = max(0, min(1, (now - start) / max(1, main - start)))
