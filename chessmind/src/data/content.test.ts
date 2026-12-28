@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Chess } from 'chess.js';
 import { OPENINGS } from './openings';
-import { OPENINGS_HE, COURSE_HE } from './openings-he';
+import { OPENINGS_HE, COURSE_ALL as COURSE_HE } from './openings-he';
 import puzzles from './puzzles.json';
 import { LESSONS } from './lessons';
 import { PROGRAM, planFor, pickPuzzles } from '../lib/training';

@@ -4,6 +4,7 @@
 import type { Opening } from './openings';
 import { OPENINGS_EXTRA_HE } from './openings-extra';
 import { OPENINGS_HE_MORE } from './openings-he-more';
+import { GAMBITS_HE, GAMBIT_IDS } from './gambits';
 
 export interface OpeningHe {
   name: string;
@@ -22,6 +23,8 @@ export const COURSE_HE = [
   'italian', 'london', 'scandinavian', 'four-knights', 'vienna', 'scotch', 'colle', 'caro-kann', 'french', 'philidor', 'slav',
   'english', 'queens-gambit', 'ruy-lopez', 'kings-gambit', 'pirc', 'alekhine', 'dutch', 'petrov', 'nimzo-indian', 'kings-indian', 'sicilian-najdorf',
 ] as const;
+/** The main course plus the gambit course (taught after it). */
+export const COURSE_ALL: readonly string[] = [...COURSE_HE, ...GAMBIT_IDS];
 
 const BASE_HE: Record<string, OpeningHe> = {
   italian: {
@@ -141,7 +144,7 @@ const BASE_HE: Record<string, OpeningHe> = {
   },
 };
 
-export const OPENINGS_HE: Record<string, OpeningHe> = { ...BASE_HE, ...OPENINGS_HE_MORE, ...OPENINGS_EXTRA_HE };
+export const OPENINGS_HE: Record<string, OpeningHe> = { ...BASE_HE, ...OPENINGS_HE_MORE, ...OPENINGS_EXTRA_HE, ...GAMBITS_HE };
 
 /** Returns the opening with Hebrew explanations merged in (moves are always the verified originals). */
 export function localizeOpening(o: Opening, lang: 'he' | 'en'): Opening & { why?: string[] } {

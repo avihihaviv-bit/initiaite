@@ -17,6 +17,7 @@ export interface Opening {
 }
 
 import { OPENINGS_EXTRA } from './openings-extra';
+import { GAMBITS } from './gambits';
 
 const BASE_OPENINGS: Opening[] = [
   {
@@ -234,6 +235,6 @@ const BASE_OPENINGS: Opening[] = [
   },
 ];
 
-export const OPENINGS: Opening[] = [...BASE_OPENINGS, ...OPENINGS_EXTRA];
+export const OPENINGS: Opening[] = [...BASE_OPENINGS, ...OPENINGS_EXTRA, ...GAMBITS];
 
 export const openingById = (id: string) => OPENINGS.find((o) => o.id === id);

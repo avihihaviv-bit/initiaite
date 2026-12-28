@@ -9,7 +9,8 @@ import { OPENINGS } from '../src/data/openings';
 
 const LIMIT = 150;
 const DEPTH = 13;
-const GAMBIT_OK = new Set(['kings-gambit', 'vienna']);
+import { GAMBIT_IDS } from '../src/data/gambits';
+const GAMBIT_OK = new Set(['kings-gambit', 'vienna', ...GAMBIT_IDS]);
 const only = process.argv.slice(2);
 
 const e = new Uci(); await e.init();

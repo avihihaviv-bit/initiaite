@@ -4,7 +4,9 @@ import { Chess } from 'chess.js';
 import clsx from 'clsx';
 import { ArrowLeft, ArrowRight, Lightbulb, RotateCcw, Swords, AlertTriangle, Map, Sparkles, Languages } from 'lucide-react';
 import { openingById, type Opening, type OpeningLine } from '../data/openings';
-import { localizeOpening, OPENINGS_HE, COURSE_HE } from '../data/openings-he';
+import { localizeOpening, OPENINGS_HE, COURSE_ALL as COURSE_HE } from '../data/openings-he';
+import { GambitCard } from '../components/GambitCard';
+import { isGambit } from '../data/gambit-verdict';
 import { Board } from '../components/Board';
 import { MovePlayer } from '../components/MovePlayer';
 import { Button, Card, Badge, Notice, PageHeader, Tabs, Progress } from '../components/ui';
@@ -70,7 +72,7 @@ export default function OpeningDetail() {
   if (!base) return <Notice tone="error" title={t.notFound}><Link to="/openings" className="underline">{t.all}</Link></Notice>;
   const o = localizeOpening(base, lang);
   const orientation = o.side === 'w' ? 'white' : 'black';
-  const courseIdx = COURSE_HE.indexOf(o.id as (typeof COURSE_HE)[number]);
+  const courseIdx = COURSE_HE.indexOf(o.id);
   const nextId = courseIdx >= 0 ? COURSE_HE[courseIdx + 1] : undefined;
   const Back = lang === 'he' ? ArrowRight : ArrowLeft;
 
@@ -91,6 +93,7 @@ export default function OpeningDetail() {
               <ul className="grid gap-2 text-sm text-ink-200 md:grid-cols-3">{o.why.map((w) => <li key={w} className="rounded-xl bg-ink-850 p-3">{w}</li>)}</ul>
             </Card>
           )}
+          {isGambit(o.id) && <GambitCard id={o.id} lang={lang} />}
           <Card><MovePlayer moves={o.main.moves} notes={o.main.notes} orientation={orientation} id="op-main" placeholder={t.player} /></Card>
           <div className="grid gap-4 md:grid-cols-3">
             <InfoList icon={<Lightbulb className="h-4 w-4" />} title={t.ideas} items={o.ideas} />

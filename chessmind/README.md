@@ -128,3 +128,13 @@ If you use ChessMind commercially, switch the default piece set to Chessnut or C
   - 15 candidates were rejected.
   - The Hebrew text for these puzzles is composed from the verified solution and the app's theme explanation. Each puzzle links to the original game.
   - Ratings are shifted down by 250 to match the app's scale; the original Lichess rating is shown.
+
+## Update: gambit course (30 gambits) with engine verdicts
+
+- `src/data/gambits.ts` adds 30 gambits, each with an English and a Hebrew course:
+  - **White:** QGA, Evans, Smith-Morra, Danish, Scotch, Italian (Møller), Blackmar-Diemer, Vienna, Halloween, Jerome, Staunton, Milner-Barry, Wing, Göring, Cochrane, Caro-Kann Alien.
+  - **Black:** King's Gambit Accepted (Fischer), Budapest, Benko, Modern Benoni, Albin, Falkbeer, Latvian, Elephant, Englund, Schliemann, Marshall, Tarrasch (Schara-Hennig), Stafford, Blumenfeld.
+  - Every line is checked for legality in tests, and every trap that ends in `#` is checked to be mate.
+- `scripts/eval-gambits.ts` measures each gambit with Stockfish at depth 20 and writes `src/data/gambit-evals.json`. It records three evaluations: after the offer, after acceptance, and at the end of the main line. The verdict shown in the app (sound / playable / dubious / unsound) is computed only from these numbers.
+- The bot does not use gambits measured as dubious or unsound as opening theory.
+- The openings page has a "Gambits" tab with an explanation and a "Recommended first" section.

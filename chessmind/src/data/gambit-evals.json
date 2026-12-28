@@ -1,0 +1,182 @@
+{
+ "qga": {
+  "offered": 32,
+  "accepted": 37,
+  "end": 38,
+  "depth": 20
+ },
+ "evans-gambit": {
+  "offered": -2,
+  "accepted": -5,
+  "end": -31,
+  "depth": 20
+ },
+ "smith-morra": {
+  "offered": -15,
+  "accepted": -13,
+  "end": -17,
+  "depth": 20
+ },
+ "danish-gambit": {
+  "offered": -49,
+  "accepted": -28,
+  "end": 7,
+  "depth": 20
+ },
+ "scotch-gambit": {
+  "offered": 4,
+  "accepted": null,
+  "end": 45,
+  "depth": 20
+ },
+ "italian-gambit": {
+  "offered": -26,
+  "accepted": -24,
+  "end": 0,
+  "depth": 20
+ },
+ "blackmar-diemer": {
+  "offered": -39,
+  "accepted": -56,
+  "end": -40,
+  "depth": 20
+ },
+ "vienna-gambit": {
+  "offered": -7,
+  "accepted": 68,
+  "end": 33,
+  "depth": 20
+ },
+ "halloween-gambit": {
+  "offered": -112,
+  "accepted": -112,
+  "end": -83,
+  "depth": 20
+ },
+ "jerome-gambit": {
+  "offered": -242,
+  "accepted": -227,
+  "end": -173,
+  "depth": 20
+ },
+ "staunton-gambit": {
+  "offered": 21,
+  "accepted": 10,
+  "end": 90,
+  "depth": 20
+ },
+ "milner-barry": {
+  "offered": -33,
+  "accepted": -34,
+  "end": -65,
+  "depth": 20
+ },
+ "wing-gambit": {
+  "offered": -36,
+  "accepted": -38,
+  "end": -19,
+  "depth": 20
+ },
+ "goring-gambit": {
+  "offered": -10,
+  "accepted": -4,
+  "end": -15,
+  "depth": 20
+ },
+ "cochrane-gambit": {
+  "offered": -55,
+  "accepted": -57,
+  "end": -55,
+  "depth": 20
+ },
+ "alien-gambit": {
+  "offered": -149,
+  "accepted": -137,
+  "end": -160,
+  "depth": 20
+ },
+ "kga": {
+  "offered": -46,
+  "accepted": -49,
+  "end": 44,
+  "depth": 20
+ },
+ "budapest": {
+  "offered": -67,
+  "accepted": -69,
+  "end": -56,
+  "depth": 20
+ },
+ "benko": {
+  "offered": -67,
+  "accepted": -67,
+  "end": -93,
+  "depth": 20
+ },
+ "benoni": {
+  "offered": -59,
+  "accepted": null,
+  "end": -73,
+  "depth": 20
+ },
+ "albin": {
+  "offered": -57,
+  "accepted": -62,
+  "end": -124,
+  "depth": 20
+ },
+ "falkbeer": {
+  "offered": 15,
+  "accepted": 24,
+  "end": -53,
+  "depth": 20
+ },
+ "latvian": {
+  "offered": -117,
+  "accepted": -135,
+  "end": -124,
+  "depth": 20
+ },
+ "elephant": {
+  "offered": -79,
+  "accepted": -84,
+  "end": -159,
+  "depth": 20
+ },
+ "englund": {
+  "offered": -118,
+  "accepted": -117,
+  "end": -167,
+  "depth": 20
+ },
+ "schliemann": {
+  "offered": -46,
+  "accepted": null,
+  "end": -42,
+  "depth": 20
+ },
+ "marshall-attack": {
+  "offered": -76,
+  "accepted": -39,
+  "end": -33,
+  "depth": 20
+ },
+ "tarrasch-gambit": {
+  "offered": -62,
+  "accepted": -52,
+  "end": -81,
+  "depth": 20
+ },
+ "stafford": {
+  "offered": -150,
+  "accepted": -156,
+  "end": -200,
+  "depth": 20
+ },
+ "blumenfeld": {
+  "offered": -65,
+  "accepted": -55,
+  "end": -46,
+  "depth": 20
+ }
+}

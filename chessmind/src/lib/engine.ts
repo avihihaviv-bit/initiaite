@@ -167,7 +167,9 @@ export class Engine {
     const elo = cfg.approxElo + (style === 'defensive' ? 120 : 0);
     if (ctx.history && !ctx.startFen) {
       const { OPENINGS } = await import('../data/openings');
-      const lines = OPENINGS.flatMap((o) => [o.main.moves, ...o.variations.map((v) => v.moves), ...(elo <= 600 ? o.traps.map((t) => t.moves) : [])]);
+      const { gambitVerdict } = await import('../data/gambit-verdict');
+      // Gambits that Stockfish measured as dubious/unsound are not used as "theory" by the bot.
+      const lines = OPENINGS.filter((o) => { const v = gambitVerdict(o.id); return !v || v === 'sound' || v === 'playable'; }).flatMap((o) => [o.main.moves, ...o.variations.map((v) => v.moves), ...(elo <= 600 ? o.traps.map((t) => t.moves) : [])]);
       const book = bookMove(ctx.history, lines, elo);
       if (book) return book;
     }
