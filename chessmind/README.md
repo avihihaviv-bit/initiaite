@@ -107,7 +107,6 @@ If you use ChessMind commercially, switch the default piece set to Chessnut or C
   - The action bar (hint / solution / next puzzle) sticks to the bottom of the screen, so you don't need to scroll.
   - A short result line.
   - The board enters with a short animation, and a glow appears when you solve the puzzle.
-- The bot "thinks" for a natural time: fast / natural / slow, depending on how complex the position is and the time on the clock.
 - Softer, quieter sounds, with a volume control in settings.
 - Move animation: a single smooth glide instead of a jump with a ripple.
 
@@ -138,3 +137,12 @@ If you use ChessMind commercially, switch the default piece set to Chessnut or C
 - `scripts/eval-gambits.ts` measures each gambit with Stockfish at depth 20 and writes `src/data/gambit-evals.json`. It records three evaluations: after the offer, after acceptance, and at the end of the main line. The verdict shown in the app (sound / playable / dubious / unsound) is computed only from these numbers.
 - The bot does not use gambits measured as dubious or unsound as opening theory.
 - The openings page has a "Gambits" tab with an explanation and a "Recommended first" section.
+
+## Update: full-screen game room and a 10-second bot
+
+- **Game room** (`src/components/GameRoom.tsx`): a bot game covers the whole screen. In landscape the board takes the full height with one side panel; in portrait it takes the full width.
+  - Browse earlier moves by clicking them or with the arrow keys. Undo also works while the bot is thinking.
+  - Resigning needs a second tap. The result appears over the board and can be closed.
+- **Bot pace** (`src/lib/activegame.ts`): 10 seconds per move by default, or 3 / 5 / 15. "Play now" skips the wait. In a clock game the bot uses at most 1/25 of its remaining time. The wait is only pacing; it doesn't make the bot stronger.
+- **Unfinished games** are saved after every move and can be resumed. The saved moves are replayed and validated with chess.js.
+- **Lobby** (`src/components/BotLobby.tsx`): each bot is a piece whose rank grows with its strength.
