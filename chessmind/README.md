@@ -153,3 +153,10 @@ If you use ChessMind commercially, switch the default piece set to Chessnut or C
 - Leaving or refreshing keeps the game on the device (`src/lib/friendsave.ts`); saved moves are validated with chess.js before the game is resumed.
 - **Online:** the invitation code opens in its own dialog. The clocks pause while the friend is disconnected. A game that ends on the friend's move is now saved with that last move.
 - **By code:** the message to send opens after your move, and the friend's reply is pasted in its own dialog.
+
+## Deploy to Vercel
+
+1. In Vercel: **Add New → Project** and import the repository. If the app is in a subfolder of the repository, set **Root Directory** to `chessmind`. `vercel.json` holds the build settings.
+2. Optional, for the AI coach and photo-to-board: add `ANTHROPIC_API_KEY` under **Settings → Environment Variables** and redeploy. The key stays in the server function. Anyone with the site's address can then use it, so set a spending limit on the key.
+
+Without the key everything else works, and the AI features say that they need configuration. Real-time online play needs claude.ai; on Vercel, play a friend on the same device or by code.
