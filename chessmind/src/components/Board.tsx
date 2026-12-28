@@ -338,33 +338,6 @@ function BoardOverlay({ orientation, arrows, marks, badge }: { orientation: 'whi
   );
 }
 
-const VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-const GLYPHS: Record<string, string> = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛' };
-const START_COUNT: Record<string, number> = { p: 8, n: 2, b: 2, r: 2, q: 1 };
-
-/** Pieces captured by `side` and the material lead, derived from the position. */
-export function MaterialStrip({ fen, side, className }: { fen: string; side: 'w' | 'b'; className?: string }) {
-  const { captured, lead } = useMemo(() => {
-    const placement = fen.split(' ')[0];
-    const count = (ch: string) => [...placement].filter((x) => x === ch).length;
-    const opp = side === 'w' ? 'b' : 'w';
-    const caps: string[] = [];
-    for (const t of ['q', 'r', 'b', 'n', 'p']) {
-      const have = count(opp === 'w' ? t.toUpperCase() : t);
-      for (let i = 0; i < Math.max(0, START_COUNT[t] - have); i++) caps.push(t);
-    }
-    let w = 0, b = 0;
-    for (const ch of placement) { const l = ch.toLowerCase(); if (VALUES[l] !== undefined) { if (ch === l) b += VALUES[l]; else w += VALUES[l]; } }
-    return { captured: caps, lead: side === 'w' ? w - b : b - w };
-  }, [fen, side]);
-  return (
-    <div className={clsx('flex h-5 items-center gap-1 text-[15px] leading-none', className)} aria-label="Captured pieces">
-      <span className={clsx('tracking-[-0.2em]', side === 'w' ? 'text-ink-900 [text-shadow:0_0_1px_#e3e8e7,0_0_1px_#e3e8e7]' : 'text-ink-100')}>{captured.map((t, i) => <span key={i}>{GLYPHS[t]}</span>)}</span>
-      {lead > 0 && <span className="ms-1.5 text-xs font-semibold text-ink-300">+{lead}</span>}
-    </div>
-  );
-}
-
 /** Vertical evaluation bar; score is White POV in centipawns (mate ≈ ±10000). */
 export function EvalBar({ score, label, orientation = 'white', className }: { score: number | null; label?: string; orientation?: 'white' | 'black'; className?: string }) {
   const s = score ?? 0;

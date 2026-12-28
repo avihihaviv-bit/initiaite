@@ -146,3 +146,10 @@ If you use ChessMind commercially, switch the default piece set to Chessnut or C
 - **Bot pace** (`src/lib/activegame.ts`): 10 seconds per move by default, or 3 / 5 / 15. "Play now" skips the wait. In a clock game the bot uses at most 1/25 of its remaining time. The wait is only pacing; it doesn't make the bot stronger.
 - **Unfinished games** are saved after every move and can be resumed. The saved moves are replayed and validated with chess.js.
 - **Lobby** (`src/components/BotLobby.tsx`): each bot is a piece whose rank grows with its strength.
+
+## Update: friend games in full screen
+
+- All three friend modes use the same full-screen screen as bot games (`src/components/RoomShell.tsx`): move browsing, sound, flip, two-tap resign and draw, and the result over the board.
+- Leaving or refreshing keeps the game on the device (`src/lib/friendsave.ts`); saved moves are validated with chess.js before the game is resumed.
+- **Online:** the invitation code opens in its own dialog. The clocks pause while the friend is disconnected. A game that ends on the friend's move is now saved with that last move.
+- **By code:** the message to send opens after your move, and the friend's reply is pasted in its own dialog.

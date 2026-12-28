@@ -10,7 +10,7 @@ import { BOT_SECONDS, type ActiveGame, type BotSeconds } from '../lib/activegame
 
 export interface Aids { guard: boolean; danger: boolean; setGuard: (v: boolean) => void; setDanger: (v: boolean) => void }
 
-function Seg<T extends string | number>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { v: T; l: ReactNode }[]; label: string }) {
+export function Seg<T extends string | number>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { v: T; l: ReactNode }[]; label: string }) {
   return (
     <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-xl bg-ink-850 p-1">
       {items.map((i) => <button key={i.v} type="button" role="radio" aria-checked={value === i.v} onClick={() => onChange(i.v)} className={clsx('flex h-10 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 text-[13px] font-medium transition-colors', value === i.v ? 'bg-ink-600 text-white' : 'text-ink-300 hover:text-white')}>{i.l}</button>)}
@@ -20,15 +20,22 @@ function Seg<T extends string | number>({ value, onChange, items, label }: { val
 export const PacePicker = ({ pace, setPace }: { pace: BotSeconds; setPace: (s: BotSeconds) => void }) =>
   <Seg label="כמה זמן הבוט חושב" value={pace} onChange={setPace} items={BOT_SECONDS.map((s) => ({ v: s, l: `${s} שנ׳` }))} />;
 
-export function TrainingAids({ aids }: { aids: Aids }) {
-  const row = (on: boolean, set: (v: boolean) => void, title: string, text: string) => (
+export function Toggle({ on, set, title, text }: { on: boolean; set: (v: boolean) => void; title: string; text: string }) {
+  return (
     <button type="button" role="switch" aria-checked={on} onClick={() => set(!on)} className="flex w-full items-center gap-3 py-1.5 text-start">
       <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-white">{title}</span><span className="block text-xs leading-5 text-ink-300">{text}</span></span>
       <span dir="ltr" className={clsx('flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors', on ? 'bg-[#81b64c]' : 'bg-ink-500')}><span className={clsx('h-5 w-5 rounded-full bg-[#fff] shadow transition-transform', on && 'translate-x-5')} /></span>
     </button>
   );
-  return <div>{row(aids.guard, aids.setGuard, 'שומר טעויות', 'אזהרה לפני מהלך שמפסיד כלי או מאפשר מט')}{row(aids.danger, aids.setDanger, 'כלים בסכנה', 'סימון אדום על כלים שלכם שאפשר לקחת')}</div>;
 }
+export const TrainingAids = ({ aids }: { aids: Aids }) => (
+  <div>
+    <Toggle on={aids.guard} set={aids.setGuard} title="שומר טעויות" text="אזהרה לפני מהלך שמפסיד כלי או מאפשר מט" />
+    <Toggle on={aids.danger} set={aids.setDanger} title="כלים בסכנה" text="סימון אדום על כלים שלכם שאפשר לקחת" />
+  </div>
+);
+export const ClockPicker = ({ tc, setTc }: { tc: TimeControl; setTc: (t: TimeControl) => void }) =>
+  <Seg label="שעון" value={tc.id} onChange={(id) => setTc(TIME_CONTROLS.find((x) => x.id === id)!)} items={TIME_CONTROLS.map((x) => ({ v: x.id, l: x.base ? <span dir="ltr">{x.id}</span> : 'ללא' }))} />;
 
 interface Props {
   level: BotLevel; setLevel: (l: BotLevel) => void; style: BotStyle; setStyle: (s: BotStyle) => void;
@@ -67,7 +74,7 @@ export function BotLobby(p: Props) {
         {p.customStart && <Notice tone="info">המשחק יתחיל מהעמדה שבחרתם בניתוח.</Notice>}
         <Field label="הצבע שלכם"><Seg label="הצבע שלכם" value={p.color} onChange={p.setColor} items={[{ v: 'w', l: <><PieceImg code="wK" className="h-6 w-6" />לבן</> }, { v: 'random', l: <><Shuffle className="h-4 w-4" />אקראי</> }, { v: 'b', l: <><PieceImg code="bK" className="h-6 w-6" />שחור</> }]} /></Field>
         <Field label="כמה זמן הבוט חושב"><PacePicker pace={p.pace} setPace={p.setPace} /></Field>
-        <Field label="שעון"><Seg label="שעון" value={p.tc.id} onChange={(id) => p.setTc(TIME_CONTROLS.find((t) => t.id === id)!)} items={TIME_CONTROLS.map((t) => ({ v: t.id, l: t.base ? <span dir="ltr">{t.id}</span> : 'ללא' }))} />
+        <Field label="שעון"><ClockPicker tc={p.tc} setTc={p.setTc} />
           {p.tc.base > 0 && <p className="mt-1.5 text-xs text-ink-300">עם שעון הבוט משחק מהר יותר כשנשאר לו מעט זמן.</p>}</Field>
         {!bot.elo && <Field label="סגנון"><Seg label="סגנון" value={p.style} onChange={p.setStyle} items={(Object.keys(BOT_STYLES) as BotStyle[]).map((k) => ({ v: k, l: BOT_STYLES[k].he }))} /><p className="mt-1.5 text-xs text-ink-300">{BOT_STYLES[p.style].blurb}</p></Field>}
         <TrainingAids aids={p.aids} />
@@ -76,4 +83,4 @@ export function BotLobby(p: Props) {
     </div>
   );
 }
-const Field = ({ label, children }: { label: string; children: ReactNode }) => <div><div className="mb-1.5 text-sm font-medium text-ink-200">{label}</div>{children}</div>;
+export const Field = ({ label, children }: { label: string; children: ReactNode }) => <div><div className="mb-1.5 text-sm font-medium text-ink-200">{label}</div>{children}</div>;

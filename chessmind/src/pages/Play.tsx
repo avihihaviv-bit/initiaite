@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Chess } from 'chess.js';
-import clsx from 'clsx';
-import { Bot } from 'lucide-react';
-import { MaterialStrip } from '../components/Board';
-import { Button, PageHeader, Spinner } from '../components/ui';
+import { Button, PageHeader } from '../components/ui';
 import { GameReviewView } from '../components/GameReview';
 import { GameRoom } from '../components/GameRoom';
 import { BotLobby, type Aids } from '../components/BotLobby';
@@ -211,18 +208,4 @@ export default function Play() {
 function validSaved() {
   const r = loadActive();
   return r && r.saved.level in BOT_LEVELS && r.saved.style in BOT_STYLES ? r : null;
-}
-
-export function PlayerBar({ name, sub, active, thinking, fen, side, bot, clock }: { name: string; sub?: string; active: boolean; thinking?: boolean; fen: string; side: 'w' | 'b'; bot?: boolean; clock?: React.ReactNode }) {
-  return (
-    <div className={clsx('my-2 flex items-center gap-3 rounded-xl border px-3 py-2 transition', active ? 'border-jade-500/50 bg-jade-500/10' : 'border-transparent')}>
-      <div className={clsx('grid h-8 w-8 shrink-0 place-items-center rounded-lg', side === 'w' ? 'bg-ink-100 text-ink-900' : 'bg-ink-700 text-ink-100')}>{bot ? <Bot className="h-4 w-4" /> : <span className="text-sm font-bold">{name.slice(0, 1).toUpperCase()}</span>}</div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 text-sm font-medium text-white">{name}{thinking && bot && <Spinner />}</div>
-        {sub && <div className="truncate text-xs text-ink-300">{sub}</div>}
-      </div>
-      <MaterialStrip fen={fen} side={side} />
-      {clock}
-    </div>
-  );
 }
