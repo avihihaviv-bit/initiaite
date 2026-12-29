@@ -2,7 +2,7 @@
 // Every statement is backed by counted evidence from the user's own attempts, games and drills;
 // when there is not enough data for a claim, the claim is not made.
 import { ALL_PUZZLES as puzzlesData } from '../data/puzzles';
-import type { PuzzleDef } from '../pages/Puzzles';
+import type { PuzzleDef } from '../data/puzzles';
 import type { PuzzleAttempt, GameRecord, ThinkResult, SessionRecord } from '../store/progress';
 import type { GameReview } from './review';
 import { Chess } from 'chess.js';

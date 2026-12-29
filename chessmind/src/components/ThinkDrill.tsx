@@ -11,7 +11,7 @@ import { CheckCircle2, XCircle, Brain, ArrowLeft, RotateCcw, Eye } from 'lucide-
 import { Board } from './Board';
 import { Button, Spinner } from './ui';
 import { Confetti } from './Confetti';
-import type { PuzzleDef } from '../pages/Puzzles';
+import type { PuzzleDef } from '../data/puzzles';
 import { hangingSquares, nullMoveFen, forcingCounts, PIECE_HE } from '../lib/scan';
 import { getAnalysisEngine, type EngineLine } from '../lib/engine';
 import { uciToMove, uciToSan } from '../lib/chess-utils';
@@ -24,7 +24,7 @@ const OK = 'rgba(74, 222, 128, 0.55)';
 const BAD = 'rgba(239, 68, 68, 0.5)';
 
 type Step = 'hanging' | 'threat' | 'forcing' | 'move' | 'reply' | 'done';
-const STEP_HE: Record<Exclude<Step, 'done'>, string> = { hanging: 'מה לא מוגן?', threat: 'מה היריב מאיים?', forcing: 'שחים והכאות', move: 'מסע מועמד', reply: 'תגובת היריב' };
+const STEP_HE: Record<Exclude<Step, 'done'>, string> = { hanging: 'מה לא מוגן?', threat: 'מה היריב מאיים?', forcing: 'שחים והכאות', move: 'מהלך מועמד', reply: 'תגובת היריב' };
 
 interface ThreatInfo { options: { uci: string; san: string }[]; correct: string; real: boolean; size: number }
 
@@ -203,7 +203,7 @@ export function ThinkDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (r:
 
           {step === 'move' && (
             <div className="mt-3 space-y-3 text-sm">
-              <div className="font-semibold text-white">4. עכשיו בחרו מסע ושחקו אותו על הלוח</div>
+              <div className="font-semibold text-white">4. עכשיו בחרו מהלך ושחקו אותו על הלוח</div>
               {!moveInfo ? (busy ? <Spinner label="Stockfish בודק…" /> : <p className="text-ink-300">השתמשו במה שמצאתם: כלים תלויים, האיום של היריב, השחים וההכאות. {he?.hint && <span className="text-ink-400">רמז: {he.hint}</span>}</p>) : (
                 <Feedback ok={res.move !== 'bad'} text={res.move === 'best' ? `${moveInfo.san} — מצוין, זה המהלך הטוב ביותר (או שווה לו).` : res.move === 'good' ? `${moveInfo.san} — מהלך סביר, אבל ${moveInfo.bestSan} חזק יותר (חץ ירוק).` : `${moveInfo.san} מפסיד כ־${(moveInfo.loss / 100).toFixed(1)} נקודות לעומת ${moveInfo.bestSan} (חץ ירוק).`}
                   onNext={() => { setChecked(false); setStep('reply'); }} nextLabel="לשלב האחרון" />
@@ -226,7 +226,7 @@ export function ThinkDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (r:
             <div className="mt-3 space-y-2 text-sm pop-in">
               <div className="font-semibold text-white">סיכום החשיבה</div>
               {([['hanging', 'כלים בסכנה'], ['threat', 'איום היריב'], ['checks', 'ספירת שחים'], ['captures', 'ספירת הכאות']] as const).map(([k, l]) => <Row key={k} ok={Boolean(res[k])} label={l} />)}
-              <Row ok={res.move !== 'bad'} label={`המסע שבחרתם${res.move === 'best' ? ' (הטוב ביותר)' : ''}`} />
+              <Row ok={res.move !== 'bad'} label={`המהלך שבחרתם${res.move === 'best' ? ' (הטוב ביותר)' : ''}`} />
               {res.reply !== undefined && res.reply !== null && <Row ok={res.reply} label="ניבוי תשובת היריב" />}
               <p className="pt-1 text-xs text-ink-400">{!res.hanging || !res.threat ? 'הכי חשוב לשפר: הסריקה לפני המהלך — מה בסכנה ומה היריב מאיים. זה מה שמונע את רוב הטעויות.' : res.move === 'bad' ? 'הסריקה הייתה טובה — עכשיו השתמשו בה כדי לבחור: מהלכים כופים קודם.' : 'תהליך חשיבה מצוין. כך משחקים בכל מהלך במשחק אמיתי.'}</p>
             </div>
@@ -303,12 +303,12 @@ export function CalcDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (ok:
       const isMine = mover === me;
       if (loss > (isMine ? 60 : 40) && before[0]?.move !== line[i].uci) {
         const best = uciToSan(new Chess(fenAt(puzzle.fen, line.slice(0, i))).fen(), before[0].move);
-        setVerdict({ ok: false, at: i, why: isMine ? `המסע ${i + 1} (${mv.san}) חלש: עדיף היה ${best}.` : `המסע ${i + 1}: היריב לא חייב לשחק ${mv.san} — התשובה החזקה שלו היא ${best}. בחישוב תמיד מניחים את התשובה הטובה ביותר של היריב.` });
+        setVerdict({ ok: false, at: i, why: isMine ? `המהלך ${i + 1} (${mv.san}) חלש: עדיף היה ${best}.` : `המהלך ${i + 1}: היריב לא חייב לשחק ${mv.san} — התשובה החזקה שלו היא ${best}. בחישוב תמיד מניחים את התשובה הטובה ביותר של היריב.` });
         setBusy(false); useProgress.getState().recordThink(thinkCalc(puzzle.id, false)); onDone?.(false); return;
       }
     }
     const short = line.length < L && !c.isCheckmate();
-    setVerdict(short ? { ok: false, at: line.length, why: `הווריאציה נכונה עד כאן, אבל צריך לחשב ${L} מסעים (כולל תשובות היריב).` } : { ok: true, at: null, why: 'Stockfish מאשר את כל הווריאציה שלכם — מהלך אחרי מהלך.' });
+    setVerdict(short ? { ok: false, at: line.length, why: `הווריאציה נכונה עד כאן, אבל צריך לחשב ${L} מהלךים (כולל תשובות היריב).` } : { ok: true, at: null, why: 'Stockfish מאשר את כל הווריאציה שלכם — מהלך אחרי מהלך.' });
     if (!short) setBurst((b) => b + 1);
     setBusy(false); useProgress.getState().recordThink(thinkCalc(puzzle.id, !short)); onDone?.(!short);
   };
@@ -323,8 +323,8 @@ export function CalcDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (ok:
           lastMove={shownPly !== null ? [puzzle.solution[shownPly].slice(0, 2), puzzle.solution[shownPly].slice(2, 4)] : null} />
       </div>
       <div className="card space-y-3 p-4 text-sm">
-        <div className="flex items-center gap-2 text-jade-300"><Brain className="h-4 w-4" />חישוב וריאציות · {L} מסעים</div>
-        <p className="text-ink-200">הלוח <b>לא זז</b>. חשבו בראש את כל הווריאציה — המסעים שלכם <span className="text-jade-300">וגם</span> התשובות של היריב — והזינו אותם בלחיצה על משבצת המוצא ואז משבצת היעד. {me === 'w' ? 'אתם לבן.' : 'אתם שחור.'}</p>
+        <div className="flex items-center gap-2 text-jade-300"><Brain className="h-4 w-4" />חישוב וריאציות · {L} מהלךים</div>
+        <p className="text-ink-200">הלוח <b>לא זז</b>. חשבו בראש את כל הווריאציה — המהלךים שלכם <span className="text-jade-300">וגם</span> התשובות של היריב — והזינו אותם בלחיצה על משבצת המוצא ואז משבצת היעד. {me === 'w' ? 'אתם לבן.' : 'אתם שחור.'}</p>
         <ol className="space-y-1">
           {Array.from({ length: L }, (_, i) => (
             <li key={i} className={clsx('flex items-center gap-2 rounded-lg px-2 py-1.5', verdict?.at === i ? 'bg-red-500/15' : 'bg-ink-850')}>

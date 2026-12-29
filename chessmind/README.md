@@ -160,3 +160,12 @@ If you use ChessMind commercially, switch the default piece set to Chessnut or C
 2. Optional, for the AI coach and photo-to-board: add `ANTHROPIC_API_KEY` under **Settings → Environment Variables** and redeploy. The key stays in the server function. Anyone with the site's address can then use it, so set a spending limit on the key.
 
 Without the key everything else works, and the AI features say that they need configuration. Real-time online play needs claude.ai; on Vercel, play a friend on the same device or by code.
+
+## Update: puzzles rebuilt
+
+- **Full-screen puzzle room** (`src/components/PuzzleRoom.tsx`): the board fills the window; one banner says whose move it is and what happened; hint / solution / next are always on screen. Enter goes to the next puzzle.
+- **One state machine** (`src/lib/usePuzzle.ts`) shared by the puzzles page, daily session, lessons and trainers. Opponent replies, engine checks and solution playback are cancelled when the player does something else, so an old move can't land on a new puzzle.
+- **Judging** (`src/lib/puzzlelogic.ts`, unit-tested): a different move is checked with Stockfish on every turn, including the first. As good as the solution = accepted; clearly winning but weaker = taken back with no penalty; otherwise wrong, with the opponent's reply drawn on the board.
+- "Try again" goes back one move, not to the start. The theme is hidden until a hint is requested or the puzzle ends.
+- Rush and streak no longer repeat puzzles within a run; rush has no hints or solutions; the review list is fixed when a review starts.
+- The easy / medium / hard cut points follow the real rating spread of the collection.

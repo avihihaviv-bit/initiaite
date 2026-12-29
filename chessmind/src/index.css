@@ -133,3 +133,19 @@ html.focus-board .app-page { padding-top: 1rem !important; padding-bottom: 1rem 
 @keyframes lobby-in { from { opacity: 0; transform: translateX(-24px) rotate(-5deg); } to { opacity: 1; transform: none; } }
 @media (max-width: 480px) { .lobby-piece { left: -14%; height: 92%; bottom: -12%; } }
 @media (prefers-reduced-motion: reduce) { .lobby-piece { animation: none; } }
+
+/* ---- Puzzles: full-screen room and the version embedded in a page ---- */
+.pz-ask { grid-area: ask; min-width: 0; } .pz-info { grid-area: info; min-width: 0; } .pz-act { grid-area: act; min-width: 0; }
+.game-room.pz-room { --b: min(100vw, 100dvh - 236px); --w: min(100vw - 16px, max(var(--b), 340px)); align-content: start;
+  grid-template: "top" 40px "ask" auto "board" var(--b) "act" 48px "info" minmax(0, 1fr) / var(--w); height: 100dvh; }
+.pz-room .pz-info { overflow-y: auto; padding: 4px 4px 12px; }
+.pz-inline { --b: min(100%, max(280px, calc(100dvh - 330px))); display: grid; gap: 10px; justify-content: center; grid-template: "ask" auto "board" auto "act" auto "info" auto / minmax(0, 560px); }
+.pz-inline .pz-board { grid-area: board; width: var(--b); justify-self: center; }
+@media (min-width: 640px) and (min-aspect-ratio: 1/1) {
+  .game-room.pz-room { --p: clamp(270px, 29vw, 380px); --b: min(100dvh - 24px, 100vw - var(--p) - 40px); gap: 10px 16px; padding: 12px; align-content: center;
+    grid-template: "board top" 40px "board ask" auto "board info" minmax(0, 1fr) "board act" 48px / var(--b) var(--p); grid-template-rows: 40px auto minmax(0, 1fr) 48px; height: 100dvh; }
+  .pz-room .gr-board { align-self: center; }
+}
+@media (min-width: 760px) {
+  .pz-inline:not(.pz-compact) { --b: 100%; grid-template: "board ask" auto "board act" auto "board info" 1fr / minmax(0, max(320px, calc(100dvh - 190px))) minmax(250px, 320px); gap: 10px 16px; justify-content: start; }
+}

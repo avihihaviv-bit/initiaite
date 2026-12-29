@@ -1,5 +1,5 @@
 import { ALL_PUZZLES as puzzlesData } from '../data/puzzles';
-import type { PuzzleDef } from '../pages/Puzzles';
+import type { PuzzleDef } from '../data/puzzles';
 import { CONCEPTS } from '../data/concepts';
 import { dayKey, themeStats, type SessionRecord, type PuzzleAttempt, type ConceptProgress } from '../store/progress';
 import type { BotLevel } from './engine';

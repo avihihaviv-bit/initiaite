@@ -8,7 +8,7 @@ import { TACTICS, GROUP_HE, type TacticInfo } from '../data/tactics';
 import { Board } from '../components/Board';
 import { Button, Badge } from '../components/ui';
 import { useProgress, themeStats } from '../store/progress';
-import type { PuzzleDef } from './Puzzles';
+import type { PuzzleDef } from '../data/puzzles';
 import { PUZZLES_HE } from '../data/puzzles-he';
 import { CONCEPTS } from '../data/concepts';
 

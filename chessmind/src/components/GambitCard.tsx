@@ -28,7 +28,7 @@ export function GambitCard({ id, lang }: { id: string; lang: 'he' | 'en' }) {
       <div className="flex flex-wrap items-center gap-2">
         <Cpu className="h-4 w-4 text-jade-400" />
         <b className="text-white">גמביט של {who}</b>
-        <span className="text-sm text-ink-300">· החומר מוצע במסע <span dir="ltr" className="font-mono text-ink-100">{offerSan}</span></span>
+        <span className="text-sm text-ink-300">· החומר מוצע במהלך <span dir="ltr" className="font-mono text-ink-100">{offerSan}</span></span>
         {verdict && <Badge tone={VERDICT_HE[verdict].tone}>{VERDICT_HE[verdict].label}</Badge>}
       </div>
       {ev && verdict ? (

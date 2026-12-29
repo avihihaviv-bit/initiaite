@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Brain, Calculator, SkipForward } from 'lucide-react';
 import { PageHeader, Tabs, Button, Card } from '../components/ui';
 import { ThinkDrill, CalcDrill } from '../components/ThinkDrill';
-import type { PuzzleDef } from './Puzzles';
+import type { PuzzleDef } from '../data/puzzles';
 import { useProgress } from '../store/progress';
 import { pickDrillPuzzle } from '../lib/training';
 

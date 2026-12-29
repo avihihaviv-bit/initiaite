@@ -61,7 +61,7 @@ export default function Analysis() {
           onReviewed={(r) => {
             const st = useProgress.getState();
             st.recordAnalysis(r.counts.w.blunder + r.counts.b.blunder, r.counts.w.mistake + r.counts.b.mistake);
-            st.addActivity({ type: 'analysis', label: `ניתוח משחק של ${view.moves.length} מסעים` });
+            st.addActivity({ type: 'analysis', label: `ניתוח משחק של ${view.moves.length} מהלךים` });
           }} />
       )}
     </div>
