@@ -4,10 +4,12 @@
 //  3. how many checks / captures do I have?       4. play a candidate move (engine-graded)
 //  5. predict the opponent's best reply (engine-graded).
 // CalcDrill: enter a whole variation on a frozen board, then the line is checked move by move.
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { Chess, type Square } from 'chess.js';
-import { CheckCircle2, XCircle, Brain, ArrowLeft, RotateCcw, Eye } from 'lucide-react';
+import { CheckCircle2, XCircle, Brain, ArrowLeft, Check, Loader2, RotateCcw, Eye, X } from 'lucide-react';
+import { Stage } from './Stage';
+import { Banner, NextBtn, TONE, heb } from './PuzzleParts';
 import { Board } from './Board';
 import { Button, Spinner } from './ui';
 import { Confetti } from './Confetti';
@@ -16,7 +18,6 @@ import { hangingSquares, nullMoveFen, forcingCounts, PIECE_HE } from '../lib/sca
 import { getAnalysisEngine, type EngineLine } from '../lib/engine';
 import { uciToMove, uciToSan } from '../lib/chess-utils';
 import { useProgress, type ThinkResult } from '../store/progress';
-import { PUZZLES_HE } from '../data/puzzles-he';
 
 const evalOf = (l?: EngineLine) => (l ? (l.mate !== null ? (l.mate > 0 ? 10000 - l.mate * 10 : -10000 - l.mate * 10) : l.cp ?? 0) : 0);
 const SEL = 'rgba(250, 204, 21, 0.55)';
@@ -24,11 +25,10 @@ const OK = 'rgba(74, 222, 128, 0.55)';
 const BAD = 'rgba(239, 68, 68, 0.5)';
 
 type Step = 'hanging' | 'threat' | 'forcing' | 'move' | 'reply' | 'done';
-const STEP_HE: Record<Exclude<Step, 'done'>, string> = { hanging: 'מה לא מוגן?', threat: 'מה היריב מאיים?', forcing: 'שחים והכאות', move: 'מהלך מועמד', reply: 'תגובת היריב' };
 
 interface ThreatInfo { options: { uci: string; san: string }[]; correct: string; real: boolean; size: number }
 
-export function ThinkDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (r: ThinkResult) => void }) {
+export function ThinkDrill({ puzzle, onDone, onNext, nextLabel = 'הבא' }: { puzzle: PuzzleDef; onDone?: (r: ThinkResult) => void; onNext?: () => void; nextLabel?: string }) {
   const me = puzzle.fen.split(' ')[1] as 'w' | 'b';
   const opp = me === 'w' ? 'b' : 'w';
   const orientation = me === 'w' ? 'white' : 'black';
@@ -37,7 +37,7 @@ export function ThinkDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (r:
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [res, setRes] = useState<Partial<Record<'hanging' | 'threat' | 'checks' | 'captures' | 'reply', boolean>> & { move?: 'best' | 'good' | 'bad' }>({});
   const [checked, setChecked] = useState(false);
-  const [threat, setThreat] = useState<ThreatInfo | null | 'none'>(null);
+  const [threat, setThreat] = useState<ThreatInfo | null | 'none' | 'error'>(null);
   const [threatPick, setThreatPick] = useState<string | null>(null);
   const [checksAns, setChecksAns] = useState<number | null>(null);
   const [capsAns, setCapsAns] = useState<number | null>(null);
@@ -47,6 +47,7 @@ export function ThinkDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (r:
   const [moveInfo, setMoveInfo] = useState<{ san: string; bestSan: string; bestUci: string; loss: number } | null>(null);
   const [replyInfo, setReplyInfo] = useState<{ san: string; bestSan: string; bestUci: string; ok: boolean } | null>(null);
   const [burst, setBurst] = useState(0);
+  const [noEngine, setNoEngine] = useState(false);
 
   // Step 2 data: the opponent's best move if it were their turn (null move), graded by Stockfish.
   useEffect(() => {
@@ -58,7 +59,7 @@ export function ThinkDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (r:
       const [nowL, nullL] = await Promise.all([eng.analyse(puzzle.fen, { depth: 12 }), eng.analyse(nf, { depth: 12, multipv: 1 })]);
       if (!live) return;
       const best = nullL[0];
-      if (!best) { setThreat('none'); return; }
+      if (!best) { setThreat('error'); return; }
       // Threat size: how much better the opponent's position is if they could move again now.
       const size = evalOf(best) + evalOf(nowL[0]);
       const c = new Chess(nf);
@@ -68,7 +69,7 @@ export function ThinkDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (r:
         .filter((m, i, a) => a.findIndex((x) => x.san === m.san) === i).slice(0, 2).map((m) => ({ uci: m.from + m.to + (m.promotion ?? ''), san: m.san }));
       const options = [{ uci: best.move, san: bestSan }, ...decoys].sort(() => Math.random() - 0.5);
       setThreat({ options, correct: size >= 120 ? best.move : 'none', real: size >= 120, size });
-    })().catch(() => live && setThreat('none'));
+    })().catch(() => live && setThreat('error'));
     return () => { live = false; };
   }, [puzzle.fen]);
 
@@ -78,7 +79,7 @@ export function ThinkDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (r:
     if (checked) { for (const sq of facts.hanging) highlights[sq] = OK; for (const sq of picked) if (!facts.hanging.includes(sq)) highlights[sq] = BAD; }
   }
   const arrows: [string, string, string?][] = [];
-  if (step === 'threat' && checked && threat && threat !== 'none' && threat.real) arrows.push([threat.correct.slice(0, 2), threat.correct.slice(2, 4), 'rgba(239,68,68,0.85)']);
+  if (step === 'threat' && checked && threat && typeof threat === 'object' && threat.real) arrows.push([threat.correct.slice(0, 2), threat.correct.slice(2, 4), 'rgba(239,68,68,0.85)']);
   if (step === 'move' && moveInfo && moveInfo.loss > 50) arrows.push([moveInfo.bestUci.slice(0, 2), moveInfo.bestUci.slice(2, 4), 'rgba(74,222,128,0.9)']);
   if (step === 'reply' && replyInfo && !replyInfo.ok) arrows.push([replyInfo.bestUci.slice(0, 2), replyInfo.bestUci.slice(2, 4), 'rgba(239,68,68,0.85)']);
 
@@ -96,6 +97,7 @@ export function ThinkDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (r:
 
   const onMove = (from: string, to: string, promotion?: string): boolean => {
     if (busy) return false;
+    const back = fen;
     const c = new Chess(fen);
     let m; try { m = c.move({ from, to, promotion: promotion ?? 'q' }); } catch { return false; }
     if (!m) return false;
@@ -111,7 +113,7 @@ export function ThinkDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (r:
         setRes((r) => ({ ...r, move: grade }));
         setMoveInfo({ san: m!.san, bestSan: best ? uciToSan(puzzle.fen, best.move) : '', bestUci: best?.move ?? '', loss });
         setBusy(false);
-      }).catch(() => setBusy(false));
+      }).catch(() => { setFen(back); setLast(null); setBusy(false); setNoEngine(true); });
       return true;
     }
     if (step === 'reply' && !replyInfo) {
@@ -124,7 +126,7 @@ export function ThinkDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (r:
         const ok = best?.move === m!.from + m!.to + (m!.promotion ?? '') || evalOf(best) - theirs <= 40;
         setReplyInfo({ san: m!.san, bestSan: best ? uciToSan(before, best.move) : '', bestUci: best?.move ?? '', ok });
         setBusy(false);
-      }).catch(() => setBusy(false));
+      }).catch(() => { setFen(back); setLast(null); setBusy(false); setNoEngine(true); });
       return true;
     }
     return false;
@@ -132,109 +134,85 @@ export function ThinkDrill({ puzzle, onDone }: { puzzle: PuzzleDef; onDone?: (r:
 
   const steps: Exclude<Step, 'done'>[] = ['hanging', 'threat', 'forcing', 'move', 'reply'];
   const gameOverAfterMove = step === 'reply' && new Chess(fen).isGameOver() && !replyInfo;
-  const he = PUZZLES_HE[puzzle.id];
 
+  // Every step: a question in the banner, its answer controls, then one button. After checking, the verdict replaces the question.
+  const name = (sqs: string[]) => sqs.map((x) => `${PIECE_HE[new Chess(puzzle.fen).get(x as Square)!.type]} ב־${x}`).join(', ');
+  const go = (label: string, onClick: () => void, disabled = false) => <Button size="lg" className="w-full" disabled={disabled} onClick={onClick}>{label}</Button>;
+  let q = '', sub = '', ok: boolean | null = null, info: React.ReactNode = null, act: React.ReactNode = null;
+  if (step === 'hanging') {
+    q = 'אילו כלים שלכם בסכנה?'; sub = 'לחצו על כלים שאפשר לקחת מכם. אם אין, לחצו "בדיקה".';
+    if (checked) {
+      ok = Boolean(res.hanging);
+      info = <><p>{facts.hanging.length ? `בסכנה: ${name(facts.hanging)} (בירוק).` : 'אין לכם כרגע כלים בסכנה.'}</p>{facts.oppHanging.length > 0 && <p>אצל היריב לא מוגנים: {name(facts.oppHanging)}.</p>}</>;
+      act = go('הבא', () => next('threat'));
+    } else act = go('בדיקה', () => { setRes((r) => ({ ...r, hanging: facts.hanging.length === picked.size && facts.hanging.every((x) => picked.has(x)) })); setChecked(true); });
+  } else if (step === 'threat') {
+    q = 'מה היריב מאיים?'; sub = 'אם זה היה תורו, מה המהלך הכי חזק שלו?';
+    if (threat === null) { info = <Spinner label="Stockfish בודק את איומי היריב…" />; act = go('בדיקה', () => undefined, true); }
+    else if (typeof threat === 'string') { info = <p>{threat === 'none' ? 'אתם בשח, והאיום הוא השח עצמו. קודם מטפלים בו.' : 'המנוע לא זמין, אז אי אפשר לבדוק את השלב הזה.'}</p>; act = go('הבא', () => { if (threat === 'none') setRes((r) => ({ ...r, threat: true })); next('forcing'); }); }
+    else {
+      const t = threat;
+      info = <>
+        {checked && <p>{t.real ? <>האיום הוא <b dir="ltr">{t.options.find((o) => o.uci === t.correct)?.san}</b> (החץ האדום). {t.size >= 5000 ? 'הוא מוביל למט.' : `הוא היה משפר את מצב היריב בכ־${(t.size / 100).toFixed(1)} נקודות.`}</> : 'אין ליריב איום ממשי. אפשר להתמקד בתוכנית שלכם.'}</p>}
+        <div className="grid gap-2">{[...t.options, { uci: 'none', san: 'אין איום ממשי' }].map((o) => (
+          <button key={o.uci} type="button" disabled={checked} onClick={() => setThreatPick(o.uci)} aria-pressed={threatPick === o.uci}
+            className={clsx('min-h-[44px] rounded-xl px-4 text-start font-semibold transition-colors', checked && o.uci === t.correct ? 'keep-white bg-[#5f8f36] text-[#fff]' : checked && threatPick === o.uci ? 'keep-white bg-[#b8473a] text-[#fff]' : threatPick === o.uci ? 'bg-ink-600 text-white' : 'bg-ink-800 text-ink-100 hover:bg-ink-700')}><span dir={o.uci === 'none' ? undefined : 'ltr'}>{o.san}</span></button>))}</div>
+      </>;
+      if (checked) { ok = Boolean(res.threat); act = go('הבא', () => next('forcing')); }
+      else act = go('בדיקה', () => { setRes((r) => ({ ...r, threat: threatPick === t.correct })); setChecked(true); }, !threatPick);
+    }
+  } else if (step === 'forcing') {
+    q = 'כמה שחים והכאות יש לכם?'; sub = 'ספרו את כל המהלכים החוקיים מכל סוג.';
+    const line = (l: string, a: string[]) => <p>{l} ({a.length}): <b dir="ltr">{a.join(', ') || 'אין'}</b></p>;
+    if (checked) { ok = Boolean(res.checks && res.captures); info = <>{line('שחים', facts.forcing.checks)}{line('הכאות', facts.forcing.captures)}</>; act = go('הבא', () => next('move')); }
+    else {
+      info = <><Counter label="שחים" value={checksAns} onChange={setChecksAns} disabled={false} /><Counter label="הכאות" value={capsAns} onChange={setCapsAns} disabled={false} /></>;
+      act = go('בדיקה', () => { setRes((r) => ({ ...r, checks: checksAns === Math.min(6, facts.forcing.checks.length), captures: capsAns === Math.min(6, facts.forcing.captures.length) })); setChecked(true); }, checksAns === null || capsAns === null);
+    }
+  } else if (step === 'move') {
+    q = 'עכשיו שחקו את המהלך שלכם'; sub = 'השתמשו במה שמצאתם.';
+    if (moveInfo) {
+      ok = res.move !== 'bad';
+      info = <p>{heb(res.move === 'best' ? `${moveInfo.san} הוא המהלך הטוב ביותר, או שווה לו.` : res.move === 'good' ? `${moveInfo.san} סביר, אבל ${moveInfo.bestSan} חזק יותר (החץ הירוק).` : `${moveInfo.san} מפסיד כ־${(moveInfo.loss / 100).toFixed(1)} נקודות לעומת ${moveInfo.bestSan} (החץ הירוק).`)}</p>;
+      act = go('הבא', () => next('reply'));
+    } else info = noEngine ? <p>המנוע לא זמין, אז אי אפשר לבדוק את המהלך.</p> : null;
+  } else if (step === 'reply') {
+    q = 'מה היריב יענה?'; sub = 'שחקו את התשובה הכי טובה שלו.';
+    if (gameOverAfterMove) { info = <p>המשחק נגמר אחרי המהלך שלכם. אין ליריב תשובה.</p>; act = go('לתוצאה', () => finish({ reply: undefined })); }
+    else if (replyInfo) {
+      ok = replyInfo.ok;
+      info = <p>{heb(replyInfo.ok ? `${replyInfo.san} היא התשובה הטובה של היריב. כך מחשבים קדימה.` : `היריב היה משחק ${replyInfo.bestSan} (החץ האדום), לא ${replyInfo.san}. חשבו על התשובה הכי חזקה שלו, לא על זו שהייתם רוצים.`)}</p>;
+      act = go('לתוצאה', () => finish({ reply: replyInfo.ok }));
+    }
+  } else {
+    q = 'סיכום החשיבה'; sub = '';
+    info = <>
+      <div className="space-y-1.5">
+        {([['hanging', 'כלים בסכנה'], ['threat', 'איום היריב'], ['checks', 'ספירת שחים'], ['captures', 'ספירת הכאות']] as const).map(([k, l]) => <Row key={k} ok={Boolean(res[k])} label={l} />)}
+        <Row ok={res.move !== 'bad'} label={`המהלך שבחרתם${res.move === 'best' ? ' (הטוב ביותר)' : ''}`} />
+        {res.reply !== undefined && <Row ok={res.reply} label="ניבוי תשובת היריב" />}
+      </div>
+      <p>{!res.hanging || !res.threat ? 'הכי חשוב לשפר: לבדוק לפני כל מהלך מה בסכנה ומה היריב מאיים.' : res.move === 'bad' ? 'הסריקה הייתה טובה. עכשיו השתמשו בה כדי לבחור: קודם שחים והכאות.' : 'כך כדאי לחשוב לפני כל מהלך במשחק.'}</p>
+    </>;
+    act = onNext && <div className="flex"><NextBtn onClick={onNext} label={nextLabel} /></div>;
+  }
+  const at = step === 'done' ? steps.length : steps.indexOf(step);
   return (
-    <div dir="rtl" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="relative">
-        <Confetti trigger={burst} />
-        <Board id={'think-' + puzzle.id} fen={fen} orientation={orientation} lastMove={last} highlights={highlights} arrows={arrows}
+    <Stage
+      ask={busy ? <Banner tone={TONE.busy} icon={<Loader2 className="animate-spin" />} title="בודק את המהלך…" text="Stockfish משווה אותו למהלך הטוב ביותר" />
+        : ok !== null ? <Banner tone={ok ? TONE.good : TONE.bad} icon={ok ? <Check /> : <X />} title={ok ? 'נכון!' : 'לא בדיוק'} text={q} />
+          : <Banner tone={TONE.idle} icon={<Brain />} title={q} text={sub} />}
+      board={<div className="relative h-full"><Confetti trigger={burst} />
+        <Board id={'think-' + puzzle.id} fit={false} fen={fen} orientation={orientation} lastMove={last} highlights={highlights} arrows={arrows}
           onMove={(step === 'move' && !moveInfo) || (step === 'reply' && !replyInfo) ? onMove : undefined} allowMoves={!busy}
           onSquareTap={(sq) => {
             if (step !== 'hanging' || checked) return;
             const p = new Chess(fen).get(sq as Square);
             if (!p || p.color !== me || p.type === 'k') return;
             setPicked((s) => { const n = new Set(s); if (n.has(sq)) n.delete(sq); else n.add(sq); return n; });
-          }} />
-      </div>
-      <div className="space-y-3">
-        <div className="card p-4">
-          <div className="flex items-center gap-2 text-sm text-jade-300"><Brain className="h-4 w-4" />חשוב כמו מאסטר · {me === 'w' ? 'אתם לבן' : 'אתם שחור'}</div>
-          <ol className="mt-3 flex gap-1">{steps.map((s, i) => <li key={s} title={STEP_HE[s]} className={clsx('h-1.5 flex-1 rounded-full transition-all duration-300', step === 'done' || steps.indexOf(step as never) > i ? 'bg-jade-400' : step === s ? 'bg-yellow-300' : 'bg-ink-700')} />)}</ol>
-
-          {step === 'hanging' && (
-            <div className="mt-3 space-y-3 text-sm">
-              <div className="font-semibold text-white">1. אילו מהכלים <u>שלכם</u> היריב יכול לזכות בהם עכשיו?</div>
-              <p className="text-ink-300">לחצו על הלוח על כל כלי שלכם שמותקף ולא מוגן (או מותקף על ידי כלי זול ממנו). אם אין — לחצו "בדיקה" בלי לסמן.</p>
-              {!checked ? <Button onClick={() => { const ok = facts.hanging.length === picked.size && facts.hanging.every((s) => picked.has(s)); setRes((r) => ({ ...r, hanging: ok })); setChecked(true); }}>בדיקה</Button> : (
-                <Feedback ok={Boolean(res.hanging)} text={facts.hanging.length ? `כלים בסכנה: ${facts.hanging.map((s) => `${PIECE_HE[new Chess(fen).get(s as Square)!.type]} ב־${s}`).join(', ')} (מסומנים בירוק).` : 'אין לכם כרגע כלים בסכנה.'}
-                  extra={facts.oppHanging.length ? `ושימו לב: אצל היריב לא מוגנים — ${facts.oppHanging.map((s) => `${PIECE_HE[new Chess(fen).get(s as Square)!.type]} ב־${s}`).join(', ')}.` : undefined}
-                  onNext={() => next('threat')} />
-              )}
-            </div>
-          )}
-
-          {step === 'threat' && (
-            <div className="mt-3 space-y-3 text-sm">
-              <div className="font-semibold text-white">2. אם היה עכשיו תור היריב — מה המהלך הכי חזק שלו?</div>
-              {threat === null ? <Spinner label="Stockfish בודק את איומי היריב…" /> : threat === 'none' ? (
-                <><p className="text-ink-300">אתם בשח — האיום הוא השח עצמו. חייבים לטפל בו קודם.</p><Button onClick={() => { setRes((r) => ({ ...r, threat: true })); next('forcing'); }}>הבנתי</Button></>
-              ) : (
-                <>
-                  <div className="grid gap-2">
-                    {[...threat.options, { uci: 'none', san: 'אין איום ממשי' }].map((o) => (
-                      <button key={o.uci} disabled={checked} onClick={() => setThreatPick(o.uci)}
-                        className={clsx('rounded-xl border px-3 py-2 text-start transition', checked && o.uci === threat.correct ? 'border-jade-500 bg-jade-500/15' : checked && threatPick === o.uci ? 'border-red-500 bg-red-500/10' : threatPick === o.uci ? 'border-yellow-400 bg-yellow-400/10' : 'border-ink-600 hover:border-ink-400')}>
-                        <span dir="ltr" className="font-mono">{o.uci === 'none' ? '' : o.san}</span>{o.uci === 'none' && o.san}
-                      </button>
-                    ))}
-                  </div>
-                  {!checked ? <Button disabled={!threatPick} onClick={() => { setRes((r) => ({ ...r, threat: threatPick === threat.correct })); setChecked(true); }}>בדיקה</Button> : (
-                    <Feedback ok={Boolean(res.threat)} text={threat.real ? `האיום: ${threat.options.find((o) => o.uci === threat.correct)?.san} (חץ אדום). לפי Stockfish הוא היה משפר את מצב היריב בכ־${(threat.size / 100).toFixed(1)} נקודות.` : 'Stockfish לא מוצא ליריב איום ממשי (שיפור של פחות מנקודה אחת) — אפשר להתמקד בתוכנית שלכם.'} onNext={() => next('forcing')} />
-                  )}
-                </>
-              )}
-            </div>
-          )}
-
-          {step === 'forcing' && (
-            <div className="mt-3 space-y-3 text-sm">
-              <div className="font-semibold text-white">3. ספרו את המהלכים הכופים שלכם</div>
-              <Counter label="כמה שחים חוקיים יש לכם?" value={checksAns} onChange={setChecksAns} disabled={checked} />
-              <Counter label="כמה הכאות חוקיות יש לכם?" value={capsAns} onChange={setCapsAns} disabled={checked} />
-              {!checked ? <Button disabled={checksAns === null || capsAns === null} onClick={() => {
-                const cOk = checksAns === Math.min(6, facts.forcing.checks.length); const kOk = capsAns === Math.min(6, facts.forcing.captures.length);
-                setRes((r) => ({ ...r, checks: cOk, captures: kOk })); setChecked(true);
-              }}>בדיקה</Button> : (
-                <Feedback ok={Boolean(res.checks && res.captures)} text={`שחים (${facts.forcing.checks.length}): ${facts.forcing.checks.join(', ') || 'אין'}. הכאות (${facts.forcing.captures.length}): ${facts.forcing.captures.join(', ') || 'אין'}.`} ltr onNext={() => next('move')} />
-              )}
-            </div>
-          )}
-
-          {step === 'move' && (
-            <div className="mt-3 space-y-3 text-sm">
-              <div className="font-semibold text-white">4. עכשיו בחרו מהלך ושחקו אותו על הלוח</div>
-              {!moveInfo ? (busy ? <Spinner label="Stockfish בודק…" /> : <p className="text-ink-300">השתמשו במה שמצאתם: כלים תלויים, האיום של היריב, השחים וההכאות. {he?.hint && <span className="text-ink-400">רמז: {he.hint}</span>}</p>) : (
-                <Feedback ok={res.move !== 'bad'} text={res.move === 'best' ? `${moveInfo.san} — מצוין, זה המהלך הטוב ביותר (או שווה לו).` : res.move === 'good' ? `${moveInfo.san} — מהלך סביר, אבל ${moveInfo.bestSan} חזק יותר (חץ ירוק).` : `${moveInfo.san} מפסיד כ־${(moveInfo.loss / 100).toFixed(1)} נקודות לעומת ${moveInfo.bestSan} (חץ ירוק).`}
-                  onNext={() => { setChecked(false); setStep('reply'); }} nextLabel="לשלב האחרון" />
-              )}
-            </div>
-          )}
-
-          {step === 'reply' && (
-            <div className="mt-3 space-y-3 text-sm">
-              <div className="font-semibold text-white">5. מה היריב יענה? שחקו את המהלך שלו</div>
-              {gameOverAfterMove ? (<><p className="text-jade-200">המשחק נגמר אחרי המהלך שלכם — אין ליריב תשובה.</p><Button onClick={() => finish({ reply: null as never })}>לסיכום</Button></>) :
-                !replyInfo ? (busy ? <Spinner label="Stockfish בודק…" /> : <p className="text-ink-300">הזיזו כלי של היריב: מה התשובה הכי טובה שלו למהלך שלכם?</p>) : (
-                  <Feedback ok={replyInfo.ok} text={replyInfo.ok ? `נכון — ${replyInfo.san} היא התשובה הטובה של היריב. ככה מחשבים קדימה!` : `היריב היה משחק ${replyInfo.bestSan} (חץ אדום), לא ${replyInfo.san}. חשבו תמיד על התשובה הכי חזקה של היריב — לא על זו שאתם מקווים לה.`}
-                    onNext={() => finish({ reply: replyInfo.ok })} nextLabel="לסיכום" />
-                )}
-            </div>
-          )}
-
-          {step === 'done' && (
-            <div className="mt-3 space-y-2 text-sm pop-in">
-              <div className="font-semibold text-white">סיכום החשיבה</div>
-              {([['hanging', 'כלים בסכנה'], ['threat', 'איום היריב'], ['checks', 'ספירת שחים'], ['captures', 'ספירת הכאות']] as const).map(([k, l]) => <Row key={k} ok={Boolean(res[k])} label={l} />)}
-              <Row ok={res.move !== 'bad'} label={`המהלך שבחרתם${res.move === 'best' ? ' (הטוב ביותר)' : ''}`} />
-              {res.reply !== undefined && res.reply !== null && <Row ok={res.reply} label="ניבוי תשובת היריב" />}
-              <p className="pt-1 text-xs text-ink-400">{!res.hanging || !res.threat ? 'הכי חשוב לשפר: הסריקה לפני המהלך — מה בסכנה ומה היריב מאיים. זה מה שמונע את רוב הטעויות.' : res.move === 'bad' ? 'הסריקה הייתה טובה — עכשיו השתמשו בה כדי לבחור: מהלכים כופים קודם.' : 'תהליך חשיבה מצוין. כך משחקים בכל מהלך במשחק אמיתי.'}</p>
-            </div>
-          )}
-        </div>
-        <div className="text-[11px] text-ink-500">העמדה היא חידה מאומתת ({he?.title ?? puzzle.title}). התשובות בשלבים 1 ו־3 מחושבות מהעמדה עצמה; שלבים 2, 4 ו־5 נבדקים עם Stockfish.</div>
-      </div>
-    </div>
+          }} /></div>}
+      act={act}
+      info={<div className="space-y-3 text-[15px] leading-relaxed text-ink-100">{info}{at < steps.length && <p className="text-[13px] text-ink-200">שלב {at + 1} מתוך {steps.length} · אתם {me === 'w' ? 'לבן' : 'שחור'}</p>}</div>} />
   );
 }
 
@@ -242,8 +220,8 @@ function Counter({ label, value, onChange, disabled }: { label: string; value: n
   return (
     <div>
       <div className="mb-1 text-ink-200">{label}</div>
-      <div className="flex flex-wrap gap-1.5">{[0, 1, 2, 3, 4, 5, 6].map((n) => (
-        <button key={n} disabled={disabled} onClick={() => onChange(n)} className={clsx('h-9 w-10 rounded-lg border text-sm font-semibold transition', value === n ? 'border-yellow-400 bg-yellow-400/15 text-white' : 'border-ink-600 text-ink-200 hover:border-ink-400')}>{n === 6 ? '6+' : n}</button>
+      <div className="flex gap-1">{[0, 1, 2, 3, 4, 5, 6].map((n) => (
+        <button key={n} disabled={disabled} onClick={() => onChange(n)} className={clsx('h-11 min-w-0 flex-1 rounded-lg text-sm font-semibold transition-colors', value === n ? 'keep-white bg-[#5f8f36] text-[#fff]' : 'bg-ink-800 text-ink-100 hover:bg-ink-700')}>{n === 6 ? '6+' : n}</button>
       ))}</div>
     </div>
   );

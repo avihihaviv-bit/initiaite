@@ -169,3 +169,11 @@ Without the key everything else works, and the AI features say that they need co
 - "Try again" goes back one move, not to the start. The theme is hidden until a hint is requested or the puzzle ends.
 - Rush and streak no longer repeat puzzles within a run; rush has no hints or solutions; the review list is fixed when a review starts.
 - The easy / medium / hard cut points follow the real rating spread of the collection.
+
+## Update: full-screen daily session
+
+- `/today` is now a short start page; the session opens full screen (`src/components/DayRoom.tsx`, `?on=<id>`), so the back button leaves it and progress is kept.
+- Every part uses one layout, `src/components/Stage.tsx`: banner, board, actions, details. The same components sit inside a normal page in Concepts, Think and Endgames.
+- The top bar shows the part, its remaining time, progress per part and a skip button. Time counts only while the session is open and the tab is visible.
+- Restarting or leaving a position challenge cancels the bot's pending move. The challenge bot now waits 2–3.5 seconds before moving.
+- If Stockfish can't load, "Think" says so instead of claiming the player is in check.

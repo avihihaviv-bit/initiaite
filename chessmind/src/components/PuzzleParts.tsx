@@ -34,7 +34,19 @@ export function PuzzleBoard({ h }: { h: PuzzleState }) {
 
 const MOVES = /((?:\d+\.{1,3})?(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)[+#]?(?:\s+(?=(?:\d+\.{1,3})?(?:O-O|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8])))?)+|[+-]\d+\.\d/g;
 /** Chess moves and scores inside Hebrew text, kept left-to-right (otherwise 19.Ba6# reads as #Ba6.19). */
-const heb = (t: string) => t.replace(MOVES, (m) => `\u2066${m}\u2069`);
+export const heb = (t: string) => t.replace(MOVES, (m) => `\u2066${m}\u2069`);
+
+export const TONE = { idle: 'bg-ink-800 text-white', busy: 'bg-ink-700 text-white', good: 'bg-[#81b64c] keep-white text-[#fff]', bad: 'bg-[#b8473a] keep-white text-[#fff]', warn: 'bg-[#a87d1f] keep-white text-[#fff]' };
+export function Banner({ tone, icon, title, text }: { tone: string; icon: ReactNode; title: string; text: string }) {
+  return (
+    <div className={clsx('flex min-h-[60px] items-center gap-3 rounded-2xl px-3 py-2 transition-colors duration-200', tone)} role="status">
+      <span className="grid h-9 w-9 shrink-0 place-items-center [&>svg]:h-6 [&>svg]:w-6">{icon}</span>
+      <div className="min-w-0"><div className="font-display text-[17px] font-semibold leading-tight">{title}</div>{text && <div className="mt-0.5 text-[13px] leading-snug opacity-90">{heb(text)}</div>}</div>
+    </div>
+  );
+}
+/** The green button that moves on, the same everywhere. */
+export const NextBtn = ({ onClick, label }: { onClick: () => void; label: string }) => <Button size="lg" className="min-w-0 flex-[1.6] !px-3" onClick={onClick}>{label}<ArrowLeft className="h-4 w-4" /></Button>;
 
 /** One banner that always says what is going on: whose move, what to find, and the result. */
 export function PuzzleAsk({ h }: { h: PuzzleState }) {
@@ -50,12 +62,7 @@ export function PuzzleAsk({ h }: { h: PuzzleState }) {
             : status === 'soft' ? { tone: 'bg-[#a87d1f] keep-white text-[#fff]', icon: <RotateCcw />, title: 'כמעט', text: note ?? '' }
               : status === 'reply' ? { tone: 'bg-ink-700 text-white', icon: <Check />, title: note ?? 'נכון!', text: 'היריב עונה…' }
                 : { tone: 'bg-ink-800 text-white', icon: <PieceImg code={h.userColor + 'K'} className="h-9 w-9" />, title: `${side} משחק`, text: h.track.length ? `נכון! מהלך ${h.moveNo} מתוך ${total}: מה ממשיכים?` : goal };
-  return (
-    <div className={clsx('flex min-h-[60px] items-center gap-3 rounded-2xl px-3 py-2 transition-colors duration-200', view.tone)} role="status">
-      <span className="grid h-9 w-9 shrink-0 place-items-center [&>svg]:h-6 [&>svg]:w-6">{view.icon}</span>
-      <div className="min-w-0"><div className="font-display text-[17px] font-semibold leading-tight">{view.title}</div><div className="mt-0.5 text-[13px] leading-snug opacity-90">{heb(view.text)}</div></div>
-    </div>
-  );
+  return <Banner {...view} />;
 }
 
 export function PuzzleActions({ h, onNext, nextLabel = 'החידה הבאה' }: { h: PuzzleState; onNext?: () => void; nextLabel?: string }) {
@@ -66,7 +73,7 @@ export function PuzzleActions({ h, onNext, nextLabel = 'החידה הבאה' }: 
     const k = (e: KeyboardEvent) => { const t = (e.target as HTMLElement).tagName; if ((e.key === 'Enter' || e.key === ' ') && !['BUTTON', 'A', 'INPUT', 'TEXTAREA', 'SUMMARY'].includes(t)) { e.preventDefault(); onNext(); } };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, [done, onNext]);
-  const next = onNext && <Button size="lg" className="min-w-0 flex-[1.6] !px-3" onClick={onNext}>{nextLabel}<ArrowLeft className="h-4 w-4" /></Button>;
+  const next = onNext && <NextBtn onClick={onNext} label={nextLabel} />;
   return (
     <div className="flex gap-2">
       {status === 'wrong' ? <><Button size="lg" className="min-w-0 flex-[1.6] !px-3" icon={<RotateCcw className="h-4 w-4" />} onClick={h.retry}>נסו שוב</Button><Act icon={<Eye />} label="פתרון" onClick={h.reveal} />{onNext && <Act icon={<ArrowLeft />} label="דלגו" onClick={onNext} />}</>

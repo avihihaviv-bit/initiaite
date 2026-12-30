@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import clsx from 'clsx';
-import { Play, Pause, ChevronRight, ChevronLeft, RotateCcw, AlertTriangle, CheckCircle2, XCircle, Lightbulb } from 'lucide-react';
+import { Play, Pause, ChevronRight, ChevronLeft, RotateCcw, AlertTriangle, BookOpen, Check, CheckCircle2, Hand, Lightbulb, X } from 'lucide-react';
+import { Stage, StagePage } from './Stage';
+import { Banner, NextBtn, TONE, heb } from './PuzzleParts';
+import { Act } from './RoomShell';
 import { Board } from './Board';
 import { Button, Badge } from './ui';
 import { PuzzleSolver } from './PuzzleSolver';
@@ -32,12 +35,12 @@ function buildFrames(c: Concept): Frame[] {
 }
 
 /** Step-by-step animated demonstration with narration, autoplay, and keyboard-free controls. */
-export function DemoPlayer({ concept, onFinished }: { concept: Concept; onFinished?: () => void }) {
+export function DemoPlayer({ concept, onFinished, onNext }: { concept: Concept; onFinished?: () => void; onNext?: () => void }) {
   const frames = useMemo(() => buildFrames(concept), [concept]);
   const [i, setI] = useState(-1); // -1 = start position
   const [playing, setPlaying] = useState(false);
   const finishedRef = useRef(false);
-  const frame = i >= 0 ? frames[i] : { fen: new Chess(concept.demo.fen).fen(), lastMove: null, say: 'לחצו ▶ כדי לראות את ההדגמה צעד אחר צעד.', arrows: [], highlights: {} } as Frame;
+  const frame = i >= 0 ? frames[i] : { fen: new Chess(concept.demo.fen).fen(), lastMove: null, say: onNext ? concept.simple : 'לחצו על "הפעילו" כדי לראות את הרעיון צעד אחר צעד.', arrows: [], highlights: {} } as Frame;
   const orientation = concept.demo.orientation ?? (concept.demo.fen.split(' ')[1] === 'b' && concept.group !== 'tactic' ? 'black' : 'white');
 
   useEffect(() => {
@@ -50,51 +53,38 @@ export function DemoPlayer({ concept, onFinished }: { concept: Concept; onFinish
     if (i === frames.length - 1 && !finishedRef.current) { finishedRef.current = true; onFinished?.(); }
   }, [i, frames.length, onFinished]);
 
+  const end = i >= frames.length - 1;
+  const step = (n: number) => { setPlaying(false); setI(Math.max(-1, Math.min(frames.length - 1, n))); };
+  const used = new Set(Object.values(frame.highlights));
   return (
-    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(240px,320px)]">
-      <div>
-        <Board id={'demo-' + concept.id} fen={frame.fen} orientation={orientation} lastMove={frame.lastMove} arrows={frame.arrows} highlights={frame.highlights} fit={false} />
-      </div>
-      <div className="flex flex-col">
-        <div className="mb-2 flex items-center gap-1.5">
-          {frames.map((_, k) => (
-            <button key={k} onClick={() => { setPlaying(false); setI(k); }} aria-label={`שלב ${k + 1}`}
-              className={clsx('h-2 flex-1 rounded-full transition-all duration-300', k <= i ? 'bg-jade-400' : 'bg-ink-700 hover:bg-ink-600')} />
-          ))}
-        </div>
-        <div key={i} className="caption-in min-h-[96px] rounded-2xl border border-ink-700 bg-ink-850 p-4 text-[15px] leading-relaxed text-ink-50">
-          {frame.san && <span className="mb-1 inline-block rounded-md bg-ink-700 px-1.5 py-0.5 font-mono text-xs text-white" dir="ltr">{frame.san}</span>}
-          <p>{frame.say}</p>
-        </div>
-        <div className="mt-3 flex items-center gap-2">
-          <Button size="sm" variant="secondary" aria-label="הקודם" icon={<ChevronRight className="h-4 w-4" />} disabled={i < 0} onClick={() => { setPlaying(false); setI((x) => Math.max(-1, x - 1)); }} />
-          <Button size="sm" className={clsx(!playing && i < 0 && 'pulse-ring')} icon={playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            onClick={() => { if (i >= frames.length - 1) setI(-1); setPlaying((p) => !p); }}>{playing ? 'השהה' : i >= frames.length - 1 ? 'מההתחלה' : i < 0 ? 'הפעל הדגמה' : 'המשך'}</Button>
-          <Button size="sm" variant="secondary" aria-label="הבא" icon={<ChevronLeft className="h-4 w-4" />} disabled={i >= frames.length - 1} onClick={() => { setPlaying(false); setI((x) => x + 1); }} />
-          {i >= 0 && <Button size="sm" variant="ghost" icon={<RotateCcw className="h-4 w-4" />} onClick={() => { setPlaying(false); setI(-1); }}>איפוס</Button>}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-ink-400">
-          <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm" style={{ background: MARK_COLOR.piece }} />הכלי החשוב</span>
-          <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm" style={{ background: MARK_COLOR.target }} />מטרה / מותקף</span>
-          <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm" style={{ background: MARK_COLOR.safe }} />הצלחה / בטוח</span>
-          <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm" style={{ background: MARK_COLOR.line }} />קו / משבצת חשובה</span>
-        </div>
-      </div>
-    </div>
+    <Stage
+      ask={<Banner tone={TONE.idle} icon={<BookOpen />} title={concept.he} text={i < 0 ? `הדגמה ב־${frames.length} צעדים` : `צעד ${i + 1} מתוך ${frames.length}`} />}
+      board={<Board id={'demo-' + concept.id} fen={frame.fen} orientation={orientation} lastMove={frame.lastMove} arrows={frame.arrows} highlights={frame.highlights} allowMoves={false} fit={false} />}
+      act={<div className="flex gap-2">
+        <Act icon={<ChevronRight />} label="הקודם" disabled={i < 0} onClick={() => step(i - 1)} />
+        {end && onNext ? <><Act icon={<RotateCcw />} label="שוב" onClick={() => { setI(-1); setPlaying(true); }} /><NextBtn onClick={onNext} label="לתרגול" /></>
+          : <><Button size="lg" className="min-w-0 flex-[1.3] !px-2" icon={playing ? <Pause className="h-4 w-4" /> : end ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" />} onClick={() => { if (end) setI(-1); setPlaying((p) => !p); }}>{playing ? 'עצרו' : end ? 'מההתחלה' : i < 0 ? 'הפעילו' : 'המשיכו'}</Button><Act icon={<ChevronLeft />} label="הבא" disabled={end} onClick={() => step(i + 1)} /></>}
+      </div>}
+      info={<div className="space-y-3 text-[16px] leading-relaxed text-ink-100">
+        <p key={i} className="caption-in">{frame.san && <b className="me-1.5 rounded-md bg-ink-700 px-1.5 py-0.5 text-sm text-white" dir="ltr">{frame.san}</b>}{heb(frame.say)}</p>
+        {used.size > 0 && <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-200">{(['piece', 'target', 'safe', 'line'] as const).filter((k) => used.has(MARK_COLOR[k])).map((k) => <span key={k} className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm" style={{ background: MARK_COLOR[k] }} />{{ piece: 'הכלי החשוב', target: 'מטרה', safe: 'בטוח', line: 'קו חשוב' }[k]}</span>)}</div>}
+        {end && onNext && <p className="pop-in rounded-xl bg-orange-400/10 p-3 text-[15px]"><b className="text-orange-300">טעות נפוצה: </b>{heb(concept.mistake.replace(/^טעות נפוצה:\s*/, ''))}</p>}
+      </div>} />
   );
 }
 
 /** "Now you try": a verified puzzle for tactics, or a position with accepted moves for principles. */
-export function ConceptPractice({ concept, onSolved }: { concept: Concept; onSolved?: (ok: boolean) => void }) {
+interface PracticeProps { onSolved?: (ok: boolean) => void; onNext?: () => void; nextLabel?: string }
+export function ConceptPractice({ concept, ...rest }: { concept: Concept } & PracticeProps) {
   if (!('fen' in concept.tryIt)) {
     const p = practicePuzzle(concept.tryIt, concept.demo.fen);
     if (!p) return null;
-    return <PuzzleSolver puzzle={p} compact onResult={(ok) => onSolved?.(ok)} />;
+    return <PuzzleSolver puzzle={p} onResult={rest.onSolved} onNext={rest.onNext} nextLabel={rest.nextLabel} />;
   }
-  return <AcceptMove t={concept.tryIt} onSolved={onSolved} />;
+  return <AcceptMove t={concept.tryIt} {...rest} />;
 }
 
-function AcceptMove({ t, onSolved }: { t: { fen: string; prompt: string; accept: string[]; success: string; hint: string }; onSolved?: (ok: boolean) => void }) {
+function AcceptMove({ t, onSolved, onNext, nextLabel = 'הבא' }: PracticeProps & { t: { fen: string; prompt: string; accept: string[]; success: string; hint: string } }) {
   const [fen, setFen] = useState(t.fen);
   const [state, setState] = useState<'idle' | 'right' | 'wrong'>('idle');
   const [last, setLast] = useState<[string, string] | null>(null);
@@ -108,29 +98,27 @@ function AcceptMove({ t, onSolved }: { t: { fen: string; prompt: string; accept:
     else { setState('wrong'); playSound('error'); }
     return true;
   };
+  const retry = () => { setFen(t.fen); setLast(null); setState('idle'); };
   return (
-    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(240px,320px)]">
-      <div className="relative">
-        <Confetti trigger={burst} />
+    <Stage
+      ask={state === 'right' ? <Banner tone={TONE.good} icon={<Check />} title="נכון!" text="" /> : state === 'wrong' ? <Banner tone={TONE.bad} icon={<X />} title="לא המהלך הזה" text="הוא חוקי, אבל לא מתאים לרעיון של השיעור." /> : <Banner tone={TONE.idle} icon={<Hand />} title="עכשיו תורכם" text={t.prompt} />}
+      board={<div className="relative h-full"><Confetti trigger={burst} />
         <Board id="accept-move" fen={fen} orientation={t.fen.split(' ')[1] === 'w' ? 'white' : 'black'} onMove={onMove} allowMoves={state === 'idle'} lastMove={last}
-          badge={last ? { square: last[1], kind: state === 'right' ? 'correct' : 'wrong' } : null} fit={false} />
-      </div>
-      <div className="space-y-3">
-        <p className="text-[15px] text-white">{t.prompt}</p>
-        {state === 'right' && <div className="pop-in flex gap-2 rounded-xl bg-jade-500/10 p-3 text-sm text-jade-100"><CheckCircle2 className="h-4 w-4 shrink-0" />{t.success} מהלכים טובים כאן: <span dir="ltr">{t.accept.join(', ')}</span></div>}
-        {state === 'wrong' && <div className="pop-in flex gap-2 rounded-xl bg-red-500/10 p-3 text-sm text-red-100"><XCircle className="h-4 w-4 shrink-0" />המהלך הזה חוקי, אבל לא מתאים לרעיון של השיעור. נסו שוב.</div>}
-        {hint && state !== 'right' && <div className="pop-in flex gap-2 rounded-xl bg-ink-850 p-3 text-sm text-ink-200"><Lightbulb className="h-4 w-4 shrink-0 text-yellow-300" />{t.hint}</div>}
-        <div className="flex gap-2">
-          {state === 'wrong' && <Button size="sm" variant="secondary" icon={<RotateCcw className="h-4 w-4" />} onClick={() => { setFen(t.fen); setLast(null); setState('idle'); }}>נסו שוב</Button>}
-          {state !== 'right' && !hint && <Button size="sm" variant="ghost" icon={<Lightbulb className="h-4 w-4" />} onClick={() => setHint(true)}>רמז</Button>}
-        </div>
-      </div>
-    </div>
+          badge={last ? { square: last[1], kind: state === 'right' ? 'correct' : 'wrong' } : null} fit={false} /></div>}
+      act={<div className="flex gap-2">
+        {state === 'wrong' ? <Button size="lg" className="flex-[1.6]" icon={<RotateCcw className="h-4 w-4" />} onClick={retry}>נסו שוב</Button> : state === 'idle' ? <Act icon={<Lightbulb />} label="רמז" disabled={hint} onClick={() => setHint(true)} /> : <Act icon={<RotateCcw />} label="שוב" onClick={retry} />}
+        {onNext && (state === 'right' ? <NextBtn onClick={onNext} label={nextLabel} /> : <Act icon={<ChevronLeft />} label="דלגו" onClick={onNext} />)}
+      </div>}
+      info={<div className="space-y-3 text-[15px] leading-relaxed text-ink-100">
+        {state === 'wrong' && <p>{t.prompt}</p>}
+        {state === 'right' && <p className="pop-in">{heb(t.success)} מהלכים טובים כאן: <b dir="ltr">{t.accept.join(', ')}</b></p>}
+        {hint && state !== 'right' && <p className="pop-in rounded-xl bg-yellow-400/15 p-3"><b className="text-yellow-300">רמז: </b>{heb(t.hint)}</p>}
+      </div>} />
   );
 }
 
 /** Quick knowledge test with instant feedback. */
-export function ConceptQuiz({ concept, onDone }: { concept: Concept; onDone?: (correct: number, total: number) => void }) {
+export function ConceptQuiz({ concept, onDone, onNext, nextLabel = 'הבא' }: { concept: Concept; onDone?: (correct: number, total: number) => void; onNext?: () => void; nextLabel?: string }) {
   const [qi, setQi] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -147,34 +135,32 @@ export function ConceptQuiz({ concept, onDone }: { concept: Concept; onDone?: (c
     if (qi + 1 >= concept.quiz.length) { setDone(true); onDone?.(score, concept.quiz.length); return; }
     setQi((x) => x + 1); setPicked(null);
   };
+  const restart = () => { setQi(0); setPicked(null); setScore(0); setDone(false); };
   if (done) return (
-    <div className="pop-in rounded-2xl border border-ink-700 bg-ink-850 p-5 text-center">
-      <div className="font-display text-3xl font-bold text-white">{score}/{concept.quiz.length}</div>
-      <p className="mt-1 text-sm text-ink-300">{score === concept.quiz.length ? 'מושלם! הבנתם את הנושא.' : 'כמעט! כדאי לצפות שוב בהדגמה.'}</p>
-      <Button size="sm" variant="ghost" className="mt-3" onClick={() => { setQi(0); setPicked(null); setScore(0); setDone(false); }}>שוב</Button>
-    </div>
+    <StagePage act={<div className="flex gap-2"><Button size="lg" variant="secondary" className="flex-1" onClick={restart}>שוב</Button>{onNext && <NextBtn onClick={onNext} label={nextLabel} />}</div>}>
+      <div className="pop-in text-center">
+        <div className="font-display text-6xl font-semibold text-white">{score}/{concept.quiz.length}</div>
+        <p className="mt-2 text-lg text-ink-100">{score === concept.quiz.length ? 'הכול נכון. הבנתם את הנושא.' : 'כדאי לצפות שוב בהדגמה.'}</p>
+      </div>
+    </StagePage>
   );
   return (
-    <div key={qi} className="pop-in">
-      <div className="mb-2 flex items-center justify-between text-xs text-ink-400"><span>שאלה {qi + 1} מתוך {concept.quiz.length}</span><span>{score} נכונות</span></div>
-      <p className="mb-3 text-[15px] font-medium text-white">{q.q}</p>
-      <div className="grid gap-2">
-        {q.options.map((o, k) => (
-          <button key={k} onClick={() => choose(k)} disabled={picked !== null}
-            className={clsx('rounded-xl border p-3 text-right text-sm transition-all duration-200',
-              picked === null ? 'border-ink-600 bg-ink-850 hover:-translate-y-0.5 hover:border-jade-500/60' :
-              k === q.correct ? 'border-jade-500 bg-jade-500/15 text-jade-100' : k === picked ? 'shake border-red-500 bg-red-500/10 text-red-100' : 'border-ink-700 opacity-60')}>
-            {o}
-          </button>
-        ))}
-      </div>
-      {picked !== null && (
-        <div className="pop-in mt-3 rounded-xl bg-ink-850 p-3 text-sm text-ink-200">
-          <b className={picked === q.correct ? 'text-jade-300' : 'text-red-300'}>{picked === q.correct ? 'נכון! ' : 'לא בדיוק. '}</b>{q.why}
-          <div className="mt-2"><Button size="sm" onClick={next}>{qi + 1 >= concept.quiz.length ? 'סיום' : 'השאלה הבאה'}</Button></div>
+    <StagePage act={picked !== null && <Button size="lg" className="w-full" onClick={next}>{qi + 1 >= concept.quiz.length ? 'לתוצאה' : 'השאלה הבאה'}</Button>}>
+      <div key={qi} className="pop-in">
+        <p className="text-sm font-medium text-ink-200">שאלה {qi + 1} מתוך {concept.quiz.length}</p>
+        <h2 className="mt-1 font-display text-2xl font-semibold leading-snug text-white">{heb(q.q)}</h2>
+        <div className="mt-4 grid gap-2.5">
+          {q.options.map((o, k) => (
+            <button key={k} type="button" onClick={() => choose(k)} disabled={picked !== null}
+              className={clsx('flex min-h-[52px] items-center gap-3 rounded-xl px-4 py-2.5 text-start text-base transition-colors',
+                picked === null ? 'bg-ink-800 text-white hover:bg-ink-700 active:scale-[.99]' : k === q.correct ? 'keep-white bg-[#5f8f36] text-[#fff]' : k === picked ? 'keep-white shake bg-[#b8473a] text-[#fff]' : 'bg-ink-850 text-ink-300')}>
+              <span className="flex-1">{heb(o)}</span>{picked !== null && (k === q.correct ? <Check className="h-5 w-5" /> : k === picked ? <X className="h-5 w-5" /> : null)}
+            </button>
+          ))}
         </div>
-      )}
-    </div>
+        {picked !== null && <p className="pop-in mt-4 text-base leading-relaxed text-ink-100"><b className={picked === q.correct ? 'text-jade-300' : 'text-red-300'}>{picked === q.correct ? 'נכון. ' : 'לא בדיוק. '}</b>{heb(q.why)}</p>}
+      </div>
+    </StagePage>
   );
 }
 
